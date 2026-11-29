@@ -89,7 +89,12 @@ Read it inside out: the traveller's area, then the areas sharing a side with it;
 the outer `in` asks that the horse rider is in one of them. See
 [Murdoku clue grammar](docs/murdoku-grammar.md).
 
-## A few examples
+## Some other types of puzzles
+
+Many other puzzles are aupported. What they have in common is they are solveable by a generic constraints egine.
+
+These are a few examples, not the full
+list of supported puzzle families.
 
 <table>
 <tr>
