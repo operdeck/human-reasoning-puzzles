@@ -148,6 +148,13 @@ plays offline after the first load: the build writes the manifest, the icons and
 a service worker that precaches the app shell, the assets and every puzzle
 bundle. See [Installable app](docs/web-interface.md#installable-app-pwa).
 
+## Also from this maker
+
+[Chrono Groove](https://github.com/operdeck/ChronoGroove) is a free classical
+music timeline party game for Spotify: scan a track with QRSong, listen, and
+place the work in the right century. Open source, written in Python and
+Streamlit.
+
 ## Licence
 
 The code is Apache 2.0 (see `LICENSE`). The puzzles in `examples/` are **not**: they are
