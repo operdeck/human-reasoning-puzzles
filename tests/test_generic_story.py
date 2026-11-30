@@ -141,6 +141,34 @@ def test_count_restrictions_need_a_sufficient_already_told_placement():
     assert ("b", "+") not in narrator.explained_removals
 
 
+def test_reified_restrictions_are_not_used_before_their_property_is_told():
+    model = Model()
+    model.constrain(
+        "Ada's room",
+        Kind.EXACTLY_ONE,
+        [model.literal("Ada", value) for value in ("hall", "study")],
+        defines="Ada",
+    )
+    yes = model.literal("window", True)
+    no = model.literal("window", False)
+    model.constrain("window state", Kind.EXACTLY_ONE, [yes, no], defines="window", hidden=True)
+    model.constrain(
+        "window rooms",
+        Kind.COUNT,
+        [model.literal("Ada", "study")],
+        allowed_counts=(1,),
+        reified_by=yes,
+    )
+    before = model.clone()
+    before.assign(no, "single", "test")
+    narrator = generic_story.Narrator(
+        model, Wording("en"), hidden_words={("window", False): "Ada has no window"}
+    )
+    assert narrator._known_property_restrictions(before, "Ada") == []
+    narrator.told.add(("window", False))
+    assert narrator._known_property_restrictions(before, "Ada") == [(("window", False), {"study"})]
+
+
 @pytest.mark.parametrize(
     ("language", "phrase"),
     [
@@ -483,6 +511,16 @@ def test_rooms_hidden_helpers_read_as_facts_about_people():
     story = cli.pattern_story(kind, text, cli.load(text, kind).model)
     told_text = story.markdown()
     assert story.complete
+    assert (
+        "**Room properties.** The rooms with a window: living room, kitchen and study; "
+        "the rooms with a mirror: bedroom and bathroom; "
+        "the rooms with a plant: living room, attic and porch."
+    ) in told_text
+    assert "With Finn = porch, **Finn is in a room with a plant**" in told_text
+    assert (
+        "with Dirk = hall, living room or study, **Dirk is not in a room with a mirror**"
+        in told_text
+    )
     assert "**Dirk and Finn are not together**" in told_text
     assert "*people who are together are in the same room* gives" in told_text
     assert "Finn = porch rules out Ben = porch and Eva = porch under *Porch holds at most 1*" in (
@@ -491,17 +529,23 @@ def test_rooms_hidden_helpers_read_as_facts_about_people():
     assert told_text.index("Finn = porch rules out Ben = porch") < told_text.index(
         "**Ben = study**"
     )
-    assert "Finn = porch rules out Ada = porch under *Porch holds at most 1*" in told_text
-    assert told_text.index("Finn = porch rules out Ada = porch") < told_text.index(
+    assert "Finn = porch ruled out Ada = porch under *Porch holds at most 1*" in told_text
+    assert told_text.index("Finn = porch ruled out Ada = porch") < told_text.index(
         "**Ada and Dirk = living room**"
     )
+    assert "Eva = kitchen, Eva = living room and Eva = study are ruled out" in told_text
+    assert told_text.index("Eva = kitchen, Eva = living room and Eva = study are ruled out") < (
+        told_text.index("Eva = attic, bathroom, bedroom or hall")
+    )
     assert (
-        "**Eva = bathroom**, the only option left once *Exactly one of these two holds: Eva is in"
-        " a room with a window; Finn is in a room with a plant* rules out study and"
-        " *The rooms with a plant hold exactly three people together*"
-        " rules out attic."
+        "**Eva = bathroom**, the only option left once "
+        "*The rooms with a plant hold exactly three people together* rules out attic."
     ) in told_text
-    assert "Then Dirk = hall is the only option;" in told_text
+    assert (
+        "Ada = attic or living room, Ben = living room and Finn = porch fill the count in "
+        "*The rooms with a plant hold exactly three people together*, so Dirk ≠ living room; "
+        "Dirk = hall is the only option;"
+    ) in told_text
     assert "Dirk and Ben are together by *Dirk is not alone*" in told_text
     for leak in ("intermediate step", "rooms 1", "clue 1", " count*", "; Given"):
         assert leak not in told_text

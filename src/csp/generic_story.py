@@ -462,11 +462,84 @@ class Narrator:
             ]
         )
 
+    def _reified_property_premise(self, inference: Inference) -> str | None:
+        move = inference.move
+        if move is None or len(move.sources) != 1:
+            return None
+        count = self.constraints.get(move.sources[0])
+        if (
+            count is None
+            or count.kind is not Kind.COUNT
+            or count.reified_by is None
+            or count.allowed_counts not in ({0}, {1})
+        ):
+            return None
+        before = inference.before
+        variables = {before.var_of(lit) for lit in count.literals}
+        if len(variables) != 1:
+            return None
+        (var,) = variables
+        if var not in self.visible or self._boolean(var):
+            return None
+        values = {before.value_of(lit) for lit in count.literals}
+        remaining = {before.value_of(lit) for lit in before.options(var)}
+        if not remaining or (remaining & values and not remaining <= values):
+            return None
+        total = int(remaining <= values)
+        expected = total in count.allowed_counts
+        reifier = (before.var_of(count.reified_by), before.value_of(count.reified_by))
+        visible_steps = [s for s in inference.steps if s.var in self.visible and s.placing is None]
+        if not visible_steps or any(
+            (s.var, s.value) != reifier or s.asserted != expected for s in visible_steps
+        ):
+            return None
+        return self.remaining(var, remaining)
+
+    def _known_property_restrictions(
+        self, before: Model, var: str
+    ) -> list[tuple[tuple[str, Any], set[Any]]]:
+        restrictions = []
+        for count in before.constraints:
+            if (
+                count.kind is not Kind.COUNT
+                or count.reified_by is None
+                or count.allowed_counts not in ({0}, {1})
+                or {before.var_of(lit) for lit in count.literals} != {var}
+            ):
+                continue
+            reifier = count.reified_by
+            value = before.value_of(reifier)
+            if not isinstance(value, bool) or not (
+                before.is_true(reifier) or before.is_false(reifier)
+            ):
+                continue
+            truth = before.is_true(reifier)
+            fact = (before.var_of(reifier), value if truth else not value)
+            if fact not in self.hidden_words or (
+                fact not in self.told and self.model.chosen(fact[0]) != fact[1]
+            ):
+                continue
+            values = {before.value_of(lit) for lit in count.literals}
+            excluded = {
+                before.value_of(lit)
+                for lit in before.options(var)
+                if ((int(before.value_of(lit) in values) in count.allowed_counts) != truth)
+            }
+            if excluded:
+                restrictions.append((fact, excluded))
+        return restrictions
+
     def _restriction_causes(
-        self, before: Model, pairs: Iterable[tuple[str, Any]], history: Sequence[Step]
+        self,
+        before: Model,
+        pairs: Iterable[tuple[str, Any]],
+        history: Sequence[Step],
+        *,
+        past: bool = False,
     ) -> list[str]:
         """Explain previously unspoken exclusions with directly sufficient support."""
         grouped: dict[tuple[str, tuple[str, Any] | None], list[tuple[str, Any]]] = {}
+        properties: dict[tuple[str, Any], list[tuple[str, Any]]] = {}
         for var, value in pairs:
             if (
                 var not in self.visible
@@ -489,7 +562,30 @@ class Narrator:
             constraint = self.constraints[source]
             placement = prior.placing
             members = {(before.var_of(lit), before.value_of(lit)) for lit in constraint.literals}
-            if (var, value) not in members or constraint.reified_by is not None:
+            if (var, value) not in members:
+                continue
+            if constraint.reified_by is not None:
+                reifier = constraint.reified_by
+                variable = before.var_of(reifier)
+                reifier_value = before.value_of(reifier)
+                if (
+                    placement is not None
+                    or not isinstance(reifier_value, bool)
+                    or {before.var_of(lit) for lit in constraint.literals} != {var}
+                    or not (before.is_true(reifier) or before.is_false(reifier))
+                ):
+                    continue
+                truth = before.is_true(reifier)
+                property_value = reifier_value if truth else not reifier_value
+                fact = (variable, property_value)
+                if (
+                    (1 in constraint.allowed_counts) == truth
+                    or fact not in self.hidden_words
+                    or (fact not in self.told and self.model.chosen(variable) != property_value)
+                ):
+                    continue
+                properties.setdefault(fact, []).append((var, value))
+                self.explained_removals.add((var, value))
                 continue
             if placement is None:
                 if constraint.kind is not Kind.COUNT or constraint.allowed_counts != {0}:
@@ -513,7 +609,9 @@ class Narrator:
             self.explained_removals.add((var, value))
         return [
             self.say(
-                "generic.placement_excludes" if placement else "generic.source_excludes",
+                ("generic.placement_excluded" if past else "generic.placement_excludes")
+                if placement
+                else ("generic.source_excluded" if past else "generic.source_excludes"),
                 source=self.names(
                     [
                         self.rule_of(source)
@@ -525,6 +623,13 @@ class Narrator:
                 values=self.say.join([self.placed(*pair) for pair in values]),
             )
             for (source, placement), values in grouped.items()
+        ] + [
+            self.say(
+                "generic.property_excluded" if past else "generic.property_excludes",
+                property=self.placed(*fact),
+                values=self.say.join([self.placed(*pair) for pair in values]),
+            )
+            for fact, values in properties.items()
         ]
 
     def singles(self, inferences: Sequence[Inference], history: Sequence[Step]) -> list[str]:
@@ -949,6 +1054,9 @@ class Narrator:
         ]
         current = [
             {inference.before.value_of(literal) for literal in inference.before.options(var)}
+            - set().union(
+                *(values for _, values in self._known_property_restrictions(inference.before, var))
+            )
             for var in relation.variables
         ]
         combinations_count = 1
@@ -1540,6 +1648,53 @@ class Narrator:
     def _what_if(self, inference: Inference, history: Sequence[Step]) -> str:
         return " ".join(self._what_if_parts(inference, history, split=False))
 
+    def _case_count_reservation(
+        self, step: Step, options: Mapping[str, set[Any]]
+    ) -> tuple[str, list[str]] | None:
+        if (
+            step.rule != "subsumption"
+            or step.asserted
+            or step.var not in self.visible
+            or self._boolean(step.var)
+            or len(step.scope) != 1
+        ):
+            return None
+        count = self.constraints.get(step.scope[0])
+        if (
+            count is None
+            or count.kind is not Kind.COUNT
+            or count.reified_by is not None
+            or len(count.allowed_counts) != 1
+        ):
+            return None
+        counted: dict[str, set[Any]] = {}
+        for lit in count.literals:
+            counted.setdefault(self.model.var_of(lit), set()).add(self.model.value_of(lit))
+        forced = [
+            var
+            for var, values in counted.items()
+            if var in options and options[var] and options[var] <= values
+        ]
+        if (
+            len(forced) != next(iter(count.allowed_counts))
+            or step.var in forced
+            or step.value not in counted.get(step.var, set())
+            or any(var not in self.visible or self._boolean(var) for var in forced)
+        ):
+            return None
+        facts = [self.remaining(var, options[var]) for var in forced]
+        if not facts or any(fact is None for fact in facts):
+            return None
+        return (
+            self.say(
+                "generic.trail_count_reservation",
+                facts=self.say.join([fact for fact in facts if fact is not None]),
+                source=self.names(step.scope),
+                excluded=self.negated(step.var, step.value),
+            ),
+            forced,
+        )
+
     def _what_if_parts(
         self, inference: Inference, history: Sequence[Step], *, split: bool
     ) -> list[str]:
@@ -1570,6 +1725,10 @@ class Narrator:
         shown_pairs: set[tuple[str, Any]] = set()
         eliminated: list[tuple[str, Any]] = []
         elimination_sources: tuple[str, ...] = ()
+        case_options = {
+            var: {inference.before.value_of(lit) for lit in inference.before.options(var)}
+            for var in inference.before.all_variables
+        }
 
         def flush_eliminations() -> None:
             if eliminated:
@@ -1603,6 +1762,28 @@ class Narrator:
 
         for j in needed:
             inner = step.trail[j]
+            if reservation := self._case_count_reservation(inner, case_options):
+                flush_eliminations()
+                text, forced = reservation
+                prior.extend(
+                    self._restriction_causes(
+                        inference.before,
+                        (
+                            (var, inference.before.value_of(lit))
+                            for var in forced
+                            for lit in self._domain(var)
+                            if inference.before.is_false(lit)
+                        ),
+                        history,
+                        past=True,
+                    )
+                )
+                shown.append(text)
+            if inner.var in case_options:
+                if inner.asserted:
+                    case_options[inner.var] = {inner.value}
+                else:
+                    case_options[inner.var].discard(inner.value)
             if j == 0 or inner.var not in self.visible:
                 continue
             if not inner.asserted:
@@ -1792,6 +1973,26 @@ class Narrator:
                     )
                     if relation is not None and self._relation_premises(group.pattern):
                         before = group.pattern.before
+                        for var in relation.variables:
+                            if var not in self.visible or self._boolean(var):
+                                continue
+                            for fact, values in self._known_property_restrictions(before, var):
+                                pairs = [
+                                    (var, value)
+                                    for value in sorted(values, key=repr)
+                                    if (var, value) not in self.explained_removals
+                                ]
+                                if pairs:
+                                    clues.append(
+                                        self.say(
+                                            "generic.property_excludes",
+                                            property=self.placed(*fact),
+                                            values=self.say.join(
+                                                [self.placed(*pair) for pair in pairs]
+                                            ),
+                                        )
+                                    )
+                                    self.explained_removals.update(pairs)
                         clues.extend(
                             self._restriction_causes(
                                 before,
@@ -1804,9 +2005,19 @@ class Narrator:
                                 history,
                             )
                         )
-                conclusion = self.conclusion(group.pattern.steps) or self.say("generic.internal")
+                new_steps = [
+                    step
+                    for step in group.pattern.steps
+                    if step.asserted or (step.var, step.value) not in self.explained_removals
+                ]
+                if not any(step.var in self.visible and step.placing is None for step in new_steps):
+                    new_steps = list(group.pattern.steps)
+                conclusion = self.conclusion(new_steps) or self.say("generic.internal")
                 candidates = (
                     self._relation_premises(group.pattern) if move.rule == "relations" else None
+                )
+                property_premise = (
+                    self._reified_property_premise(group.pattern) if move.rule == "count" else None
                 )
                 repeated_count = False
                 if move.rule == "count":
@@ -1832,7 +2043,15 @@ class Narrator:
                         else:
                             repeated_count = True
                         self.explained_counts.add(evidence[0])
-                if candidates:
+                if property_premise:
+                    clues.append(
+                        self.say(
+                            "generic.clue_from_options",
+                            candidates=property_premise,
+                            conclusion=conclusion,
+                        )
+                    )
+                elif candidates:
                     clues.append(
                         self.say(
                             "generic.clue_with_candidates",
