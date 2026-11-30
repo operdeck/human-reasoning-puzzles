@@ -971,6 +971,11 @@ export class PuzzleView {
       this.boxes.set(rect.id, box);
       this.cells.set(rect.id, rect);
       rect.setAttribute("aria-label", rect.id);
+      const colour = this.bundle.palette?.find((item) => item.id === this.bundle.givens?.[rect.id])?.colour;
+      if (colour) {
+        rect.setAttribute("fill", colour);
+        rect.setAttribute("fill-opacity", "1");
+      }
     }
     this.overlay = svgEl("g", { class: "overlay", "pointer-events": "none" }) as SVGGElement;
     const cells = svg.querySelector("g.cells");
@@ -1255,6 +1260,13 @@ export class PuzzleView {
   }
 
   private apply(cell: CellId): void {
+    if (this.tool !== CROSS && !this.notesMode && (this.bundle.palette?.length ?? 0) > 1) {
+      const currentItem = occupied(this.bundle, this.state)[cell];
+      if (currentItem && this.bundle.palette?.some((item) => item.id === currentItem)) {
+        this.selectTool(currentItem);
+        return;
+      }
+    }
     const next = this.tool === CROSS ? setCross(this.bundle, this.state, cell)
       : this.notesMode ? toggleNote(this.bundle, this.state, cell, this.tool)
       : place(this.bundle, this.state, cell, this.tool);

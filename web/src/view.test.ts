@@ -213,6 +213,56 @@ describe("palette", () => {
     expect(again.querySelectorAll(".placement-status")[1].textContent).toBe("✓ Placed: r1c2");
   });
 
+  it("colours fixed cells from the matching palette item while preserving other cells", () => {
+    const root = mount({
+      family: "rectangles",
+      palette: [
+        { id: "r1c1", label: "4 at r1c1", symbol: "4", colour: "#f5c2a8" },
+        { id: "r2c2", label: "3 at r2c2", symbol: "3" },
+      ],
+      givens: { r1c1: "r1c1", r2c2: "r2c2" },
+      solution: { r1c1: "r1c1", r1c2: "r1c1", r2c1: "r2c2", r2c2: "r2c2" },
+    });
+
+    expect(root.querySelector<SVGRectElement>("#r1c1")?.getAttribute("fill")).toBe("#f5c2a8");
+    expect(root.querySelector<SVGRectElement>("#r1c1")?.getAttribute("fill-opacity")).toBe("1");
+    expect(root.querySelector<SVGRectElement>("#r2c2")?.hasAttribute("fill")).toBe(false);
+  });
+
+  it("picks the item from fixed and player-painted cells", () => {
+    localStorage.setItem("hrp:v1:crossed-people", JSON.stringify({
+      placed: { r2c2: "ghost" },
+    }));
+    const root = mount({
+      family: "undead",
+      palette: [
+        { id: "ghost", label: "Ghost", symbol: "G" },
+        { id: "vampire", label: "Vampire", symbol: "V" },
+      ],
+      givens: { r1c1: "vampire" },
+    });
+    const hit = vi.spyOn(document, "elementFromPoint");
+    const click = (id: string) => {
+      const cell = root.querySelector<SVGRectElement>(`#${id}`)!;
+      hit.mockReturnValue(cell);
+      for (const type of ["pointerdown", "pointerup"]) cell.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerId: 1, pointerType: "mouse", button: 0,
+      }));
+    };
+    const selected = (label: string) => [...root.querySelectorAll<HTMLButtonElement>(".palette .tool")]
+      .find((button) => button.dataset.baseTitle === label)?.getAttribute("aria-checked");
+
+    try {
+      click("r1c1");
+      expect(selected("Vampire")).toBe("true");
+      click("r2c2");
+      expect(selected("Ghost")).toBe("true");
+      expect(root.querySelectorAll(".overlay .piece")).toHaveLength(1);
+    } finally {
+      hit.mockRestore();
+    }
+  });
+
   it("shows a cross beside an iconless figure's name when auto-marked", () => {
     const root = mount({
       clueEntries: [],
