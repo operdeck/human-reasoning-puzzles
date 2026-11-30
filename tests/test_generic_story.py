@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from csp import binairo, cli, generic_story, puzzlefile
-from csp.core import Solver, Step
+from csp.core import Kind, Model, Solver, Step
 from csp.story import Wording
 from tests.examples import example
 
@@ -60,6 +60,20 @@ def test_futoshiki_is_told_by_its_rules_chains_and_covers():
     assert "follow the same way" not in text
 
 
+@pytest.mark.parametrize("language", ["en", "nl"])
+def test_sudoku_fallback_groups_single_exclusions_by_their_shared_rule(language):
+    story = told("sudoku_33_9x9_chains.txt", language)
+    paragraph = next(p for p in story.paragraphs if "**r4c4 = 1**" in p).split("; **r3c6")[0]
+    assert paragraph.count("*each digit once per column*") == 1
+    assert all(
+        pair in paragraph
+        for pair in ("r7c1 = 1", "r4c1 ≠ 1", "r2c3 = 1", "r4c3 ≠ 1", "r9c5 = 1", "r4c5 ≠ 1")
+    )
+    assert paragraph.index("r7c1 = 1") < paragraph.index("r2c3 = 1")
+    if language == "nl":
+        assert "r4c2, r4c6 en r4c7 al een andere waarde dan 1 hebben" in paragraph
+
+
 def test_each_single_cites_its_own_reason():
     text = told("akari_1_6x6.txt").markdown()
     assert "**r2c4 = no bulb** by *0 bulbs around wall r2c5*" in text
@@ -84,6 +98,75 @@ def test_each_single_cites_its_own_reason():
     assert "r5c6 = bulb and r4c5 = bulb" in text
     assert "*1 bulb around wall r5c5*" in text
     assert "every open cell is lit*, one option" not in text
+
+
+@pytest.mark.parametrize("language", ["en", "nl"])
+def test_count_and_relation_premises_precede_magnets_deductions(language):
+    text = f"Language: {language}\n" + example("magnets_1_4x4.txt").read_text()
+    puzzle = cli.load(text, "magnets")
+    solution = cli.pattern_story("magnets", text, puzzle.model).markdown()
+    assert "domino af (r3c2 " in solution and "r3c3)" in solution
+    assert "domino ah (r4c3 " in solution and "r4c4)" in solution
+    assert (
+        solution.index("r4c4 = - under") < solution.index("**r1c4 = -**")
+        if language == "en"
+        else (solution.index("r4c4 = - uit") < solution.index("**r1c4 = -**"))
+    )
+    assert solution.index("*0 minus in column 3*") < solution.index("**r4c2 = -**")
+    assert solution.index("r1c1 = -") < solution.index(
+        "r1c1 = + or 0" if language == "en" else "r1c1 = + of 0"
+    )
+    assert solution.index("r4c3 = -") < solution.index(
+        "r4c3 = + or 0" if language == "en" else "r4c3 = + of 0"
+    )
+
+
+def test_count_restrictions_need_a_sufficient_already_told_placement():
+    model = Model()
+    for var in ("a", "b", "c"):
+        model.constrain(
+            f"{var}'s value",
+            Kind.EXACTLY_ONE,
+            [model.literal(var, value) for value in ("+", "-", "0")],
+            defines=var,
+        )
+    literals = [model.literal(var, "+") for var in ("a", "b", "c")]
+    model.constrain("two plus", Kind.COUNT, literals, allowed_counts=(2,))
+    before = model.clone()
+    before.assign(literals[0], "single", "test")
+    narrator = generic_story.Narrator(model, Wording("en"))
+    narrator.told.add(("a", "+"))
+    misleading = Step("b", "+", False, "single", "", ("two plus",), placing=("a", "+"))
+    assert narrator._restriction_causes(before, [("b", "+")], [misleading]) == []
+    assert ("b", "+") not in narrator.explained_removals
+
+
+def test_reified_restrictions_are_not_used_before_their_property_is_told():
+    model = Model()
+    model.constrain(
+        "Ada's room",
+        Kind.EXACTLY_ONE,
+        [model.literal("Ada", value) for value in ("hall", "study")],
+        defines="Ada",
+    )
+    yes = model.literal("window", True)
+    no = model.literal("window", False)
+    model.constrain("window state", Kind.EXACTLY_ONE, [yes, no], defines="window", hidden=True)
+    model.constrain(
+        "window rooms",
+        Kind.COUNT,
+        [model.literal("Ada", "study")],
+        allowed_counts=(1,),
+        reified_by=yes,
+    )
+    before = model.clone()
+    before.assign(no, "single", "test")
+    narrator = generic_story.Narrator(
+        model, Wording("en"), hidden_words={("window", False): "Ada has no window"}
+    )
+    assert narrator._known_property_restrictions(before, "Ada") == []
+    narrator.told.add(("window", False))
+    assert narrator._known_property_restrictions(before, "Ada") == [(("window", False), {"study"})]
 
 
 @pytest.mark.parametrize(
@@ -228,27 +311,52 @@ def test_boolean_cells_are_grouped_into_runs_in_family_words():
 def test_a_what_if_names_the_rule_it_breaks_and_the_intermediate_placements():
     story = told("calcudoku_6_6x6.txt")
     assert story.complete
-    first = next(p for p in story.paragraphs if p.startswith("**Suppose r2c2 = 6.**"))
-    assert "r2c3 cannot be 2 by *18x cage r2c2 r2c3 r3c3*; r4c3 = 2" in first
+
+    def case(assumed):
+        start = next(
+            i
+            for i, paragraph in enumerate(story.paragraphs)
+            if paragraph.startswith(f"**Suppose {assumed}.**")
+        )
+        end = start + 1
+        while end < len(story.paragraphs) and story.paragraphs[end].startswith(
+            f"**Continuing the case {assumed}.**"
+        ):
+            end += 1
+        return " ".join(story.paragraphs[start:end])
+
+    first = case("r2c2 = 6")
+    assert "Earlier, r1c3 = 4 ruled out r1c2 = 4 by *4 once in row 1*" in first
+    assert first.index("r1c3 = 4 ruled out") < first.index("r2c1 cannot be 3")
+    assert (
+        "r1c2, r2c4\u2013r2c6 and r3c2 cannot be 6 by *6 once in row 2* and *6 once in col 2*"
+    ) in first
+    assert "r2c3 cannot be 2 by *18x cage r2c2 r2c3 r3c3*" in first
+    assert first.index("r2c3 cannot be 2") < first.index("r4c3 = 2")
     assert "r4c2 cannot be 4 and r5c2 cannot be 1 by *4x cage" in first
     assert "r4c2 = 1 is the only option" in first
     assert "r1c4\u2013r1c6 cannot be 3 by *3 once in row 1*" in first
     assert (
         "But r1c5 = 1, 2 or 6, r1c6 = 1, 2 or 6 and r2c6 = 3 "
-        "break *9+ cage r1c5 r1c6 r2c6*, so r2c2 ≠ 6."
+        "break *9+ cage r1c5 r1c6 r2c6*, so **r2c2 ≠ 6**."
     ) in first
-    assert first.count(". Next ") >= 2
+    assert first.count("**Continuing the case r2c2 = 6.** Next ") >= 2
     assert first.index("r4c2 = 1 is the only option") < first.index("r1c2 = 3 is the only option")
-    second = next(p for p in story.paragraphs if p.startswith("**Suppose r1c4 = 3.**"))
+    second = case("r1c4 = 3")
+    assert (
+        "r4c1, r2c4, r3c4 and r4c5 cannot be 6 by *6 once in row 4* and *6 once in col 4*"
+    ) in second
     assert "r2c5 cannot be 1, 4 or 5 by *12+ cage" in second
     assert "r2c5 = 6 is the only option" in second
-    third = next(p for p in story.paragraphs if p.startswith("**Suppose r1c2 = 2.**"))
+    third = case("r1c2 = 2")
+    assert "ruled out r1c2 = 3" not in third
+    assert "ruled out r1c2 = 4" not in third
     assert "r2c1 cannot be 1, 4 or 6 by *13+ cage" in third
     assert "r2c1 = 5 is the only option" in third
     assert (
         "But r1c1 = 6, r1c2 = 5 and r2c1 = 5 break *13+ cage r1c1 r1c2 r2c1*"
     ) in story.markdown()
-    assert "so r1c4 ≠ 3" in story.markdown()
+    assert "so **r1c4 ≠ 3**" in story.markdown()
     assert "*13+ cage r1c1 r1c2 r2c1* rules out 3" not in story.markdown()
 
 
@@ -286,8 +394,9 @@ def test_calcudoku_case_cites_shared_line_uniqueness(language, premise, case):
 
 def test_case_contradiction_shows_candidates_in_dutch():
     text = told("calcudoku_6_6x6.txt", "nl").markdown()
+    assert "Eerder sloot r1c3 = 4 het volgende uit: r1c2 = 4, door *4 once in row 1*" in text
     assert ("r1c5 = 1, 2 of 6, r1c6 = 1, 2 of 6 en r2c6 = 3 met *9+ cage r1c5 r1c6 r2c6*") in text
-    assert ". Verder: " in text
+    assert "**Vervolg van de aanname r2c2 = 6.** Verder: " in text
     assert ". Maar dan " in text
 
 
@@ -408,23 +517,41 @@ def test_rooms_hidden_helpers_read_as_facts_about_people():
     story = cli.pattern_story(kind, text, cli.load(text, kind).model)
     told_text = story.markdown()
     assert story.complete
-    assert "**Dirk and Finn are not together**" in told_text
-    assert "*people who are together are in the same room* gives" in told_text
     assert (
-        "**Ben = study**, the only option left once *Porch holds at most 1* rules out porch."
+        "**Room properties.** The rooms with a window: living room, kitchen and study; "
+        "the rooms with a mirror: bedroom and bathroom; "
+        "the rooms with a plant: living room, attic and porch."
+    ) in told_text
+    assert "With Finn = porch, **Finn is in a room with a plant**" in told_text
+    assert (
+        "with Dirk = hall, living room or study, **Dirk is not in a room with a mirror**"
         in told_text
     )
+    assert "**Dirk and Finn are not together**" in told_text
+    assert "*people who are together are in the same room* gives" in told_text
+    assert "Finn = porch rules out Ben = porch and Eva = porch under *Porch holds at most 1*" in (
+        told_text
+    )
+    assert told_text.index("Finn = porch rules out Ben = porch") < told_text.index(
+        "**Ben = study**"
+    )
+    assert "Finn = porch ruled out Ada = porch under *Porch holds at most 1*" in told_text
+    assert told_text.index("Finn = porch ruled out Ada = porch") < told_text.index(
+        "**Ada and Dirk = living room**"
+    )
+    assert "Eva = kitchen, Eva = living room and Eva = study are ruled out" in told_text
+    assert told_text.index("Eva = kitchen, Eva = living room and Eva = study are ruled out") < (
+        told_text.index("Eva = attic, bathroom, bedroom or hall")
+    )
     assert (
-        "**Ada and Dirk = living room**, each the only option left once *Porch holds at most 1*"
-        " rules out porch."
+        "**Eva = bathroom**, the only option left once "
+        "*The rooms with a plant hold exactly three people together* rules out attic."
     ) in told_text
     assert (
-        "**Eva = bathroom**, the only option left once *Exactly one of these two holds: Eva is in"
-        " a room with a window; Finn is in a room with a plant* rules out study, *Porch holds at"
-        " most 1* rules out porch and *The rooms with a plant hold exactly three people together*"
-        " rules out attic."
+        "Ada = attic or living room, Ben = living room and Finn = porch fill the count in "
+        "*The rooms with a plant hold exactly three people together*, so Dirk ≠ living room; "
+        "Dirk = hall is the only option;"
     ) in told_text
-    assert "Then Dirk = hall is the only option;" in told_text
     assert "Dirk and Ben are together by *Dirk is not alone*" in told_text
     for leak in ("intermediate step", "rooms 1", "clue 1", " count*", "; Given"):
         assert leak not in told_text

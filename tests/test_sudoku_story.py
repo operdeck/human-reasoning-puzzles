@@ -42,7 +42,7 @@ def test_locked_candidates_and_singles_follow_a_sound_shortened_proof():
         narrative.markdown()
     )
     assert "cross 4 out at r7c5, r7c6, r8c5, r8c6, r9c5 and r9c6" in narrative.markdown()
-    assert "in order, each is the only digit left in its cell" in narrative.markdown()
+    assert "each is the only digit left in its cell" in narrative.markdown()
     placements = re.findall(r"\*\*(r\d+c\d+) = (\d+)\*\*", narrative.markdown())
     assert all(answer[cell] == int(digit) for cell, digit in placements)
     # Every square the puzzle leaves open is placed by name, none left to "follow".
@@ -93,6 +93,35 @@ def test_dutch_explanations_use_localized_houses_and_coordinates():
     assert "voor 4 in kolom 4" in narrative.markdown()
     assert "het blok met r7k4" in narrative.markdown()
     assert "streep 4 weg op r7k5, r7k6, r8k5, r8k6, r9k5 en r9k6" in narrative.markdown()
+
+
+@pytest.mark.parametrize("language", ["en", "nl"])
+def test_long_single_runs_keep_order_without_repeating_the_reason(language):
+    text, model, puzzle, _ = _proof("sudoku_17_9x9_pointing.txt")
+    narrator = sudoku_story._Narrator(puzzle, model, Wording.read(f"Language: {language}\n{text}"))
+    found = [(None, f"r1c{digit}", digit) for digit in range(1, 10)]
+    paragraphs = narrator.singles(found)
+
+    assert len(paragraphs) == 1
+    assert [int(digit) for digit in re.findall(r" = (\d+)\*\*", paragraphs[0])] == list(
+        range(1, 10)
+    )
+    assert paragraphs[0].count("only digit left" if language == "en" else "enige cijfer") == 1
+
+
+def test_long_single_run_does_not_leave_one_placement_on_its_own():
+    text, model, puzzle, _ = _proof("sudoku_17_9x9_pointing.txt")
+    narrator = sudoku_story._Narrator(puzzle, model, Wording.read(text))
+    found = [(None, f"r{n}c1", n) for n in range(1, 22)]
+    paragraphs = narrator.singles(found)
+    assert [len(re.findall(r" = \d+\*\*", p)) for p in paragraphs] == [10, 6, 5]
+
+
+def test_seven_singles_are_split_into_two_balanced_sublists():
+    text, model, puzzle, _ = _proof("sudoku_17_9x9_pointing.txt")
+    narrator = sudoku_story._Narrator(puzzle, model, Wording.read(text))
+    paragraph = narrator.singles([(None, f"r{n}c1", n) for n in range(1, 8)])[0]
+    assert [len(re.findall(r" = \d+\*\*", part)) for part in paragraph.split(";")] == [3, 4]
 
 
 def test_unsupported_deductions_do_not_masquerade_as_a_complete_explanation():

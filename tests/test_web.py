@@ -70,6 +70,7 @@ def test_every_example_is_exported_and_indexed(exported):
     [
         "berghut/berghut-murdoku-1.txt",
         "sudoku_17_9x9_pointing.txt",
+        "calcudoku_6_6x6.txt",
         "akari_1_6x6.txt",
         "binairo_3_4x4.txt",
     ],

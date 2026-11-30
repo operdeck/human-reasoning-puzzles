@@ -39,6 +39,20 @@ from .story import MAX_LISTED, PHRASES, Places, Wording, _cap, presentation_reve
 MAX_CANDIDATE_BOUND_LINES = 4
 
 
+def _excluded_line(cells: set[Square], previous: set[Square]) -> tuple[str, int] | None:
+    removed = previous - cells
+    if len(cells) <= MAX_LISTED or not removed:
+        return None
+    for kind in ("row", "col"):
+        indices = {square.row if kind == "row" else square.col for square in removed}
+        if len(indices) != 1:
+            continue
+        index = next(iter(indices))
+        if not any((square.row if kind == "row" else square.col) == index for square in cells):
+            return kind, index
+    return None
+
+
 @dataclass(frozen=True)
 class _RoleExclusion:
     person: str
@@ -73,8 +87,10 @@ class _Narrator(generic_story.Narrator):
         self.spoken_placements: set[tuple[str, Square]] = set()
         self.spoken_rule_origins: set[str] = set()
         self.direct_clue_origins: set[str] = set()
+        self.stated_clue_origins: set[str] = set()
         self.told_lines: set[tuple[str, str, int]] = set()
         self.told_line_exclusion_rule = False
+        self.line_claim_conclusion: str | None = None
         self.told_reservations: set[tuple[str, str, int]] = set()
         self.told_count_squares: set[tuple[str, frozenset[Square]]] = set()
         self.told_occupied_squares: set[Square] = set()
@@ -244,6 +260,12 @@ class _Narrator(generic_story.Narrator):
                     )
 
     def _because(self, sources: Sequence[str], conclusion: str) -> str:
+        if (
+            conclusion == self.line_claim_conclusion
+            and sources
+            and all(source in self.board_sources for source in sources)
+        ):
+            return _cap(conclusion) + "."
         useful_sources = [source for source in sources if source not in self.domains]
         if useful_sources:
             sources = useful_sources
@@ -274,6 +296,7 @@ class _Narrator(generic_story.Narrator):
             statement = self.statements[origin]
             if statement.casefold() in conclusion.casefold():
                 return conclusion
+            self.stated_clue_origins.add(origin)
             return f"{_cap(statement)}, {self.say('so')} {conclusion}."
         for key in ("murdoku.person_single_explained", "murdoku.person_single_evidence"):
             template = self.say.phrases.get(key) or PHRASES[self.say.language][key]
@@ -621,7 +644,11 @@ class _Narrator(generic_story.Narrator):
         )
 
     def _because_with_known(
-        self, inference: Inference, sources: Sequence[str], conclusion: str
+        self,
+        inference: Inference,
+        sources: Sequence[str],
+        conclusion: str,
+        history: Sequence[Step],
     ) -> str:
         reason = self._because(sources, conclusion)
         move = inference.move
@@ -644,6 +671,74 @@ class _Narrator(generic_story.Narrator):
                 known.append(self.placed(person, values[0]))
         if not known:
             return reason
+        prior = []
+        if len(relation.variables) == 2:
+            for person in relation.variables:
+                if person not in changed or person not in self.board.people:
+                    continue
+                other = next(variable for variable in relation.variables if variable != person)
+                other_values = [
+                    inference.before.value_of(literal)
+                    for literal in inference.before.options(other)
+                ]
+                if len(other_values) != 1 or (other, other_values[0]) not in self.spoken_placements:
+                    continue
+                before = {
+                    inference.before.value_of(literal)
+                    for literal in inference.before.options(person)
+                }
+                removed = {
+                    step.value
+                    for step in inference.steps
+                    if step.var == person and not step.asserted
+                }
+                for region in sorted(self.board.region_names):
+                    area = {
+                        square
+                        for square in self.board.free
+                        if self.board.region_of(square) == region
+                    }
+                    remaining = before & area
+                    if not remaining or not remaining <= removed or len(remaining) > MAX_LISTED:
+                        continue
+                    if any(
+                        relation.holds(
+                            *(
+                                square if variable == person else other_values[0]
+                                for variable in relation.variables
+                            )
+                        )
+                        for square in area - before
+                    ):
+                        occupied = other_values[0]
+                        lines = {
+                            (kind, index)
+                            for item in history
+                            if item.var == person
+                            and not item.asserted
+                            and item.value in area
+                            and item.placing == (other, occupied)
+                            for source in item.sources
+                            if source in self.board_sources
+                            for kind, index in [self.board_sources[source]]
+                            if kind in {"row", "col"}
+                        }
+                        prior.append(
+                            self.say(
+                                "murdoku.prior_area_candidates_occupied"
+                                if lines
+                                else "murdoku.prior_area_candidates",
+                                who=person,
+                                area=self.places.region(self.board.region_names[region]),
+                                squares=self.places.squares(remaining, "or"),
+                                known=other,
+                                lines=self.say.join(
+                                    [self.places.line(kind, index) for kind, index in sorted(lines)]
+                                ),
+                            )
+                        )
+        if prior:
+            reason = ". ".join(prior) + ". " + reason
         return self.say("murdoku.given_relation", known=self.say.join(known), reason=reason)
 
     def _furthest_exclusion(self, inference: Inference, conclusion: str) -> str | None:
@@ -897,6 +992,7 @@ class _Narrator(generic_story.Narrator):
         omit_origins: frozenset[str] = frozenset(),
         embedded: bool = False,
     ) -> str | None:
+        self.line_claim_conclusion = None
         steps = list(steps)
         before = {person: set(cells) for person, cells in self.options.items()}
         placed = set()
@@ -981,8 +1077,12 @@ class _Narrator(generic_story.Narrator):
                         + remaining
                         + "; "
                         + self.say("must_occupy_line", who=person, line=self.places.line(*line))
-                        + "; "
-                        + self.say("nobody_else_line")
+                        + (", " if self.told_line_exclusion_rule else "; ")
+                        + self.say(
+                            "nobody_else_line_followup"
+                            if self.told_line_exclusion_rule
+                            else "nobody_else_line"
+                        )
                         + "**"
                     )
                 else:
@@ -1053,7 +1153,9 @@ class _Narrator(generic_story.Narrator):
             }
             exact = bool(claimed_lines) and claimed_lines <= self.exact_lines
             wording = (
-                "line_exclusions_followup"
+                "line_exclusions_followup_one"
+                if self.told_line_exclusion_rule and len(claimed_lines) == 1
+                else "line_exclusions_followup"
                 if self.told_line_exclusion_rule
                 else "line_exclusions_exact"
                 if exact
@@ -1113,7 +1215,28 @@ class _Narrator(generic_story.Narrator):
             said.append("**" + bound + "**")
             for person in people:
                 self.told_bounds.setdefault(person, {})[kind] = indices
+        line_exclusions: dict[tuple[str, int], list[str]] = {}
+        individual_lines: dict[str, tuple[str, int]] = {}
         for person, cells, previous in individual:
+            if line := _excluded_line(cells, previous):
+                line_exclusions.setdefault(line, []).append(person)
+                individual_lines[person] = line
+        emitted_lines: set[tuple[str, int]] = set()
+        for person, cells, previous in individual:
+            line = individual_lines.get(person)
+            if line is not None and len(line_exclusions[line]) > 1:
+                if line not in emitted_lines:
+                    said.append(
+                        "**"
+                        + self.say(
+                            "murdoku.group_excluded_line",
+                            people=self.say.join(line_exclusions[line]),
+                            where=self.say("in", what=self.places.line(*line)),
+                        )
+                        + "**"
+                    )
+                    emitted_lines.add(line)
+                continue
             said.append("**" + self.places.describe(person, cells, previous, placing=False) + "**")
         for excluded_squares, people in broad_exclusions.items():
             if len(people) == 1:
@@ -1221,6 +1344,8 @@ class _Narrator(generic_story.Narrator):
         conclusion = self.say.join(said)
         if area_exclusions:
             return self.say.join(area_exclusions) + (f"; {conclusion}" if conclusion else "")
+        if line_claims and len(said) == 1 and not placements_said:
+            self.line_claim_conclusion = conclusion
         return conclusion or None
 
     def _advance_without_conclusion(self, steps: Iterable[Step]) -> None:
@@ -1787,6 +1912,12 @@ class _Narrator(generic_story.Narrator):
             placement=f"**{self.placed(person, square)}**",
         )
 
+    def _clue_reference(self, label: str) -> str:
+        if self.numbered and label in self.direct_clue_origins | self.stated_clue_origins:
+            origin = next(origin for origin in self.compilation.origins if origin.label == label)
+            return f"*{self.say('expression.clue', number=origin.number)}*"
+        return self.names([label])
+
     def _line_single_clues(
         self,
         person: str,
@@ -1816,7 +1947,7 @@ class _Narrator(generic_story.Narrator):
         clues = [
             self.say(
                 "murdoku.line_single_excluded",
-                clue=self.names([label]),
+                clue=self._clue_reference(label),
                 who=person,
                 squares=self.say.join([self.places.square(square) for square in sorted(squares)]),
             )
@@ -1841,7 +1972,7 @@ class _Narrator(generic_story.Narrator):
             clues.extend(
                 self.say(
                     "murdoku.line_single_excluded",
-                    clue=self.names([label]),
+                    clue=self._clue_reference(label),
                     who=who,
                     squares=self.places.squares(squares, "and"),
                 )
@@ -1953,14 +2084,75 @@ class _Narrator(generic_story.Narrator):
                 pair=self.say.join([f"**{self.placed(*pair)}**" for pair in new]),
                 source=self.names(move.sources),
             )
+        if manhattan_reason := self._manhattan_pair_reason(inference, domains, pairs[0]):
+            return manhattan_reason
         area_reason = self._area_pair_reason(inference, domains, pairs[0])
+        if area_reason:
+            return area_reason
         pair = self.say.join([self.placed(*candidate) for candidate in pairs[0]])
-        result = self.say(
+        return self.say(
             "murdoku.relation_pair",
             pair=f"**{pair}**",
             source=self.names(move.sources),
         )
-        return f"{area_reason} {result}" if area_reason else result
+
+    def _manhattan_pair_reason(
+        self,
+        inference: Inference,
+        domains: list[list[tuple[str, Any]]],
+        pair: tuple[tuple[str, Any], tuple[str, Any]],
+    ) -> str | None:
+        move = inference.move
+        assert move is not None
+        origins = [
+            origin
+            for origin in self.compilation.origins
+            if origin.label in self.source_origins.get(move.sources[0], ())
+            and origin.kind == "clue"
+        ]
+        if len(origins) != 1 or not isinstance(atom := origins[0].statement.formula, Atom):
+            return None
+        if (
+            atom.operator.text != "dir:manhattan"
+            or atom.measure is None
+            or atom.measure.comparison.text != "="
+            or not atom.measure.value.text.isdecimal()
+            or any(
+                not domain or any(not isinstance(square, Square) for _, square in domain)
+                for domain in domains
+            )
+        ):
+            return None
+        distance = int(atom.measure.value.text)
+        for index, domain in enumerate(domains):
+            rows = {square.row for _, square in domain}
+            columns = {square.col for _, square in domain}
+            row_range = range(min(rows), max(rows) + 1)
+            col_range = range(min(columns), max(columns) + 1)
+            if len(row_range) * len(col_range) * self.board.size**2 > 4096:
+                continue
+            rectangle = [Square(row, col) for row in row_range for col in col_range]
+            grid = [
+                Square(row, col) for row in range(self.board.size) for col in range(self.board.size)
+            ]
+            distances = [
+                (abs(first.row - second.row) + abs(first.col - second.col), first, second)
+                for first, second in product(rectangle, grid)
+            ]
+            maximum = max(value for value, _, _ in distances)
+            extreme = [(first, second) for value, first, second in distances if value == maximum]
+            if maximum != distance or extreme != [(pair[index][1], pair[1 - index][1])]:
+                continue
+            return self.say(
+                "murdoku.manhattan_pair_reason",
+                who=domain[0][0],
+                rows=self.places.lines("row", row_range),
+                columns=self.places.lines("col", col_range),
+                distance=distance,
+                pair=f"**{self.say.join([self.placed(*candidate) for candidate in pair])}**",
+                source=self.names(move.sources),
+            )
+        return None
 
     def _area_pair_reason(
         self,
@@ -2010,23 +2202,16 @@ class _Narrator(generic_story.Narrator):
         )
         if middle is None:
             return None
+        if any(
+            {square for _, square in domain if self.board.region_of(square) == region} != {winner}
+            for domain, region, (_, winner) in zip(domains, (first, second), pair, strict=True)
+        ):
+            return None
         candidates = [
             self.say(
-                "murdoku.area_pair_candidates",
+                "murdoku.area_pair_area_candidates",
                 who=domain[0][0],
-                squares=self.say.join(
-                    [
-                        self.say(
-                            "murdoku.area_pair_square",
-                            square=self.places.square(square),
-                            area=self.places.region(
-                                self.board.region_names[self.board.region_of(square)]
-                            ),
-                        )
-                        for _, square in sorted(domain)
-                    ],
-                    "or",
-                ),
+                areas=self.places.regions({self.board.region_of(square) for _, square in domain}),
             )
             for domain in domains
         ]
@@ -2037,8 +2222,12 @@ class _Narrator(generic_story.Narrator):
         return self.say(
             "murdoku.area_pair_reason",
             candidates="; ".join(candidates),
-            pair=self.say.join([self.placed(*candidate) for candidate in pair]),
+            areas=self.say.join(
+                [self.places.region(self.board.region_names[region]) for region in (first, second)]
+            ),
+            pair=f"**{self.say.join([self.placed(*candidate) for candidate in pair])}**",
             route=route,
+            source=self.names(move.sources),
         )
 
     def _direction_boundary(self, inference: Inference) -> str | None:
@@ -2387,6 +2576,86 @@ class _Narrator(generic_story.Narrator):
             rows=self.places.lines("row", rows),
         )
 
+    def _row_reservation_batch(
+        self, inferences: Sequence[Inference]
+    ) -> tuple[str, Inference, Inference, list[Step], list[Step]] | None:
+        if len(inferences) < 2:
+            return None
+        first, second = inferences[:2]
+        reason = self._row_reservation(first)
+        move = second.move
+        if (
+            reason is None
+            or move is None
+            or move.rule != "subsumption"
+            or len(move.sources) != 1
+            or len(move.scope) != 1
+        ):
+            return None
+        source_kind, person = self.board_sources.get(move.sources[0], ("", None))
+        line_kind, line_index = self.board_sources.get(move.scope[0], ("", None))
+        if (
+            source_kind != "person"
+            or not isinstance(person, str)
+            or person not in self.options
+            or line_kind not in {"row", "col"}
+            or line_index is None
+            or any(
+                step.asserted or step.var not in self.options or not isinstance(step.value, Square)
+                for step in (*first.steps, *second.steps)
+            )
+            or any(
+                step.var == person
+                or (step.value.row if line_kind == "row" else step.value.col) != line_index
+                for step in second.steps
+            )
+        ):
+            return None
+        person_steps = [step for step in first.steps if step.var == person]
+        other_steps = [step for step in first.steps if step.var != person]
+        if not person_steps:
+            return None
+        after = {
+            who: options
+            - {
+                step.value
+                for step in first.steps
+                if step.var == who and isinstance(step.value, Square)
+            }
+            for who, options in self.options.items()
+        }
+        if (
+            len(after[person]) <= 1
+            or self.places.common_line(after[person]) != (line_kind, line_index)
+            or self.places.common_line(self.options[person]) == (line_kind, line_index)
+            or any(
+                who != person
+                and (
+                    len(options) <= 1
+                    or (
+                        self.places.common_line(options) is not None
+                        and self.places.common_line(options)
+                        != self.places.common_line(self.options[who])
+                    )
+                )
+                for who, options in after.items()
+                if self.options[who] != options
+            )
+        ):
+            return None
+        final = {
+            who: options
+            - {
+                step.value
+                for step in second.steps
+                if step.var == who and isinstance(step.value, Square)
+            }
+            for who, options in after.items()
+        }
+        if any(len(self.options[who]) > 1 and len(options) <= 1 for who, options in final.items()):
+            return None
+        return reason, first, second, person_steps, [*other_steps, *second.steps]
+
     def _count_square_reservation(
         self, inference: Inference
     ) -> tuple[str | None, Square, str] | None:
@@ -2479,6 +2748,136 @@ class _Narrator(generic_story.Narrator):
             return premise, square, self.places.line(kind, index)
         return None
 
+    def _count_line_batch(
+        self, inferences: Sequence[Inference]
+    ) -> tuple[list[Inference], set[Square], set[int], set[int]] | None:
+        if not inferences or (first := inferences[0].move) is None:
+            return None
+        if first.rule not in {"cover2", "cover3"} or len(first.sources) != 1:
+            return None
+        source = first.sources[0]
+        constraint = self.constraints.get(source)
+        if (
+            constraint is None
+            or constraint.kind is not Kind.COUNT
+            or constraint.reified_by is not None
+            or len(set(constraint.literals)) != len(constraint.literals)
+            or any(self.model.var_of(lit) not in self.board.people for lit in constraint.literals)
+        ):
+            return None
+        live = {
+            inferences[0].before.value_of(lit)
+            for lit in constraint.literals
+            if not inferences[0].before.is_false(lit)
+        }
+        if (
+            not 2 <= len(live) <= 6
+            or not all(isinstance(square, Square) for square in live)
+            or constraint.allowed_counts != {len(live)}
+        ):
+            return None
+        squares = {square for square in live if isinstance(square, Square)}
+        if (source, frozenset(squares)) in self.told_count_squares:
+            return None
+        batch: list[Inference] = []
+        rows: set[int] = set()
+        cols: set[int] = set()
+        remaining = {person: set(options) for person, options in self.options.items()}
+        for inference in inferences:
+            move = inference.move
+            if move is None or any(
+                step.asserted or step.var not in remaining or not isinstance(step.value, Square)
+                for step in inference.steps
+            ):
+                break
+            line: tuple[str, int] | None = None
+            if move.rule in {"cover2", "cover3"} and move.sources == (source,):
+                current = {
+                    inference.before.value_of(lit)
+                    for lit in constraint.literals
+                    if not inference.before.is_false(lit)
+                }
+                if current != squares:
+                    break
+                for scope in move.scope:
+                    kind, index = self.board_sources.get(scope, ("", None))
+                    if kind not in {"row", "col"} or index is None:
+                        continue
+                    matching = {
+                        square
+                        for square in squares
+                        if (square.row if kind == "row" else square.col) == index
+                    }
+                    if len(matching) != 1:
+                        continue
+                    (square,) = matching
+                    if all(
+                        step.value != square
+                        and (step.value.row if kind == "row" else step.value.col) == index
+                        for step in inference.steps
+                    ):
+                        line = (kind, index)
+                        break
+                if line is None:
+                    break
+            elif move.rule == "subsumption" and len(move.sources) == len(move.scope) == 1:
+                source_line = self.board_sources.get(move.sources[0], ("", None))
+                scope_line = self.board_sources.get(move.scope[0], ("", None))
+                source_kind, source_index = source_line
+                scope_kind, scope_index = scope_line
+                line_constraint = self.constraints.get(move.sources[0])
+                if (
+                    source_kind not in {"row", "col"}
+                    or scope_kind not in {"row", "col"}
+                    or source_kind == scope_kind
+                    or source_index is None
+                    or scope_index is None
+                    or line_constraint is None
+                    or line_constraint.kind is not Kind.EXACTLY_ONE
+                ):
+                    break
+                candidates = {
+                    inference.before.value_of(lit)
+                    for lit in inference.before.live(line_constraint.index)
+                    if inference.before.var_of(lit) in self.board.people
+                }
+                if len(candidates) != 1:
+                    break
+                (square,) = candidates
+                if (
+                    not isinstance(square, Square)
+                    or square not in squares
+                    or (square.row if source_kind == "row" else square.col) != source_index
+                    or (square.row if scope_kind == "row" else square.col) != scope_index
+                    or not all(
+                        step.value != square
+                        and (step.value.row if scope_kind == "row" else step.value.col)
+                        == scope_index
+                        for step in inference.steps
+                    )
+                ):
+                    break
+                line = (scope_kind, scope_index)
+            else:
+                break
+            for step in inference.steps:
+                remaining[step.var].discard(step.value)
+            if any(
+                len(self.options[person]) > 1 and len(options) <= 1
+                for person, options in remaining.items()
+            ):
+                break
+            (rows if line[0] == "row" else cols).add(line[1])
+            batch.append(inference)
+        if (
+            sum(item.move is not None and item.move.rule in {"cover2", "cover3"} for item in batch)
+            < 2
+            or not any(item.move is not None and item.move.rule == "subsumption" for item in batch)
+            or len(batch) < 3
+        ):
+            return None
+        return batch, squares, rows, cols
+
     def _line_overlap(self, inference: Inference, conclusion: str | None) -> str | None:
         move = inference.move
         if move is None or move.rule != "subsumption":
@@ -2516,6 +2915,13 @@ class _Narrator(generic_story.Narrator):
         ) != scope_index:
             return None
         self.told_occupied_squares.add(square)
+        known_square = any(square in squares for _, squares in self.told_count_squares)
+        if conclusion is None and known_square:
+            return self.say(
+                "murdoku.line_overlap_known_square",
+                square=self.places.square(square),
+                scope_line=self.places.line(scope_kind, scope_index),
+            )
         if conclusion:
             excluded: dict[str, set[Square]] = {}
             for step in inference.steps:
@@ -2551,6 +2957,13 @@ class _Narrator(generic_story.Narrator):
                     removed=self.places.squares(removed, "and"),
                     conclusion=conclusion,
                 )
+        if known_square:
+            return self.say(
+                "murdoku.line_overlap_known_square_conclusion",
+                square=self.places.square(square),
+                scope_line=self.places.line(scope_kind, scope_index),
+                conclusion=conclusion,
+            )
         return self.say(
             "murdoku.line_overlap" if conclusion else "murdoku.line_overlap_only",
             source_line=self.places.line(source_kind, source_index),
@@ -2606,7 +3019,7 @@ class _Narrator(generic_story.Narrator):
         details = [
             self.say(
                 "murdoku.line_single_excluded",
-                clue=self.names([label]),
+                clue=self._clue_reference(label),
                 who=who,
                 squares=self.places.squares(values, "and"),
             )
@@ -3044,7 +3457,7 @@ class _Narrator(generic_story.Narrator):
                 conclusion=conclusion,
             )
             return f"{premise} {reason}" if premise else reason
-        return self._because_with_known(inference, sources, conclusion)
+        return self._because_with_known(inference, sources, conclusion, history)
 
     def _line_reservation(self, inference: Inference) -> dict[str, str] | None:
         move = inference.move
@@ -3149,8 +3562,17 @@ class _Narrator(generic_story.Narrator):
         history = list(self.compilation.model.log)
         support: dict[str, tuple[str, ...]] = {}
         previous_role: tuple[int, _RoleExclusion, list[str]] | None = None
+        stream = [
+            inference for group in groups for inference in (group.pattern, *group.consequences)
+        ]
+        batched: set[int] = set()
+        stream_index = 0
         for group in groups:
             for inference in (group.pattern, *group.consequences):
+                index = stream_index
+                stream_index += 1
+                if index in batched:
+                    continue
                 for _, region, minimum in self._refuted_populations(inference.steps):
                     self.population_bounds[region] = min(
                         self.population_bounds.get(region, len(self.board.people)), minimum - 1
@@ -3173,6 +3595,106 @@ class _Narrator(generic_story.Narrator):
                         for source in evidence
                     )
                 )
+                if (
+                    not premises
+                    and inference.move is not None
+                    and inference.move.rule == "cover2"
+                    and (row_batch := self._row_reservation_batch(stream[index:]))
+                ):
+                    reason, first, second, person_steps, other_steps = row_batch
+                    person_conclusion = self.conclusion(person_steps, embedded=True)
+                    other_conclusion = self.conclusion(other_steps, embedded=True)
+                    parts = [part for part in (person_conclusion, other_conclusion) if part]
+                    if parts:
+                        reason += f". {_cap(self.say('so'))} " + "; ".join(parts)
+                    paragraphs.append(reason + ".")
+                    history.extend((*first.steps, *second.steps))
+                    batched.add(index + 1)
+                    continue
+                if (
+                    not premises
+                    and inference.move is not None
+                    and inference.move.rule in {"cover2", "cover3"}
+                    and (batch_data := self._count_line_batch(stream[index:]))
+                ):
+                    batch, squares, rows, cols = batch_data
+                    batch_reservation = self._count_square_reservation(inference)
+                    if batch_reservation is not None and batch_reservation[0] is not None:
+                        steps = [step for item in batch for step in item.steps]
+                        before = {person: set(options) for person, options in self.options.items()}
+                        conclusion = self.conclusion(
+                            steps, include_broad_candidates=False, embedded=True
+                        )
+                        lines = [
+                            self.places.lines(kind, indices)
+                            for kind, indices in (("row", rows), ("col", cols))
+                            if indices
+                        ]
+                        batch_paragraph = (
+                            batch_reservation[0]
+                            + " "
+                            + self.say(
+                                "murdoku.count_occupied_lines",
+                                lines=self.say.join(lines),
+                            )
+                        )
+                        excluded_rows: dict[frozenset[int], list[str]] = {}
+                        row_losses: dict[str, frozenset[int]] = {}
+                        for person, previous in before.items():
+                            lost = frozenset(
+                                row
+                                for row in rows
+                                if any(square.row == row for square in previous)
+                                and not any(square.row == row for square in self.options[person])
+                            )
+                            if lost:
+                                excluded_rows.setdefault(lost, []).append(person)
+                                row_losses[person] = lost
+                        results = [
+                            "**"
+                            + self.say(
+                                "murdoku.group_excluded_line" if len(people) > 1 else "is_not",
+                                people=self.say.join(people),
+                                who=people[0],
+                                where=self.say("in", what=self.places.lines("row", indices)),
+                            )
+                            + "**"
+                            for indices, people in excluded_rows.items()
+                        ]
+                        cover_losses: dict[frozenset[Square], list[str]] = {}
+                        for person in before:
+                            removed = frozenset(
+                                step.value
+                                for item in batch
+                                if item.move is not None and item.move.rule in {"cover2", "cover3"}
+                                for step in item.steps
+                                if step.var == person and isinstance(step.value, Square)
+                            )
+                            if removed and not all(
+                                square.row in row_losses.get(person, ()) for square in removed
+                            ):
+                                cover_losses.setdefault(removed, []).append(person)
+                        results.extend(
+                            "**"
+                            + self.say(
+                                "murdoku.group_excluded_squares" if len(people) > 1 else "is_not",
+                                people=self.say.join(people),
+                                who=people[0],
+                                squares=self.places.squares(removed),
+                                where=self.say("on", what=self.places.squares(removed)),
+                            )
+                            + "**"
+                            for removed, people in cover_losses.items()
+                        )
+                        if conclusion:
+                            results.append(conclusion)
+                        if results:
+                            batch_paragraph += f" {_cap(self.say('so'))} {self.say.join(results)}."
+                        paragraphs.append(batch_paragraph)
+                        self.told_occupied_squares.update(squares)
+                        history.extend(steps)
+                        batched.update(range(index + 1, index + len(batch)))
+                        continue
                 if paragraph := self._mark_blocked_by_occupant(inference):
                     self._advance_without_conclusion(inference.steps)
                     paragraphs.append(paragraph + ".")
@@ -3262,7 +3784,7 @@ class _Narrator(generic_story.Narrator):
                             paragraph
                             if paragraph is not None
                             else self._because_with_known(
-                                inference, [*premises, *sources], conclusion
+                                inference, [*premises, *sources], conclusion, history
                             )
                         )
                         paragraphs.append(

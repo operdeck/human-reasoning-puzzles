@@ -311,7 +311,8 @@ def test_relation_deduction_shows_the_only_supported_person_pair():
     text = murdoku_story.explain(example("berghut-murdoku-3.txt").read_text()).markdown()
 
     assert (
-        "Van de overgebleven vakjes voldoen alleen **Gunter op r8k9 en Sepp op r1k1** aan "
+        "die ontstaat alleen bij **Gunter op r8k9 en Sepp op r1k1**. Dit zijn dus de enige "
+        "vakjes die voldoen aan "
         "*aanwijzing 4: Gunter staat vijftien vakjes van Sepp af, horizontaal en verticaal "
         "geteld*."
     ) in text
@@ -339,7 +340,10 @@ def test_relation_deduction_shows_the_only_supported_person_pair():
     ],
 )
 @pytest.mark.parametrize("numbered", [True, False])
-def test_stool_count_explains_why_each_line_is_reserved(language, excluded, premise, row, numbered):
+def test_stool_count_explains_why_each_line_is_reserved(
+    language, excluded, premise, row, numbered, monkeypatch
+):
+    monkeypatch.setattr(murdoku_story._Narrator, "_count_line_batch", lambda *_: None)
     source = (
         example("berghut-murdoku-3.txt")
         .read_text()
@@ -372,6 +376,122 @@ def test_count_reservation_does_not_require_every_square_for_a_lower_count():
     assert narrator._count_square_reservation(inference) is not None
 
 
+@pytest.mark.parametrize("numbered", [True, False])
+@pytest.mark.parametrize(
+    ("language", "premise", "lines", "excluded", "squares", "bound"),
+    [
+        (
+            "nl",
+            "alleen r2k5, r3k6 en r4k8 tellen mee",
+            "de rijen 2 t/m 4 en de kolommen 5, 6 en 8",
+            "Brunhild, Hannelore en Gerhard kunnen niet in de rijen 2 t/m 4 staan",
+            "r2k2, r2k3, r2k4, r2k7, r3k2, r3k3, r3k4, r3k5, r4k2, r4k3, r4k4, r4k6 of r4k7",
+            "voor Brunhild, Hannelore en Gerhard blijven alleen de kolommen 2, 3, 4 en 7 over",
+        ),
+        (
+            "en",
+            "only r2c5, r3c6 and r4c8 can count",
+            "rows 2 to 4 and columns 5, 6 and 8",
+            "Brunhild, Hannelore and Gerhard cannot be in rows 2 to 4",
+            "r2c2, r2c3, r2c4, r2c7, r3c2, r3c3, r3c4, r3c5, r4c2, r4c3, r4c4, r4c6 or r4c7",
+            "only columns 2, 3, 4 and 7 are available to Brunhild, Hannelore and Gerhard",
+        ),
+    ],
+)
+def test_count_line_batch_keeps_premises_and_exact_losses(
+    numbered, language, premise, lines, excluded, squares, bound
+):
+    source = (
+        example("berghut-murdoku-3.txt")
+        .read_text()
+        .replace("Language: nl", f"Language: {language}")
+    )
+    text = murdoku_story.explain(source, numbered=numbered).markdown()
+    assert text.index(premise) < text.index(lines) < text.index(excluded)
+    assert text.index(excluded) < text.index(squares) < text.index(bound)
+
+
+def test_count_line_batch_stops_at_intervening_deductions(monkeypatch):
+    original = murdoku_story._Narrator._count_line_batch
+    checked = []
+
+    def check(narrator, inferences):
+        result = original(narrator, inferences)
+        if result and not checked:
+            batch = result[0]
+            unrelated = replace(batch[1], move=Move("relations", ("another clue",)))
+            assert original(narrator, [batch[0], unrelated, *batch[1:]]) is None
+            partial = original(narrator, [*batch[:3], unrelated, *batch[3:]])
+            assert partial is not None and partial[0] == batch[:3]
+            placement = replace(batch[1], steps=(replace(batch[1].steps[0], asserted=True),))
+            assert original(narrator, [batch[0], placement, *batch[1:]]) is None
+            source = batch[0].move.sources[0]
+            constraint = narrator.constraints[source]
+            narrator.constraints[source] = replace(constraint, allowed_counts=frozenset({1}))
+            assert original(narrator, batch) is None
+            narrator.constraints[source] = replace(constraint, reified_by=constraint.literals[0])
+            assert original(narrator, batch) is None
+            narrator.constraints[source] = constraint
+            checked.append(True)
+        return result
+
+    monkeypatch.setattr(murdoku_story._Narrator, "_count_line_batch", check)
+    murdoku_story.explain(example("berghut-murdoku-3.txt").read_text())
+    assert checked
+
+
+@pytest.mark.parametrize("numbered", [True, False])
+@pytest.mark.parametrize(
+    ("language", "reserved", "greta", "hannelore", "others"),
+    [
+        (
+            "nl",
+            "Brunhild en Waltraud kunnen alleen in de rijen 2 en 4 staan",
+            "Greta moet in rij 1 staan",
+            "voor Hannelore blijven alleen de rijen 5 en 7 over",
+            "voor Gunter en Gerhard blijven alleen de rijen 5, 7 en 8 over",
+        ),
+        (
+            "en",
+            "Brunhild and Waltraud are each confined to rows 2 and 4",
+            "Greta must occupy row 1",
+            "only rows 5 and 7 are available to Hannelore",
+            "only rows 5, 7 and 8 are available to Gunter and Gerhard",
+        ),
+    ],
+)
+def test_row_reservation_batch_explains_the_intervening_line_before_bounds(
+    numbered, language, reserved, greta, hannelore, others
+):
+    source = (
+        example("berghut-murdoku-2.txt")
+        .read_text()
+        .replace("Language: nl", f"Language: {language}")
+    )
+    text = murdoku_story.explain(source, numbered=numbered).markdown()
+    assert text.index(reserved) < text.index(greta) < text.index(hannelore) < text.index(others)
+
+
+def test_row_reservation_batch_does_not_cross_an_unrelated_deduction(monkeypatch):
+    original = murdoku_story._Narrator._row_reservation_batch
+    checked = []
+
+    def check(narrator, inferences):
+        result = original(narrator, inferences)
+        if result and not checked:
+            _, first, second, _, _ = result
+            unrelated = replace(second, move=Move("relations", ("another clue",)))
+            assert original(narrator, [first, unrelated, second]) is None
+            placement = replace(second, steps=(replace(second.steps[0], asserted=True),))
+            assert original(narrator, [first, placement]) is None
+            checked.append(True)
+        return result
+
+    monkeypatch.setattr(murdoku_story._Narrator, "_row_reservation_batch", check)
+    murdoku_story.explain(example("berghut-murdoku-2.txt").read_text())
+    assert checked
+
+
 @pytest.mark.parametrize(
     ("language", "expected"),
     [
@@ -385,7 +505,8 @@ def test_count_reservation_does_not_require_every_square_for_a_lower_count():
         ),
     ],
 )
-def test_shared_broad_reductions_name_the_excluded_squares(language, expected):
+def test_shared_broad_reductions_name_the_excluded_squares(language, expected, monkeypatch):
+    monkeypatch.setattr(murdoku_story._Narrator, "_count_line_batch", lambda *_: None)
     source = (
         example("berghut-murdoku-3.txt")
         .read_text()
@@ -490,17 +611,71 @@ def test_distance_elimination_does_not_invent_occupied_lines():
 
 @pytest.mark.parametrize("numbered", [True, False])
 @pytest.mark.parametrize(
+    ("language", "bounds", "maximum"),
+    [
+        ("nl", "de rijen 5 t/m 8 en de kolommen 7 t/m 9", "is 15"),
+        ("en", "rows 5 to 8 and columns 7 to 9", "is 15"),
+    ],
+)
+def test_manhattan_extreme_pair_explains_the_room_distance(numbered, language, bounds, maximum):
+    source = (
+        example("berghut-murdoku-3.txt")
+        .read_text()
+        .replace("Language: nl", f"Language: {language}")
+    )
+    paragraphs = murdoku_story.explain(source, numbered=numbered).paragraphs
+    deduction = next(
+        paragraph for paragraph in paragraphs if "Gunter" in paragraph and bounds in paragraph
+    )
+    assert maximum in deduction
+    assert ("r8k9" if language == "nl" else "r8c9") in deduction
+    assert ("r1k1" if language == "nl" else "r1c1") in deduction
+
+
+def test_manhattan_extreme_does_not_claim_a_non_unique_maximum():
+    text = example("berghut-murdoku-3.txt").read_text()
+    board, rules, clues = load_expression_board(text)
+    compilation = compile_statements_with_origins(board, clues, rules=rules)
+    fired = []
+    Solver(compilation.model.clone()).solve(on_step=lambda rule, steps: fired.append((rule, steps)))
+    moves = [move for rule, steps in fired if (move := Move.of(rule, steps)) is not None]
+    _, groups = episodes(compilation.model, generic_story.thin(compilation.model, moves))
+    inference = next(
+        inference
+        for group in groups
+        for inference in (group.pattern, *group.consequences)
+        if inference.move and inference.move.sources == ("clue 4",)
+    )
+    relation = next(item for item in compilation.model.relations if item.name == "clue 4")
+    domains = [
+        [(variable, inference.before.value_of(lit)) for lit in inference.before.options(variable)]
+        for variable in relation.variables
+    ]
+    pair = next(
+        (left, right)
+        for left in domains[0]
+        for right in domains[1]
+        if relation.holds(left[1], right[1])
+    )
+    narrator = murdoku_story._Narrator(text, board, compilation, numbered=True)
+    assert narrator._manhattan_pair_reason(inference, domains, pair)
+    domains[0].append((domains[0][0][0], Square(9, 9)))
+    assert narrator._manhattan_pair_reason(inference, domains, pair) is None
+
+
+@pytest.mark.parametrize("numbered", [True, False])
+@pytest.mark.parametrize(
     ("language", "candidates", "route", "other"),
     [
         (
             "nl",
-            "Greta kan alleen nog op r2k5 (in het schoenenhok)",
+            "Greta kan alleen nog in de gang, in Kamer Noord, in het schoenenhok of in de stube",
             "in het schoenenhok → in de gang → in Kamer Noord",
             "Alle andere mogelijke gebiedsparen zijn gelijk of grenzen aan elkaar",
         ),
         (
             "en",
-            "Greta can only be on r2c5 (in het schoenenhok)",
+            "Greta can only be in de gang, in Kamer Noord, in het schoenenhok or in de stube",
             "in het schoenenhok → in de gang → in Kamer Noord",
             "All other possible area pairs are the same area or share a border",
         ),
@@ -522,6 +697,7 @@ def test_area_distance_pair_explains_candidates_and_route(
     assert candidates in paragraph
     assert other in paragraph
     assert ("r6k3" if language == "nl" else "r6c3") in paragraph
+    assert paragraph.count("r2k5" if language == "nl" else "r2c5") == 1
 
 
 def test_area_distance_does_not_claim_distant_alternatives_are_adjacent():
@@ -552,6 +728,14 @@ def test_area_distance_does_not_claim_distant_alternatives_are_adjacent():
     )
     narrator = murdoku_story._Narrator(text, board, compilation, numbered=True)
     assert narrator._area_pair_reason(inference, domains, pair)
+    extra_winner = next(
+        square
+        for square in board.free
+        if board.region_of(square) == board.region_of(pair[0][1]) and square != pair[0][1]
+    )
+    domains[0].append((domains[0][0][0], extra_winner))
+    assert narrator._area_pair_reason(inference, domains, pair) is None
+    domains[0].pop()
     other_area = board.region_of(domains[1][0][1])
     winning_area = board.region_of(pair[0][1])
     extra = next(
@@ -640,13 +824,27 @@ def test_direction_boundary_candidate_bounds_are_lowercase_after_prefix():
 
 @pytest.mark.parametrize("numbered", [True, False])
 @pytest.mark.parametrize(
-    ("language", "known", "consequence"),
+    ("language", "known", "premise", "consequence"),
     [
-        ("nl", "Nu is bekend: Jun op r3k1", "Haru zit niet in Osaka"),
-        ("en", "With Jun on r3c1 already established", "Haru is not in Osaka"),
+        (
+            "nl",
+            "Nu is bekend: Jun op r3k1",
+            "Met de eerdere beperkingen en doordat Jun rij 3 bezet, "
+            "kan Haru in Osaka alleen op r4k4 staan",
+            "Haru zit niet in Osaka",
+        ),
+        (
+            "en",
+            "With Jun on r3c1 already established",
+            "With the earlier restrictions and Jun occupying row 3, "
+            "Haru can only be in Osaka on r4c4",
+            "Haru is not in Osaka",
+        ),
     ],
 )
-def test_relation_deduction_names_earlier_placement(numbered, language, known, consequence):
+def test_relation_deduction_names_earlier_placement(
+    numbered, language, known, premise, consequence
+):
     source = (
         example("japan-2-samen-onderweg.txt")
         .read_text()
@@ -655,6 +853,7 @@ def test_relation_deduction_names_earlier_placement(numbered, language, known, c
     paragraphs = murdoku_story.explain(source, numbered=numbered).paragraphs
     deduction = next(paragraph for paragraph in paragraphs if consequence in paragraph)
     assert known in deduction
+    assert deduction.index(premise) < deduction.index(consequence)
     assert paragraphs.index(deduction) > next(
         index
         for index, paragraph in enumerate(paragraphs)
@@ -662,9 +861,78 @@ def test_relation_deduction_names_earlier_placement(numbered, language, known, c
     )
 
 
-def test_line_overlap_candidate_bounds_are_lowercase_after_so():
+def test_prior_area_candidates_do_not_credit_an_unrelated_occupied_line():
+    paragraphs = murdoku_story.explain(example("berghut-murdoku-3.txt").read_text()).paragraphs
+    deduction = next(p for p in paragraphs if "Waltraud en Siegfried staan" in p)
+    assert "Met de eerdere beperkingen kan Waltraud in de gang" in deduction
+    assert "doordat Siegfried rij 3 bezet" not in deduction
+    assert "doordat Siegfried kolom 6 bezet" not in deduction
+
+
+def test_line_overlap_candidate_bounds_are_lowercase_after_so(monkeypatch):
+    monkeypatch.setattr(murdoku_story._Narrator, "_count_line_batch", lambda *_: None)
     text = murdoku_story.explain(example("berghut-murdoku-3.txt").read_text()).markdown()
     assert "dus **voor Brunhild, Hannelore en Gerhard blijven alleen de kolommen" in text
+
+
+def test_grouped_line_exclusion_requires_a_complete_single_line_change():
+    remaining = {Square(1, 0), Square(1, 1), Square(2, 0), Square(2, 1)}
+    row = {Square(0, 0), Square(0, 1)}
+    assert murdoku_story._excluded_line(remaining, remaining | row) == ("row", 0)
+    assert murdoku_story._excluded_line(remaining | {Square(0, 0)}, remaining | row) is None
+    assert murdoku_story._excluded_line(remaining, remaining | row | {Square(2, 2)}) is None
+    assert murdoku_story._excluded_line(remaining, remaining) is None
+
+
+@pytest.mark.parametrize("numbered", [True, False])
+@pytest.mark.parametrize(
+    ("language", "grouped"),
+    [
+        ("nl", "Brunhild, Hannelore en Gerhard kunnen niet in rij 4 staan"),
+        ("en", "Brunhild, Hannelore and Gerhard cannot be in row 4"),
+    ],
+)
+def test_count_reservation_groups_shared_line_exclusions(numbered, language, grouped, monkeypatch):
+    monkeypatch.setattr(murdoku_story._Narrator, "_count_line_batch", lambda *_: None)
+    source = (
+        example("berghut-murdoku-3.txt")
+        .read_text()
+        .replace("Language: nl", f"Language: {language}")
+    )
+    text = murdoku_story.explain(source, numbered=numbered).markdown()
+    assert grouped in text
+
+
+@pytest.mark.parametrize("numbered", [True, False])
+@pytest.mark.parametrize(
+    ("language", "established", "overlap", "with_conclusion"),
+    [
+        (
+            "nl",
+            "dus alle vakjes zijn bezet",
+            "r4k8 is bezet, dus kolom 8 is bezet",
+            "r2k5 is bezet en daarmee ook kolom 5, dus",
+        ),
+        (
+            "en",
+            "so all of them are occupied",
+            "r4c8 is occupied, so column 8 is occupied",
+            "r2c5 is occupied, and so is column 5, so",
+        ),
+    ],
+)
+def test_line_overlap_reuses_an_explicitly_occupied_square(
+    numbered, language, established, overlap, with_conclusion, monkeypatch
+):
+    monkeypatch.setattr(murdoku_story._Narrator, "_count_line_batch", lambda *_: None)
+    source = (
+        example("berghut-murdoku-3.txt")
+        .read_text()
+        .replace("Language: nl", f"Language: {language}")
+    )
+    text = murdoku_story.explain(source, numbered=numbered).markdown()
+    assert text.index(established) < text.index(overlap)
+    assert text.index(established) < text.index(with_conclusion)
 
 
 @pytest.mark.parametrize("numbered", [True, False])
@@ -758,12 +1026,17 @@ def test_exact_line_single_names_its_only_remaining_candidate():
 
 
 def test_exact_line_single_connects_a_direct_clue_to_the_removed_square():
-    text = murdoku_story.explain(example("japan-2-samen-onderweg.txt").read_text()).markdown()
+    puzzle = example("japan-2-samen-onderweg.txt").read_text()
+    text = murdoku_story.explain(puzzle).markdown()
 
+    assert "Haru staat niet naast de torii (7)" in text
     assert (
-        "*aanwijzing 7: Haru staat niet naast de torii* sluit r2k2 voor Haru uit; "
+        "*aanwijzing 7* sluit r2k2 voor Haru uit; "
         "daardoor is in kolom 2 alleen **Haru op r1k2** over"
     ) in text
+    unnumbered = murdoku_story.explain(puzzle, numbered=False).markdown()
+    assert "Haru staat niet naast de torii" in unnumbered
+    assert "*aanwijzing 7*" not in unnumbered
 
 
 def test_zoo_line_single_includes_the_caretaker_exclusion_and_no_duplicate_pair():
@@ -780,7 +1053,8 @@ def test_zoo_line_single_includes_the_caretaker_exclusion_and_no_duplicate_pair(
     assert "met de kameel bezet" not in text
 
 
-def test_hut_seat_and_role_deductions_name_candidates():
+def test_hut_seat_and_role_deductions_name_candidates(monkeypatch):
+    monkeypatch.setattr(murdoku_story._Narrator, "_row_reservation_batch", lambda *_: None)
     text = murdoku_story.explain(example("berghut-murdoku-2.txt").read_text()).markdown()
 
     assert "**Brunhild zit op een bikkelstoel**" in text
@@ -801,9 +1075,17 @@ def test_hut_seat_and_role_deductions_name_candidates():
     )
     assert "in de Kamer Noord" not in text
     assert "de resterende vakjes van Greta liggen allemaal in rij 1" not in text
+    assert text.index("minstens drie rijen óf minstens drie kolommen") < text.index(
+        "*aanwijzing 2* sluit r5k4 voor Gerhard uit"
+    )
+    assert text.index("precies drie rijen of kolommen") < text.index(
+        "*aanwijzing 3* sluit r4k8 voor Brunhild uit"
+    )
     unnumbered = murdoku_story.explain(
         example("berghut-murdoku-2.txt").read_text(), numbered=False
     ).markdown()
+    assert "*aanwijzing 2*" not in unnumbered
+    assert "minstens drie rijen óf minstens drie kolommen" in unnumbered
     assert "regel 4 zegt" not in unnumbered.casefold()
     assert "De schuldige zat naast de kachel." in unnumbered
     assert "Brunhild en Waltraud kunnen ieder alleen nog" in unnumbered
@@ -888,8 +1170,8 @@ def test_line_bound_explanation_names_the_remaining_person_squares():
     text = murdoku_story.explain(example("murder-hotel-3.txt").read_text()).markdown()
 
     assert (
-        "Beatrice is on r1c10 or r2c10; Beatrice must occupy column 10; "
-        "the one-person-per-line rule excludes everyone else"
+        "Beatrice is on r1c10 or r2c10; Beatrice must occupy column 10, "
+        "so nobody else can use that line"
     ) in text
     assert (
         "Marcella is on a staircase (6): **in column 5**, so **cross out the other two open "
@@ -1023,6 +1305,9 @@ def test_occupied_rows_and_columns_are_explained_once_for_all_people(language, e
         ]
     )
     assert text == expected
+    row_source = next(name for name, about in narrator.board_sources.items() if about == ("row", 0))
+    assert narrator._because([row_source], text) == text + "."
+    assert narrator._because([row_source, "other evidence"], text) != text + "."
 
     assert narrator.conclusion([Step("Ben", Square(0, 2), False, "single", "")]) is None
 
@@ -1053,8 +1338,13 @@ def test_later_line_exclusions_do_not_repeat_the_board_rule():
     )
     assert first is not None and "exactly one person occupies each row and column" in first
     assert second == (
-        "**Ben occupies row 2 and column 2; the one-person-per-line rule excludes everyone else**"
+        "**Ben occupies row 2 and column 2; those lines are unavailable to everyone else**"
     )
+
+
+def test_later_single_line_exclusion_uses_singular():
+    text = murdoku_story.explain(example("berghut-murdoku-3.txt").read_text()).markdown()
+    assert "**Reinhart bezet rij 9; die lijn is niet beschikbaar voor anderen**" in text
 
 
 @pytest.mark.parametrize(

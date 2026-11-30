@@ -239,9 +239,31 @@ def pattern_story(
         return murdoku_story.explain(text, start=start.clone(), fired=fired)
     if kind == "rooms":
         words = rooms.story_words(text)
-        return generic_story.explain(
+        explanation = generic_story.explain(
             text, start.clone(keep_log=True), fired, words.sources, kind, words.hidden
         )
+        room_board = rooms.parse(text)
+        wording = story.Wording.read(text)
+        rows = " / ".join(
+            ", ".join(room_board.room(key).label if key != "." else "-" for key in row)
+            for row in room_board.plan
+        )
+        context = [wording("generic.rooms_plan", rows=rows)]
+        if room_board.tags:
+            groups: list[str] = []
+            for tag, members in room_board.tags.items():
+                group = room_board.group_phrase(tag)
+                if not groups:
+                    group = group[:1].upper() + group[1:]
+                groups.append(
+                    wording(
+                        "generic.rooms_tag",
+                        group=group,
+                        rooms=wording.join([room_board.room(key).label for key in members]),
+                    )
+                )
+            context.append(wording("generic.rooms_tags", groups="; ".join(groups)))
+        return generic_story.Explanation((*context, *explanation.paragraphs), explanation.complete)
     if kind == "bridges":
         bridge_board = bridges.parse(text)
         dutch = language_of(text) == "nl"
@@ -293,6 +315,19 @@ def pattern_story(
                 explanation.complete,
             )
         return explanation
+    if kind == "magnets":
+        board = magnets.parse(text)
+        wording = story.Wording.read(text)
+        sources = {
+            f"domino {name} is a magnet or neutral": wording(
+                "generic.magnet_domino",
+                name=name,
+                first=magnets.cell_name(first),
+                second=magnets.cell_name(second),
+            )
+            for name, (first, second) in board.dominoes.items()
+        }
+        return generic_story.explain(text, start.clone(keep_log=True), fired, sources, kind)
     if kind == "akari":
         akari_puzzle = akari.parse(text)
         wording = story.Wording.read(text)

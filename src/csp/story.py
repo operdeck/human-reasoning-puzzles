@@ -328,7 +328,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "sudoku.extra": "the extra house {name}",
         "sudoku.singles": "**Singles.**",
         "sudoku.last_digit": "{placements} (the only digit left there)",
-        "sudoku.last_digits": "{placements} (in order, each is the only digit left in its cell)",
+        "sudoku.last_digits": "in order, each is the only digit left in its cell: {placements}",
         "sudoku.only_place": "{placements} (the only place for {digits} in {house})",
         "sudoku.only_places": "{placements} (in order, the only places for {digits} in {house})",
         "sudoku.locked": (
@@ -422,6 +422,9 @@ PHRASES: dict[str, dict[str, str]] = {
         "number minus the smaller, and / the larger divided by the smaller. A label without "
         "an operation gives the cell's value.",
         "generic.exclusion_by_placements": "{placements} {verb} {values} under {source}",
+        "generic.exclusions_by_source": "the placements rule out these options under {source} "
+        "({causes})",
+        "generic.exclusion_pair": "{placement} → {values}",
         "generic.compared_equal": "{pairs}; the corresponding cells match",
         "generic.placed_elsewhere": "{variables} are already assigned values other than {value}",
         "generic.binairo_legend": "Here 1 is black and 0 is white.",
@@ -434,14 +437,27 @@ PHRASES: dict[str, dict[str, str]] = {
         "rule out {alternatives}",
         "generic.count_single_support": "{placements}: {facts}; with {source}, that leaves "
         "no alternative",
+        "generic.source_excludes": "{source} rules out {values}",
+        "generic.placement_excludes": "{placement} rules out {values} under {source}",
+        "generic.property_excludes": "{property}; so {values} are ruled out",
+        "generic.source_excluded": "{source} ruled out {values}",
+        "generic.placement_excluded": "{placement} ruled out {values} under {source}",
+        "generic.property_excluded": "it was known that {property}; so {values} were ruled out",
+        "generic.count_with_exclusions": "{causes}; {placements} by {source}",
+        "generic.trail_count_reservation": "{facts} fill the count in {source}, so {excluded}",
         "generic.count_single_again": "{placements}, using the same count from {source}",
         "generic.given_single_ship": "{cell} is a given single-cell ship",
         "generic.ships_do_not_touch": "ships do not touch, even diagonally",
         "generic.akari_lighting": "the requirement to light {cell}",
+        "generic.magnet_domino": "domino {name} ({first} and {second}) is a magnet or neutral",
         "generic.clues": "**Clues.** {items}.",
         "generic.clue": "{sources} gives {conclusion}",
         "generic.clue_count_again": "{sources} gives {conclusion}, using the same count as before",
         "generic.clue_with_candidates": "With {candidates}, {sources} gives {conclusion}",
+        "generic.clue_from_options": "With {candidates}, {conclusion}",
+        "generic.rooms_plan": "**Plan.** Rows from top to bottom: {rows}.",
+        "generic.rooms_tags": "**Room properties.** {groups}.",
+        "generic.rooms_tag": "{group}: {rooms}",
         "generic.subsumption": "**Overlap.** Every remaining option of {sources} lies within "
         "{scope}, so {conclusion}.",
         "generic.subsumption_count": "**Overlap.** With {placed} already counted, every remaining "
@@ -490,12 +506,21 @@ PHRASES: dict[str, dict[str, str]] = {
         "{outside}; therefore {conclusion}.",
         "generic.other": "**{rule}.** {conclusion}.",
         "generic.what_if": "**Suppose {assumed}.** Then {trail}; but {breaks}; so {refuted}.",
+        "generic.what_if_prior": "**Suppose {assumed}.** Earlier, {prior}. "
+        "Then {trail}; but {breaks}; so {refuted}.",
         "generic.what_if_segmented": "**Suppose {assumed}.** {trail} But {breaks}, so {refuted}.",
+        "generic.what_if_segmented_prior": "**Suppose {assumed}.** Earlier, {prior}. "
+        "{trail} But {breaks}, so {refuted}.",
         "generic.what_if_direct": "**Suppose {assumed}.** Then {breaks}; so {refuted}.",
         "generic.trail_start": "Then {items}.",
         "generic.trail_continue": "Next {items}.",
+        "generic.case_start": "**Suppose {assumed}.** {trail}",
+        "generic.case_start_prior": "**Suppose {assumed}.** Earlier, {prior}. {trail}",
+        "generic.case_continued": "**Continuing the case {assumed}.** {trail}",
+        "generic.case_end": "But {breaks}, so **{refuted}**.",
         "generic.trail_place": "{placement} by {sources}",
         "generic.trail_only": "{placement} is the only option",
+        "generic.case_prior_exclusion": "{placement} ruled out {target} by {source}",
         "generic.breaks": "{source} fails",
         "generic.remaining_values": "{variable} = {values}",
         "generic.breaks_relation": "{options} break {source}",
@@ -530,16 +555,26 @@ PHRASES: dict[str, dict[str, str]] = {
         "role_eligible_true": "{role}: only these assignments are true: {statements}",
         "murdoku.chain_domain_reason": "; it is the only square left after {excluded} is ruled out",
         "murdoku.relation_pair": "Of the remaining squares, only {pair} satisfy {source}.",
+        "murdoku.manhattan_pair_reason": "{who}'s remaining squares lie in {rows} and {columns}. "
+        "The greatest horizontal-and-vertical distance from that rectangle to any square on "
+        "the board is {distance}, reached only by {pair}; these are therefore the only "
+        "squares that satisfy {source}.",
         "murdoku.area_pair_square": "{square} ({area})",
         "murdoku.area_pair_candidates": "{who} can only be on {squares}",
-        "murdoku.area_pair_reason": "{candidates}. For {pair}, the areas do not share a border; "
-        "a route crossing two borders is {route}. All other possible area pairs are the same "
-        "area or share a border, so their distance is at most one.",
+        "murdoku.area_pair_area_candidates": "{who} can only be {areas}",
+        "murdoku.area_pair_reason": "{candidates}. Only the pair {areas} is two borders apart, "
+        "via {route}. All other possible area pairs are the same area or share a border, "
+        "so their distance is at most one. In those areas the only remaining squares are "
+        "{pair}, satisfying {source}.",
         "murdoku.relation_pair_with_known": "Given {known}, only {pair} among the remaining "
         "squares satisfies {source}.",
         "murdoku.direction_boundaries": "{clue}, so **{first}** and **{second}**.",
         "murdoku.with_prior": "Taking the earlier restrictions into account, {conclusion}",
         "murdoku.given_relation": "With {known} already established: {reason}",
+        "murdoku.prior_area_candidates": "With the earlier restrictions, {who} can only be "
+        "{area} on {squares}",
+        "murdoku.prior_area_candidates_occupied": "With the earlier restrictions and {known} "
+        "occupying {lines}, {who} can only be {area} on {squares}",
         "murdoku.relation_occupied_lines": "If {who} were on {rejected}, {other} would have to "
         "be on {squares} by {source}. Each square is in an already occupied row or column "
         "({lines}), so none is available. Therefore {placement}; {other} can only "
@@ -556,6 +591,11 @@ PHRASES: dict[str, dict[str, str]] = {
         "murdoku.line_overlap": "The only remaining place for {source_line} is {square}, in "
         "{scope_line}; since {source_line} must be occupied, {scope_line} is already occupied, "
         "so {conclusion}",
+        "murdoku.line_overlap_known_square": "{square} is occupied, so {scope_line} is occupied",
+        "murdoku.count_occupied_lines": "Those occupied squares fill {lines}; no one else can "
+        "use those lines.",
+        "murdoku.line_overlap_known_square_conclusion": "{square} is occupied, and so is "
+        "{scope_line}, so {conclusion}",
         "murdoku.line_overlap_with_exclusion": "The only remaining place for {source_line} "
         "is {square}, in {scope_line}; it must be occupied there. Only one person can be in "
         "{scope_line}, so {removed} is unavailable to {who}; hence {conclusion}",
@@ -582,6 +622,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "murdoku.use_sources": "We use {sources}",
         "murdoku.established_placements": "the placements already established",
         "murdoku.group_excluded_squares": "{people} cannot be on {squares}",
+        "murdoku.group_excluded_line": "{people} cannot be {where}",
         "murdoku.final_answer": "**Answer.** {reveal}",
         "murdoku.final_placements": "Final placements not yet named: {placements}.",
         "murdoku.rule_context": "**Rules.** {rules}.",
@@ -611,10 +652,11 @@ PHRASES: dict[str, dict[str, str]] = {
         "else can use those lines",
         "line_exclusions_exact": "{blockers}; exactly one person occupies each row and column, "
         "so no one else can use those lines",
-        "line_exclusions_followup": "{blockers}; the one-person-per-line rule excludes everyone "
-        "else",
+        "line_exclusions_followup": "{blockers}; those lines are unavailable to everyone else",
+        "line_exclusions_followup_one": "{blockers}; that line is unavailable to everyone else",
         "must_occupy_line": "{who} must occupy {line}",
         "nobody_else_line": "the one-person-per-line rule excludes everyone else",
+        "nobody_else_line_followup": "so nobody else can use that line",
         "line_reservation": "{person}'s remaining squares are all in {line}, so {person} must be "
         "there; {rule} leaves no other person in that line, so {conclusion}",
         "line_reservation_only": "{person}'s remaining squares are all in {line}, so {rule} "
@@ -1006,8 +1048,8 @@ PHRASES: dict[str, dict[str, str]] = {
         "sudoku.extra": "het extra gebied {name}",
         "sudoku.singles": "**Enkele kandidaten.**",
         "sudoku.last_digit": "{placements} (het enige cijfer dat daar nog kan)",
-        "sudoku.last_digits": "{placements} (in deze volgorde telkens het enige cijfer dat "
-        "in dat vakje nog kan)",
+        "sudoku.last_digits": "in deze volgorde is telkens dit het enige cijfer dat "
+        "in het vakje nog kan: {placements}",
         "sudoku.only_place": "{placements} (de enige plek voor {digits} in {house})",
         "sudoku.only_places": "{placements} (in deze volgorde de enige plekken voor {digits} "
         "in {house})",
@@ -1105,8 +1147,11 @@ PHRASES: dict[str, dict[str, str]] = {
         "vermenigvuldigen, - het grootste getal min het kleinste en / het grootste getal gedeeld "
         "door het kleinste. Een label zonder bewerking geeft de waarde van het vakje.",
         "generic.exclusion_by_placements": "{placements} volgens {source} {values} {verb}",
+        "generic.exclusions_by_source": "de plaatsingen volgens {source} deze opties uitsluiten "
+        "({causes})",
+        "generic.exclusion_pair": "{placement} → {values}",
         "generic.compared_equal": "{pairs}; de overeenkomstige vakjes zijn gelijk",
-        "generic.placed_elsewhere": "{variables} hebben al een andere waarde dan {value}",
+        "generic.placed_elsewhere": "{variables} al een andere waarde dan {value} hebben",
         "generic.binairo_legend": "Hier is 1 zwart en 0 wit.",
         "generic.different_rows": "de regel dat rij {first} en rij {second} moeten verschillen",
         "generic.different_columns": (
@@ -1119,14 +1164,27 @@ PHRASES: dict[str, dict[str, str]] = {
         "{alternatives} uitsluiten",
         "generic.count_single_support": "{placements}: {facts}; met {source} blijft er geen "
         "andere mogelijkheid over",
+        "generic.source_excludes": "{source} sluit {values} uit",
+        "generic.placement_excludes": "{placement} sluit volgens {source} {values} uit",
+        "generic.property_excludes": "{property}; daardoor vallen {values} af",
+        "generic.source_excluded": "sloot {source} {values} uit",
+        "generic.placement_excluded": "sloot {placement} volgens {source} {values} uit",
+        "generic.property_excluded": "was bekend: {property}; daardoor vielen {values} af",
+        "generic.count_with_exclusions": "{causes}; {placements} volgens {source}",
+        "generic.trail_count_reservation": "{facts} vullen de telling in {source}, dus {excluded}",
         "generic.count_single_again": "{placements}, met dezelfde telling uit {source}",
         "generic.given_single_ship": "{cell} is een gegeven schip van één vakje",
         "generic.ships_do_not_touch": "schepen raken elkaar niet, ook niet diagonaal",
         "generic.akari_lighting": "de regel dat {cell} verlicht moet zijn",
+        "generic.magnet_domino": "domino {name} ({first} en {second}) is een magneet of neutraal",
         "generic.clues": "**Aanwijzingen.** {items}.",
         "generic.clue": "{sources} geeft {conclusion}",
         "generic.clue_count_again": "{sources} geeft {conclusion}, met dezelfde telling als eerder",
         "generic.clue_with_candidates": "Met {candidates} over geeft {sources} {conclusion}",
+        "generic.clue_from_options": "Met {candidates} geldt {conclusion}",
+        "generic.rooms_plan": "**Plattegrond.** Rijen van boven naar beneden: {rows}.",
+        "generic.rooms_tags": "**Kamereigenschappen.** {groups}.",
+        "generic.rooms_tag": "{group}: {rooms}",
         "generic.subsumption": "**Overlap.** Alle resterende opties van {sources} liggen binnen "
         "{scope}, dus {conclusion}.",
         "generic.subsumption_count": "**Overlap.** Nu {placed} al meetelt, liggen alle resterende "
@@ -1178,13 +1236,23 @@ PHRASES: dict[str, dict[str, str]] = {
         "generic.other": "**{rule}.** {conclusion}.",
         "generic.what_if": "**Stel {assumed}.** Daaruit volgt: {trail}; maar dan {breaks}; "
         "dus {refuted}.",
+        "generic.what_if_prior": "**Stel {assumed}.** Eerder {prior}. "
+        "Daaruit volgt: {trail}; maar dan {breaks}; dus {refuted}.",
         "generic.what_if_segmented": "**Stel {assumed}.** {trail} Maar dan {breaks}, "
         "dus {refuted}.",
+        "generic.what_if_segmented_prior": "**Stel {assumed}.** Eerder {prior}. "
+        "{trail} Maar dan {breaks}, dus {refuted}.",
         "generic.what_if_direct": "**Stel {assumed}.** Dan {breaks}; dus {refuted}.",
         "generic.trail_start": "Daaruit volgt: {items}.",
         "generic.trail_continue": "Verder: {items}.",
+        "generic.case_start": "**Stel {assumed}.** {trail}",
+        "generic.case_start_prior": "**Stel {assumed}.** Eerder {prior}. {trail}",
+        "generic.case_continued": "**Vervolg van de aanname {assumed}.** {trail}",
+        "generic.case_end": "Maar dan {breaks}, dus **{refuted}**.",
         "generic.trail_place": "{placement} door {sources}",
         "generic.trail_only": "{placement} is de enige mogelijkheid",
+        "generic.case_prior_exclusion": "sloot {placement} het volgende uit: {target}, "
+        "door {source}",
         "generic.breaks": "klopt {source} niet meer",
         "generic.remaining_values": "{variable} = {values}",
         "generic.breaks_relation": "botsen {options} met {source}",
@@ -1221,16 +1289,26 @@ PHRASES: dict[str, dict[str, str]] = {
         "murdoku.chain_domain_reason": "; dat is het enige vakje dat overblijft nadat "
         "{excluded} is uitgesloten",
         "murdoku.relation_pair": "Van de overgebleven vakjes voldoen alleen {pair} aan {source}.",
+        "murdoku.manhattan_pair_reason": "De overgebleven vakjes van {who} liggen in {rows} "
+        "en {columns}. De grootste afstand, horizontaal en verticaal geteld, van die rechthoek "
+        "tot een vakje op het bord is {distance}; die ontstaat alleen bij {pair}. Dit zijn "
+        "dus de enige vakjes die voldoen aan {source}.",
         "murdoku.area_pair_square": "{square} ({area})",
         "murdoku.area_pair_candidates": "{who} kan alleen nog op {squares} staan",
-        "murdoku.area_pair_reason": "{candidates}. Bij {pair} grenzen de gebieden niet aan "
-        "elkaar; een route langs twee grenzen is {route}. Alle andere mogelijke gebiedsparen "
-        "zijn gelijk of grenzen aan elkaar; hun afstand is dus hoogstens één.",
+        "murdoku.area_pair_area_candidates": "{who} kan alleen nog {areas} staan",
+        "murdoku.area_pair_reason": "{candidates}. Alleen de combinatie {areas} ligt twee "
+        "grenzen uit elkaar: {route}. Alle andere mogelijke gebiedsparen zijn gelijk of "
+        "grenzen aan elkaar; hun afstand is dus hoogstens één. Daar blijven alleen {pair} "
+        "over; zij voldoen aan {source}.",
         "murdoku.relation_pair_with_known": "Met {known} voldoet van de overgebleven vakjes "
         "alleen {pair} aan {source}.",
         "murdoku.direction_boundaries": "{clue}, dus **{first}** en **{second}**.",
         "murdoku.with_prior": "Met de eerdere beperkingen geldt: {conclusion}",
         "murdoku.given_relation": "Nu is bekend: {known}. {reason}",
+        "murdoku.prior_area_candidates": "Met de eerdere beperkingen kan {who} "
+        "{area} alleen op {squares} staan",
+        "murdoku.prior_area_candidates_occupied": "Met de eerdere beperkingen en doordat "
+        "{known} {lines} bezet, kan {who} {area} alleen op {squares} staan",
         "murdoku.relation_occupied_lines": "Als {who} op {rejected} stond, moest {other} "
         "volgens {source} op {squares} staan. Elk vakje ligt in een al bezette rij of kolom "
         "({lines}) en valt dus af. Daarom {placement}; {other} kan alleen nog "
@@ -1248,6 +1326,11 @@ PHRASES: dict[str, dict[str, str]] = {
         "murdoku.line_overlap": "De enige overgebleven plaats in {source_line} is {square}, in "
         "{scope_line}; omdat {source_line} bezet moet zijn, is {scope_line} al bezet, dus "
         "{conclusion}",
+        "murdoku.line_overlap_known_square": "{square} is bezet, dus {scope_line} is bezet",
+        "murdoku.count_occupied_lines": "Die bezette vakjes vullen {lines}; niemand anders kan "
+        "die lijnen gebruiken.",
+        "murdoku.line_overlap_known_square_conclusion": "{square} is bezet en daarmee ook "
+        "{scope_line}, dus {conclusion}",
         "murdoku.line_overlap_with_exclusion": "De enige overgebleven plaats in {source_line} "
         "is {square}, in {scope_line}; dat vakje moet bezet zijn. In {scope_line} past maar "
         "één persoon, dus voor {who} valt {removed} af; daarom {conclusion}",
@@ -1273,6 +1356,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "murdoku.use_sources": "We gebruiken {sources}",
         "murdoku.established_placements": "de plaatsingen die al vaststaan",
         "murdoku.group_excluded_squares": "{people} kunnen niet op {squares} staan",
+        "murdoku.group_excluded_line": "{people} kunnen niet {where} staan",
         "murdoku.final_answer": "**Antwoord.** {reveal}",
         "murdoku.final_placements": "Nog niet expliciet genoemde plaatsingen: {placements}.",
         "murdoku.rule_context": "**Regels.** {rules}.",
@@ -1306,10 +1390,11 @@ PHRASES: dict[str, dict[str, str]] = {
         "niemand anders kan die lijnen gebruiken",
         "line_exclusions_exact": "{blockers}; elke rij en kolom heeft precies één persoon, dus "
         "niemand anders kan die lijnen gebruiken",
-        "line_exclusions_followup": "{blockers}; de regel van één persoon per rij of kolom "
-        "sluit iedereen anders uit",
+        "line_exclusions_followup": "{blockers}; die lijnen zijn niet beschikbaar voor anderen",
+        "line_exclusions_followup_one": "{blockers}; die lijn is niet beschikbaar voor anderen",
         "must_occupy_line": "{who} moet in {line} staan",
         "nobody_else_line": "de regel van één persoon per rij of kolom sluit iedereen anders uit",
+        "nobody_else_line_followup": "dus niemand anders kan die lijn gebruiken",
         "line_reservation": "de resterende vakjes van {person} liggen allemaal in {line}, dus "
         "{person} moet daar staan; {rule} sluit iedereen anders in die lijn uit: {conclusion}",
         "line_reservation_only": "de resterende vakjes van {person} liggen allemaal in {line}, "
