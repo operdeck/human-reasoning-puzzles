@@ -2670,7 +2670,8 @@ class _Narrator(generic_story.Narrator):
         ) != scope_index:
             return None
         self.told_occupied_squares.add(square)
-        if conclusion is None and any(square in squares for _, squares in self.told_count_squares):
+        known_square = any(square in squares for _, squares in self.told_count_squares)
+        if conclusion is None and known_square:
             return self.say(
                 "murdoku.line_overlap_known_square",
                 square=self.places.square(square),
@@ -2711,6 +2712,13 @@ class _Narrator(generic_story.Narrator):
                     removed=self.places.squares(removed, "and"),
                     conclusion=conclusion,
                 )
+        if known_square:
+            return self.say(
+                "murdoku.line_overlap_known_square_conclusion",
+                square=self.places.square(square),
+                scope_line=self.places.line(scope_kind, scope_index),
+                conclusion=conclusion,
+            )
         return self.say(
             "murdoku.line_overlap" if conclusion else "murdoku.line_overlap_only",
             source_line=self.places.line(source_kind, source_index),
