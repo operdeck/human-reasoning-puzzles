@@ -845,12 +845,17 @@ def test_exact_line_single_names_its_only_remaining_candidate():
 
 
 def test_exact_line_single_connects_a_direct_clue_to_the_removed_square():
-    text = murdoku_story.explain(example("japan-2-samen-onderweg.txt").read_text()).markdown()
+    puzzle = example("japan-2-samen-onderweg.txt").read_text()
+    text = murdoku_story.explain(puzzle).markdown()
 
+    assert "Haru staat niet naast de torii (7)" in text
     assert (
-        "*aanwijzing 7: Haru staat niet naast de torii* sluit r2k2 voor Haru uit; "
+        "*aanwijzing 7* sluit r2k2 voor Haru uit; "
         "daardoor is in kolom 2 alleen **Haru op r1k2** over"
     ) in text
+    unnumbered = murdoku_story.explain(puzzle, numbered=False).markdown()
+    assert "Haru staat niet naast de torii" in unnumbered
+    assert "*aanwijzing 7*" not in unnumbered
 
 
 def test_zoo_line_single_includes_the_caretaker_exclusion_and_no_duplicate_pair():

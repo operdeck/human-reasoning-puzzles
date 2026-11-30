@@ -422,6 +422,9 @@ PHRASES: dict[str, dict[str, str]] = {
         "number minus the smaller, and / the larger divided by the smaller. A label without "
         "an operation gives the cell's value.",
         "generic.exclusion_by_placements": "{placements} {verb} {values} under {source}",
+        "generic.exclusions_by_source": "the placements rule out these options under {source} "
+        "({causes})",
+        "generic.exclusion_pair": "{placement} → {values}",
         "generic.compared_equal": "{pairs}; the corresponding cells match",
         "generic.placed_elsewhere": "{variables} are already assigned values other than {value}",
         "generic.binairo_legend": "Here 1 is black and 0 is white.",
@@ -1124,8 +1127,11 @@ PHRASES: dict[str, dict[str, str]] = {
         "vermenigvuldigen, - het grootste getal min het kleinste en / het grootste getal gedeeld "
         "door het kleinste. Een label zonder bewerking geeft de waarde van het vakje.",
         "generic.exclusion_by_placements": "{placements} volgens {source} {values} {verb}",
+        "generic.exclusions_by_source": "de plaatsingen volgens {source} deze opties uitsluiten "
+        "({causes})",
+        "generic.exclusion_pair": "{placement} → {values}",
         "generic.compared_equal": "{pairs}; de overeenkomstige vakjes zijn gelijk",
-        "generic.placed_elsewhere": "{variables} hebben al een andere waarde dan {value}",
+        "generic.placed_elsewhere": "{variables} al een andere waarde dan {value} hebben",
         "generic.binairo_legend": "Hier is 1 zwart en 0 wit.",
         "generic.different_rows": "de regel dat rij {first} en rij {second} moeten verschillen",
         "generic.different_columns": (

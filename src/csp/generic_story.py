@@ -306,7 +306,7 @@ class Narrator:
             step.value,
         ):
             return None
-        alternatives: dict[tuple[str, tuple[str, Any]], list[str]] = {}
+        alternatives: dict[tuple[str, tuple[str, Any]], list[tuple[str, Any]]] = {}
         placed_elsewhere: dict[tuple[str, Any], list[tuple[str, tuple[str, Any]]]] = {}
         earlier = False
         for literal in constraint.literals:
@@ -345,7 +345,7 @@ class Narrator:
             if sources[0] in self.domains and prior.placing[0] == var:
                 placed_elsewhere.setdefault((name, value), []).append((var, prior.placing))
             else:
-                alternatives.setdefault((name, prior.placing), []).append(self.placed(var, value))
+                alternatives.setdefault((name, prior.placing), []).append((var, value))
         grouped_causes = []
         for (name, value), placements in placed_elsewhere.items():
             if len(placements) > 1 and all(var in self.model.variables for var, _ in placements):
@@ -358,17 +358,40 @@ class Narrator:
                 )
             else:
                 for var, placement in placements:
-                    alternatives.setdefault((name, placement), []).append(self.placed(var, value))
-        causes = [
-            self.say(
-                "generic.exclusion_by_placements",
-                placements=self.placed(*placement),
-                source=self.names([name]),
-                values=self.say.join(values),
-                verb=self.say("generic.rules_out_verb"),
-            )
-            for (name, placement), values in alternatives.items()
-        ]
+                    alternatives.setdefault((name, placement), []).append((var, value))
+        by_source: dict[str, list[tuple[tuple[str, Any], list[tuple[str, Any]]]]] = {}
+        for (name, placement), values in alternatives.items():
+            by_source.setdefault(name, []).append((placement, values))
+        causes = []
+        for name, entries in by_source.items():
+            if len(entries) == 1:
+                placement, values = entries[0]
+                causes.append(
+                    self.say(
+                        "generic.exclusion_by_placements",
+                        placements=self.placed(*placement),
+                        source=self.names([name]),
+                        values=self.say.join([self.placed(*pair) for pair in values]),
+                        verb=self.say("generic.rules_out_verb"),
+                    )
+                )
+            else:
+                causes.append(
+                    self.say(
+                        "generic.exclusions_by_source",
+                        source=self.names([name]),
+                        causes="; ".join(
+                            [
+                                self.say(
+                                    "generic.exclusion_pair",
+                                    placement=self.placed(*placement),
+                                    values=self.say.join([self.negated(*pair) for pair in values]),
+                                )
+                                for placement, values in entries
+                            ]
+                        ),
+                    )
+                )
         causes.extend(grouped_causes)
         return Exclusions(tuple(causes), earlier, source) if causes else None
 

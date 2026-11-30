@@ -60,6 +60,20 @@ def test_futoshiki_is_told_by_its_rules_chains_and_covers():
     assert "follow the same way" not in text
 
 
+@pytest.mark.parametrize("language", ["en", "nl"])
+def test_sudoku_fallback_groups_single_exclusions_by_their_shared_rule(language):
+    story = told("sudoku_33_9x9_chains.txt", language)
+    paragraph = next(p for p in story.paragraphs if "**r4c4 = 1**" in p).split("; **r3c6")[0]
+    assert paragraph.count("*each digit once per column*") == 1
+    assert all(
+        pair in paragraph
+        for pair in ("r7c1 = 1", "r4c1 ≠ 1", "r2c3 = 1", "r4c3 ≠ 1", "r9c5 = 1", "r4c5 ≠ 1")
+    )
+    assert paragraph.index("r7c1 = 1") < paragraph.index("r2c3 = 1")
+    if language == "nl":
+        assert "r4c2, r4c6 en r4c7 al een andere waarde dan 1 hebben" in paragraph
+
+
 def test_each_single_cites_its_own_reason():
     text = told("akari_1_6x6.txt").markdown()
     assert "**r2c4 = no bulb** by *0 bulbs around wall r2c5*" in text
