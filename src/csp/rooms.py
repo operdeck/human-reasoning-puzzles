@@ -33,24 +33,27 @@ A puzzle file:
     Ada in area:c
     not (Ben in area:window)
     count (people in area:a) = 2
-    Cleo alone
-    Ada together Cleo
+    count (people in area of Cleo) = 1
+    Ada in area of Cleo
     Ben dir:north Ada
     Dirk beside Cleo
     exactly 1 of (Ben in area:e; Dirk in area:e)
 
-`Plan:` positions the rooms on a grid for direction clues; a room may cover
-several plan cells. A clue may end in `| wording` to replace the generated
-sentence, and `Words:` renames a room or a group in the text the solver writes
-("a: the living room").
+Clues use the shared expression language (`expression`), the one Murdoku
+writes: Rooms supplies its own people, rooms and tags and refuses every form it
+does not give a meaning. `Plan:` positions the rooms on a grid for direction
+clues; a room may cover several plan cells. A clue may end in `| wording` to
+replace the generated sentence, and `Words:` renames a room or a group in the
+text the solver writes ("a: the living room").
 """
 
 import itertools
 import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, is_dataclass
 from typing import Any, Protocol
 
+from . import expression
 from .core import Kind, Model, Step
 from .puzzlefile import read_sections
 
@@ -117,20 +120,18 @@ def labels(language: str) -> dict[str, str]:
     return LABELS.get(language, LABELS["en"])
 
 
-_COUNT = re.compile(r"^count\s*\(\s*people in area:(\S+?)\s*\)\s*(<=|>=|=|<|>)\s*(\d+)$")
-_ALLOWED = re.compile(r"^count\s*\(\s*people in area:(\S+?)\s*\)\s+in\s+([\d,\s]+)$")
-_AGE_TOTAL = re.compile(r"^sum\s*\(\s*ages in area:(\S+?)\s*\)\s*(<=|>=|=|<|>)\s*(\d+)$")
-_AGE_OLDEST = re.compile(r"^max\s*\(\s*age in area:(\S+?)\s*\)\s*(<=|>=|=|<|>)\s*(\d+)$")
-_AGE_COMPARE = re.compile(
-    r"^sum\s*\(\s*ages in area:(\S+?)\s*\)\s*(<=|>=|<|>)\s*sum\s*\(\s*ages of ([^)]+?)\s*\)$"
-)
-_IN = re.compile(r"^(\S+)\s+in\s+area:(\S+)$")
-_ALONE = re.compile(r"^(\S+)\s+alone$")
-_PAIR = re.compile(r"^(\S+)\s+(together|apart)\s+(\S+)$")
-_BESIDE = re.compile(r"^(\S+)\s+beside\s+(\S+)$")
-_DIRECTION = re.compile(r"^(\S+)\s+dir:(north|south|east|west|up|down|left|right)\s+(\S+)$")
-_CHOICE = re.compile(r"^exactly\s+(\d+)\s+of\s*\((.*)\)$")
 _ROOM_LINE = re.compile(r"^(\S+)\s*:\s*(\d+)\s+(#[0-9A-Fa-f]{6})\s*(.*)$")
+# The clue grammar is the shared expression language; `rooms` supplies the names
+# and sorts it knows and refuses everything else. These hints only fire when an
+# old Rooms form no longer parses, and they name its replacement.
+_LEGACY = (
+    (re.compile(r"^(\w+)\s+alone$"), r"count (people in area of \1) = 1"),
+    (re.compile(r"^not\s*\(\s*(\w+)\s+alone\s*\)$"), r"count (people in area of \1) > 1"),
+    (re.compile(r"^(\w+)\s+together\s+(\w+)$"), r"\1 in area of \2"),
+    (re.compile(r"^(\w+)\s+apart\s+(\w+)$"), r"not (\1 in area of \2)"),
+    (re.compile(r"^(sum\s*\(\s*ages of)\s+([^()]+)\)$"), r"\1 (\2))"),
+)
+_LEGACY_ALLOWED = re.compile(r"^(count\s*\(\s*people in area:\S+?\s*\))\s+in\s+([\d,\s]+)$")
 
 
 @dataclass(frozen=True)
@@ -683,22 +684,18 @@ def parse(text: str) -> Puzzle:
     empty = Puzzle(rooms, plan, tags, people, (), words, {}, language, group_words, ages=ages)
     rules: list[ClueType] = []
     rule_wording: dict[int, str] = {}
-    for number, line in enumerate(sections.get("Rules", []), 1):
-        written, _, text = line.partition("|")
-        rule = parse_clue(written.strip(), empty)
-        _check_names(rule, empty)
+    for number, line in _section_lines(text, "Rules"):
+        rule, written = _parse_line(line, empty, number)
         rules.append(rule)
-        if text.strip():
-            rule_wording[number] = text.strip()
+        if written:
+            rule_wording[len(rules)] = written
     clues: list[ClueType] = []
     wording: dict[int, str] = {}
-    for number, line in enumerate(sections.get("Clues", []), 1):
-        written, _, text = line.partition("|")
-        clue = parse_clue(written.strip(), empty)
-        _check_names(clue, empty)
+    for number, line in _section_lines(text, "Clues"):
+        clue, written = _parse_line(line, empty, number)
         clues.append(clue)
-        if text.strip():
-            wording[number] = text.strip()
+        if written:
+            wording[len(clues)] = written
     if not clues:
         raise ValueError("Clues: needs at least one clue")
     if any(
@@ -721,110 +718,328 @@ def parse(text: str) -> Puzzle:
     )
 
 
+def _section_lines(text: str, wanted: str) -> list[tuple[int, str]]:
+    """The non-blank lines of one section, with their one-based file line numbers."""
+    found: list[tuple[int, str]] = []
+    current: str | None = None
+    for number, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.endswith(":") and " " not in line[:-1]:
+            current = line[:-1]
+        elif current == wanted:
+            found.append((number, raw.rstrip()))
+    return found
+
+
 def parse_clue(line: str, puzzle: Puzzle) -> ClueType:
-    """Read one clue: a room clause, two people, or `exactly n of (...)`."""
-    if match := _CHOICE.match(line):
-        atoms = tuple(parse_clause(part.strip(), puzzle) for part in match[2].split(";"))
-        return Choice(int(match[1]), atoms)
-    if line.startswith("not (") and line.endswith(")"):
-        return negate(parse_clue(line[5:-1].strip(), puzzle))
-    if match := _ALLOWED.match(line):
-        numbers = tuple(sorted({int(number) for number in match[2].replace(" ", "").split(",")}))
-        if not numbers:
-            raise ValueError(f"bad room clue {line!r}")
-        return Allowed(match[1], numbers)
-    if match := _COUNT.match(line):
-        return Population(match[1], match[2], int(match[3]))
-    if match := _AGE_TOTAL.match(line):
-        return AgeTotal(match[1], match[2], int(match[3]))
-    if match := _AGE_OLDEST.match(line):
-        return AgeOldest(match[1], match[2], int(match[3]))
-    if match := _AGE_COMPARE.match(line):
-        names = tuple(part.strip() for part in match[3].split(",") if part.strip())
-        if len(names) not in (2, 3) or len(set(names)) != len(names):
-            raise ValueError(f"bad age comparison {line!r}: name two or three different people")
-        return AgeCompare(match[1], match[2], names)
-    if match := _IN.match(line):
-        return InRoom(match[1], match[2])
-    if match := _ALONE.match(line):
-        return Alone(match[1])
-    if match := _PAIR.match(line):
-        return Company(match[1], match[3], match[2] == "together")
-    if match := _BESIDE.match(line):
-        return Beside(match[1], match[2])
-    if match := _DIRECTION.match(line):
-        return Direction(match[1], STEP_ALIASES.get(match[2], match[2]), match[3])
-    raise ValueError(f"bad room clue {line!r}")
+    """Read one clue in the shared expression language, as `Clues:` writes it."""
+    return _parse_line(line, puzzle, 1)[0]
 
 
-def parse_clause(line: str, puzzle: Puzzle) -> Simple:
-    """Read a clause that fits inside `exactly n of (...)`."""
-    clue = parse_clue(line, puzzle)
+def _parse_line(line: str, puzzle: Puzzle, number: int) -> tuple[ClueType, str | None]:
+    """One clue line: its meaning and the `| wording` it carries, if any."""
+    statement = expression.parse_statement(line, line=number, hint=_legacy_hint)
+    return _clue(statement.formula, puzzle), statement.wording
+
+
+def _legacy_hint(source: str) -> str | None:
+    """Name the replacement for an old-form Rooms clue that no longer parses."""
+    text = source.strip()
+    if match := _LEGACY_ALLOWED.match(text):
+        numbers = [part for part in match[2].replace(" ", "").split(",") if part]
+        return "this legacy form is removed; use " + " or ".join(
+            f"{match[1]} = {number}" for number in numbers
+        )
+    for pattern, replacement in _LEGACY:
+        if match := pattern.match(text):
+            return f"this legacy form is removed; use {match.expand(replacement)}"
+    return None
+
+
+def _error(token: expression.Token, message: str) -> ValueError:
+    return ValueError(f"line {token.line}, column {token.column}: {message}")
+
+
+def _first_token(node: object) -> expression.Token:
+    """The first source position inside a parsed expression, for error messages."""
+    if isinstance(node, expression.Token):
+        return node
+    if isinstance(node, tuple) and node:
+        return _first_token(node[0])
+    if is_dataclass(node) and not isinstance(node, type):
+        for item in fields(node):
+            value = getattr(node, item.name)
+            if value is not None:
+                return _first_token(value)
+    return expression.Token("", 1, 1)
+
+
+def _person(puzzle: Puzzle, operand: expression.Operand) -> str:
+    """The one person an operand names."""
+    if not isinstance(operand, expression.Name):
+        raise _error(_first_token(operand), "expected one person")
+    token = operand.token
+    if token.text in puzzle.people:
+        return token.text
+    if token.text == "people":
+        raise _error(token, "'people' is not a person; write one name here")
+    if token.text.startswith("area:"):
+        raise _error(token, f"{token.text!r} is an area; write a person")
+    for room in puzzle.rooms:
+        if token.text in (room.key, room.label):
+            raise _error(token, f"{token.text!r} is a room; write area:{room.key}")
+    if token.text in puzzle.tags:
+        raise _error(token, f"{token.text!r} is a group of rooms; write area:{token.text}")
+    raise _error(token, f"unknown person {token.text!r}")
+
+
+def _people(puzzle: Puzzle, operand: expression.Operand) -> tuple[str, ...]:
+    """Every person an operand names."""
+    if isinstance(operand, expression.Name) and operand.token.text == "people":
+        return puzzle.people
+    if isinstance(operand, expression.Union):
+        return tuple(_person(puzzle, item) for item in operand.items)
+    return (_person(puzzle, operand),)
+
+
+def _area(puzzle: Puzzle, operand: expression.Operand) -> str:
+    """The room key or tag an `area:NAME` operand selects."""
+    if not isinstance(operand, expression.Name):
+        raise _error(_first_token(operand), "expected an area such as area:kitchen")
+    token = operand.token
+    kind, separator, name = token.text.partition(":")
+    if not separator:
+        kind, name = "", token.text
+    if kind and kind != "area":
+        raise _error(token, f"Rooms knows area: names, not {kind + ':'!r}")
+    if name in puzzle.tags or any(room.key == name for room in puzzle.rooms):
+        if not separator:
+            raise _error(token, f"write area:{name}")
+        return name
+    raise _error(token, f"unknown room or group {name!r}")
+
+
+def _person_room(puzzle: Puzzle, operand: expression.Operand) -> str | None:
+    """The person whose own room an `area of P` projection names, if it is one."""
+    if isinstance(operand, expression.Projection) and operand.kind.text == "area":
+        return _person(puzzle, operand.operand)
+    return None
+
+
+@dataclass(frozen=True)
+class _Ages:
+    """The numbers an age aggregate reads: one area's people, or named people."""
+
+    area: str | None = None
+    people: tuple[str, ...] = ()
+
+
+def _ages(puzzle: Puzzle, operand: expression.Operand) -> _Ages:
+    """The ages an aggregate reads, from an area or from named people."""
+    if (
+        isinstance(operand, expression.Filter)
+        and operand.operator.text == "in"
+        and operand.measure is None
+    ):
+        source = operand.source
+        if not (isinstance(source, expression.Name) and source.token.text != "people"):
+            raise _error(_first_token(source), "an age aggregate reads ages, not people")
+        if source.token.text not in {"ages", "age"}:
+            raise _error(source.token, f"unknown set {source.token.text!r}; write ages")
+        return _Ages(area=_area(puzzle, operand.target))
+    if isinstance(operand, expression.Projection) and operand.kind.text in {"ages", "age"}:
+        return _Ages(people=_people(puzzle, operand.operand))
+    raise _error(_first_token(operand), "write ages in area:A or ages of (Person, ...)")
+
+
+def _clue(formula: expression.Formula, puzzle: Puzzle) -> ClueType:
+    """The meaning of a parsed expression, in this puzzle's people and rooms."""
+    match formula:
+        case expression.Negation(formula=inner):
+            return _negated(inner, puzzle)
+        case expression.Atom(
+            subject=subject, operator=operator, target=target, determiner=None, measure=None
+        ):
+            return _atom(subject, operator, target, puzzle)
+        case expression.NumberComparison(left=left, operator=operator, right=right):
+            return _comparison(left, operator, right, puzzle)
+        case expression.Binary(left=left, operator=operator, right=right) if operator.text == "or":
+            return _either(left, right, puzzle)
+        case expression.Choice(quantifier=quantifier, count=count, choices=choices):
+            if " ".join(quantifier.text.split()) != "exactly":
+                raise _error(quantifier, "Rooms choices are 'exactly N of (...)'")
+            atoms = tuple(_simple(choice, puzzle) for choice in choices)
+            number = int(count.text)
+            if number > len(atoms):
+                raise _error(count, f"only {len(atoms)} clauses are listed")
+            return Choice(number, atoms)
+        case _:
+            raise _error(_first_token(formula), _FORMS)
+
+
+_FORMS = (
+    "Rooms clues are P in area:A, P beside Q, P dir:<side> Q, P in area of Q, "
+    "count (people in area:A) <op> n, count (people in area of P) = 1, "
+    "sum (ages in area:A) <op> n, max (age in area:A) <op> n, "
+    "sum (ages in area:A) <op> sum (ages of (P, Q)) and exactly N of (...)"
+)
+
+
+def _atom(
+    subject: expression.Operand,
+    operator: expression.Token,
+    target: expression.Operand,
+    puzzle: Puzzle,
+) -> ClueType:
+    person = _person(puzzle, subject)
+    if operator.text == "in":
+        other = _person_room(puzzle, target)
+        if other is not None:
+            return Company(person, other, True)
+        return InRoom(person, _area(puzzle, target))
+    if operator.text == "beside":
+        return Beside(person, _person(puzzle, target))
+    if operator.text.startswith("dir:"):
+        return Direction(person, _side(operator), _person(puzzle, target))
+    raise _error(operator, f"Rooms has no {operator.text!r} clue; use in, beside or dir:<side>")
+
+
+def _side(operator: expression.Token) -> str:
+    mode = operator.text.removeprefix("dir:")
+    side = STEP_ALIASES.get(mode, mode)
+    if side not in STEPS:
+        raise _error(
+            operator,
+            f"unknown direction {mode!r}; use north, south, east or west "
+            "(up, down, left and right are the same sides)",
+        )
+    return side
+
+
+def _negated(inner: expression.Formula, puzzle: Puzzle) -> ClueType:
+    clue = _clue(inner, puzzle)
+    if not isinstance(clue, (InRoom, Alone, Beside, Company)):
+        raise _error(
+            _first_token(inner), "only a room clause, two people or 'alone' can be negated"
+        )
+    return negate(clue)
+
+
+def _simple(formula: expression.Formula, puzzle: Puzzle) -> Simple:
+    clue = _clue(formula, puzzle)
     if not isinstance(clue, (InRoom, Population, Alone)):
-        raise ValueError(f"only room clauses belong inside a choice: {line!r}")
+        raise _error(_first_token(formula), "only a room clause belongs inside a choice")
     return clue
 
 
-def negate(clue: ClueType) -> ClueType:
-    """The opposite of a clue that can be negated."""
-    if isinstance(clue, InRoom):
-        return InRoom(clue.person, clue.area, True)
-    if isinstance(clue, Alone):
-        return Alone(clue.person, True)
-    if isinstance(clue, Beside):
-        return Beside(clue.first, clue.second, not clue.negated)
-    if isinstance(clue, Company):
-        return Company(clue.first, clue.second, not clue.together)
-    raise ValueError("only a room clause, a pair or 'alone' can be negated")
+def _comparison(
+    left: expression.Number,
+    operator: expression.Token,
+    right: expression.Number,
+    puzzle: Puzzle,
+) -> ClueType:
+    if operator.text not in {"=", "<", "<=", ">", ">="}:
+        raise _error(operator, f"Rooms compares with =, <, <=, > or >=, not {operator.text!r}")
+    if isinstance(left, expression.Count):
+        return _population_clue(left.operand, operator.text, right, puzzle)
+    if isinstance(left, expression.Aggregate):
+        return _age_clue(left, operator.text, right, puzzle)
+    raise _error(_first_token(left), "a Rooms clue compares a count or an age total with a number")
 
 
-def format_clue(clue: ClueType) -> str:
-    """A clue as it is written in a puzzle file, so `parse` can read it back."""
-    if isinstance(clue, InRoom):
-        text = f"{clue.person} in area:{clue.area}"
-        return f"not ({text})" if clue.negated else text
-    if isinstance(clue, Population):
-        return f"count (people in area:{clue.area}) {clue.operator} {clue.number}"
-    if isinstance(clue, Allowed):
-        numbers = ", ".join(str(number) for number in clue.numbers)
-        return f"count (people in area:{clue.area}) in {numbers}"
-    if isinstance(clue, AgeTotal):
-        return f"sum (ages in area:{clue.area}) {clue.operator} {clue.number}"
-    if isinstance(clue, AgeOldest):
-        return f"max (age in area:{clue.area}) {clue.operator} {clue.number}"
-    if isinstance(clue, AgeCompare):
-        names = ", ".join(clue.people)
-        return f"sum (ages in area:{clue.area}) {clue.operator} sum (ages of {names})"
-    if isinstance(clue, Alone):
-        text = f"{clue.person} alone"
-        return f"not ({text})" if clue.negated else text
-    if isinstance(clue, Company):
-        return f"{clue.first} {'together' if clue.together else 'apart'} {clue.second}"
-    if isinstance(clue, Beside):
-        text = f"{clue.first} beside {clue.second}"
-        return f"not ({text})" if clue.negated else text
-    if isinstance(clue, Choice):
-        return f"exactly {clue.number} of ({'; '.join(format_clue(atom) for atom in clue.atoms)})"
-    assert isinstance(clue, Direction)
-    return f"{clue.first} dir:{clue.step} {clue.second}"
+def _population_clue(
+    operand: expression.Operand, operator: str, right: expression.Number, puzzle: Puzzle
+) -> ClueType:
+    if not isinstance(right, expression.Integer):
+        raise _error(_first_token(right), "compare a count with a number")
+    number = int(right.value.text)
+    if not (isinstance(operand, expression.Filter) and operand.operator.text == "in"):
+        raise _error(
+            _first_token(operand), "a Rooms count counts people in an area or in one person's room"
+        )
+    if operand.measure is not None:
+        raise _error(operand.measure.comparison, "a Rooms count takes no measure")
+    if not (isinstance(operand.source, expression.Name) and operand.source.token.text == "people"):
+        raise _error(_first_token(operand.source), "count people, not another set")
+    person = _person_room(puzzle, operand.target)
+    if person is None:
+        return Population(_area(puzzle, operand.target), operator, number)
+    if (operator, number) == ("=", 1):
+        return Alone(person)
+    if (operator, number) in {(">", 1), (">=", 2)}:
+        return Alone(person, negated=True)
+    raise _error(
+        _first_token(right),
+        "a count over one person's room only says whether that person is alone; write = 1 or > 1",
+    )
 
 
-def _check_names(clue: ClueType, puzzle: Puzzle) -> None:
-    """Every person and area a clue names must be declared."""
-    for name in (
-        getattr(clue, "person", None),
-        getattr(clue, "first", None),
-        getattr(clue, "second", None),
+def _age_clue(
+    aggregate: expression.Aggregate, operator: str, right: expression.Number, puzzle: Puzzle
+) -> ClueType:
+    kind = aggregate.kind.text
+    numbers = _ages(puzzle, aggregate.operand)
+    if isinstance(right, expression.Integer):
+        if numbers.area is None:
+            raise _error(
+                _first_token(aggregate.operand),
+                "compare named people's ages with the ages in an area, not a number",
+            )
+        if kind == "sum":
+            return AgeTotal(numbers.area, operator, int(right.value.text))
+        return AgeOldest(numbers.area, operator, int(right.value.text))
+    if isinstance(right, expression.Aggregate) and kind == right.kind.text == "sum":
+        if numbers.area is None:
+            raise _error(
+                _first_token(aggregate.operand),
+                "write the area's total first, then sum (ages of (Person, ...))",
+            )
+        names = _ages(puzzle, right.operand).people
+        if len(names) not in (2, 3) or len(set(names)) != len(names):
+            raise _error(_first_token(right), "name two or three different people")
+        return AgeCompare(numbers.area, operator, names)
+    raise _error(
+        _first_token(right),
+        "compare an age total with a number or with sum (ages of (Person, ...))",
+    )
+
+
+def _either(left: expression.Formula, right: expression.Formula, puzzle: Puzzle) -> ClueType:
+    first = _allowed_term(left, puzzle)
+    second = _allowed_term(right, puzzle)
+    if first is None or second is None or first[0] != second[0]:
+        raise _error(
+            _first_token(left),
+            "join two 'count (people in area:A) = n' clauses over one area with or, "
+            "or use exactly N of (...)",
+        )
+    if first[1] == second[1]:
+        return Population(first[0], "=", first[1])
+    return Allowed(first[0], tuple(sorted({first[1], second[1]})))
+
+
+def _allowed_term(formula: expression.Formula, puzzle: Puzzle) -> tuple[str, int] | None:
+    """A single `count (people in area:A) = n` clause, for an `or` of counts."""
+    if not isinstance(formula, expression.NumberComparison):
+        return None
+    if formula.operator.text != "=" or not isinstance(formula.right, expression.Integer):
+        return None
+    if not isinstance(formula.left, expression.Count):
+        return None
+    operand = formula.left.operand
+    if not (
+        isinstance(operand, expression.Filter)
+        and operand.operator.text == "in"
+        and operand.measure is None
     ):
-        if name is not None and name not in puzzle.people:
-            raise ValueError(f"unknown person {name!r}")
-    if (area := getattr(clue, "area", None)) is not None:
-        puzzle.areas(area)
-    for name in getattr(clue, "people", ()):
-        if name not in puzzle.people:
-            raise ValueError(f"unknown person {name!r}")
-    for atom in getattr(clue, "atoms", ()):
-        _check_names(atom, puzzle)
+        return None
+    if not (isinstance(operand.source, expression.Name) and operand.source.token.text == "people"):
+        return None
+    if _person_room(puzzle, operand.target) is not None:
+        return None
+    return _area(puzzle, operand.target), int(formula.right.value.text)
 
 
 def compile_puzzle(text: str) -> tuple[Model, Puzzle]:
@@ -853,6 +1068,117 @@ class StoryWords:
 def story_words(text: str) -> StoryWords:
     """The sentences a worked solution uses for this puzzle's hidden helpers."""
     return _compile(text)[2]
+
+
+def negate(clue: ClueType) -> ClueType:
+    """The opposite of a clue that can be negated."""
+    if isinstance(clue, InRoom):
+        return InRoom(clue.person, clue.area, True)
+    if isinstance(clue, Alone):
+        return Alone(clue.person, True)
+    if isinstance(clue, Beside):
+        return Beside(clue.first, clue.second, not clue.negated)
+    if isinstance(clue, Company):
+        return Company(clue.first, clue.second, not clue.together)
+    raise ValueError("only a room clause, a pair or 'alone' can be negated")
+
+
+def format_clue(clue: ClueType) -> str:
+    """A clue as shared-language source, so `parse_clue` can read it back."""
+    return expression.format_statement(expression.Statement(_formula(clue)))
+
+
+def _token(text: str) -> expression.Token:
+    """A token for an AST a formatter or a clue search builds, not a parsed line."""
+    return expression.Token(text, 1, 1)
+
+
+def _name(text: str) -> expression.Name:
+    return expression.Name(_token(text))
+
+
+def _count_formula(area: str, operator: str, number: int) -> expression.Formula:
+    return expression.NumberComparison(
+        expression.Count(expression.Filter(_name("people"), _token("in"), _name(f"area:{area}"))),
+        _token(operator),
+        expression.Integer(_token(str(number))),
+    )
+
+
+def _alone_formula(person: str, negated: bool) -> expression.Formula:
+    room = expression.Projection(_token("area"), _name(person))
+    return expression.NumberComparison(
+        expression.Count(expression.Filter(_name("people"), _token("in"), room)),
+        _token(">" if negated else "="),
+        expression.Integer(_token("1")),
+    )
+
+
+def _ages_formula(area: str, *, oldest: bool) -> expression.Aggregate:
+    name = "age" if oldest else "ages"
+    return expression.Aggregate(
+        _token("max" if oldest else "sum"),
+        expression.Filter(_name(name), _token("in"), _name(f"area:{area}")),
+    )
+
+
+def _formula(clue: ClueType) -> expression.Formula:
+    """A clue as shared-language AST, so `format_statement` can write it back."""
+    if isinstance(clue, InRoom):
+        atom = expression.Atom(_name(clue.person), _token("in"), _name(f"area:{clue.area}"))
+        return _negation(atom) if clue.negated else atom
+    if isinstance(clue, Population):
+        return _count_formula(clue.area, clue.operator, clue.number)
+    if isinstance(clue, Allowed):
+        terms = [_count_formula(clue.area, "=", number) for number in clue.numbers]
+        return _joined(terms)
+    if isinstance(clue, AgeTotal):
+        total = _ages_formula(clue.area, oldest=False)
+        return expression.NumberComparison(
+            total, _token(clue.operator), expression.Integer(_token(str(clue.number)))
+        )
+    if isinstance(clue, AgeOldest):
+        oldest = _ages_formula(clue.area, oldest=True)
+        return expression.NumberComparison(
+            oldest, _token(clue.operator), expression.Integer(_token(str(clue.number)))
+        )
+    if isinstance(clue, AgeCompare):
+        others = expression.Aggregate(
+            _token("sum"),
+            expression.Projection(
+                _token("ages"), expression.Union(tuple(_name(name) for name in clue.people))
+            ),
+        )
+        return expression.NumberComparison(
+            _ages_formula(clue.area, oldest=False), _token(clue.operator), others
+        )
+    if isinstance(clue, Alone):
+        return _alone_formula(clue.person, clue.negated)
+    if isinstance(clue, Company):
+        room = expression.Projection(_token("area"), _name(clue.second))
+        atom = expression.Atom(_name(clue.first), _token("in"), room)
+        return atom if clue.together else _negation(atom)
+    if isinstance(clue, Beside):
+        atom = expression.Atom(_name(clue.first), _token("beside"), _name(clue.second))
+        return _negation(atom) if clue.negated else atom
+    if isinstance(clue, Direction):
+        return expression.Atom(_name(clue.first), _token(f"dir:{clue.step}"), _name(clue.second))
+    assert isinstance(clue, Choice)
+    return expression.Choice(
+        _token("exactly"), _token(str(clue.number)), tuple(_formula(atom) for atom in clue.atoms)
+    )
+
+
+def _negation(formula: expression.Formula) -> expression.Negation:
+    return expression.Negation(_token("not"), formula)
+
+
+def _joined(terms: Sequence[expression.Formula]) -> expression.Formula:
+    """`a or b or ...`, the shared language's spelling of an allowed-count set."""
+    result = terms[0]
+    for term in terms[1:]:
+        result = expression.Binary(result, _token("or"), term)
+    return result
 
 
 def _compile(text: str) -> tuple[Model, Puzzle, StoryWords]:

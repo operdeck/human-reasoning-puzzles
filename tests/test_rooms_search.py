@@ -43,14 +43,18 @@ def test_clue_kinds_and_areas_are_recognised():
     assert rooms_search.kind_of("not (Ada in area:c)") == "in"
     assert rooms_search.kind_of("Ada dir:up Ben") == "dir"
     assert rooms_search.kind_of("Ada beside Ben") == "beside"
-    assert rooms_search.kind_of("Ada alone") == "alone"
-    assert rooms_search.kind_of("Ada apart Ben") == "together"
+    assert rooms_search.kind_of("count (people in area of Ada) = 1") == "alone"
+    assert rooms_search.kind_of("count (people in area of Ada) > 1") == "alone"
+    assert rooms_search.kind_of("Ada in area of Ben") == "together"
+    assert rooms_search.kind_of("not (Ada in area of Ben)") == "together"
+    assert rooms_search.kind_of("exactly 1 of (Ada in area:c; Ben in area:c)") == "choice"
     assert rooms_search.kind_of("count (people in area:a) = 0") == "empty"
     assert rooms_search.kind_of("sum (ages in area:a) = 54") == "age"
     assert rooms_search.kind_of("max (age in area:a) <= 27") == "age"
     assert rooms_search.area_of("count (people in area:window) = 0") == "window"
     assert rooms_search.area_of("sum (ages in area:window) = 54") == "window"
     assert rooms_search.area_of("Ada dir:up Ben") is None
+    assert rooms_search.area_of("count (people in area of Ada) = 1") is None
 
 
 def test_only_emptiness_is_allowed_where_a_brief_forbids_numbers():

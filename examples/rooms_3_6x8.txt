@@ -57,7 +57,7 @@ Finn
 Clues:
 Finn in area:h
 count (people in area:plant) = 3
-not (Dirk alone)
+count (people in area of Dirk) > 1
 exactly 1 of (Cleo in area:window; Dirk in area:mirror)
 exactly 1 of (Eva in area:window; Finn in area:plant)
 Ben dir:up Eva

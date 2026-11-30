@@ -1,5 +1,7 @@
 """The rooms family: parsing, clue meaning, the capacity invariant and the examples."""
 
+import re
+
 import pytest
 
 from csp import bruteforce, cli, icons, picture, report, rooms
@@ -61,9 +63,9 @@ def test_every_clue_kind_means_what_it_says():
         "Ada in area:window",
         "not (Ada in area:clock)",
         "count (people in area:a) = 2",
-        "Ben together Cleo",
-        "Cleo apart Ada",
-        "not (Cleo alone)",
+        "Ben in area of Cleo",
+        "not (Ada in area of Cleo)",
+        "count (people in area of Cleo) > 1",
         "exactly 1 of (Ada in area:window; Ben in area:e)",
         "Cleo dir:up Ada",
         "Ben beside Cleo",
@@ -77,21 +79,26 @@ def test_every_clue_kind_means_what_it_says():
 
 
 def test_a_rule_holds_for_every_answer_and_can_be_worded():
-    rule = "count (people in area:e) in 0, 2 | De zolder is leeg of telt twee mensen."
+    rule = (
+        "count (people in area:e) = 0 or count (people in area:e) = 2 "
+        "| De zolder is leeg of telt twee mensen."
+    )
     text = BASE.replace("Clues:\n", f"Rules:\n{rule}\nClues:\n")
     puzzle = rooms.parse(text + "Ada in area:c\n")
     assert len(puzzle.rules) == 1
     assert isinstance(puzzle.rules[0], rooms.Allowed)
     assert puzzle.rules[0].numbers == (0, 2)
     assert puzzle.rule_lines == ["De zolder is leeg of telt twee mensen."]
-    assert rooms.format_clue(puzzle.rules[0]) == "count (people in area:e) in 0, 2"
     assert rooms.parse_clue(rooms.format_clue(puzzle.rules[0]), puzzle) == puzzle.rules[0]
     for where in bruteforce.solutions(text + "Ada in area:c\n", "rooms", limit=20):
         assert list(where.values()).count("attic") in (0, 2)
 
 
 def test_a_rule_reads_as_a_sentence_without_its_own_wording():
-    text = BASE.replace("Clues:\n", "Rules:\ncount (people in area:window) in 0, 2\nClues:\n")
+    text = BASE.replace(
+        "Clues:\n",
+        "Rules:\ncount (people in area:window) = 0 or count (people in area:window) = 2\nClues:\n",
+    )
     puzzle = rooms.parse(text + "Ada in area:c\n")
     assert puzzle.rule_lines == ["The window rooms hold no or two people."]
     model, _ = rooms.compile_puzzle(text + "Ada in area:c\n")
@@ -110,17 +117,86 @@ def test_format_clue_round_trips_every_kind():
         "Ada in area:window",
         "not (Ben in area:window)",
         "count (people in area:a) >= 2",
-        "Ada together Ben",
-        "Cleo apart Ada",
-        "not (Cleo alone)",
+        "Ada in area of Ben",
+        "not (Cleo in area of Ada)",
+        "count (people in area of Cleo) > 1",
         "exactly 1 of (Ada in area:e; Ben in area:e)",
         "Ada dir:up Cleo",
         "Ben beside Cleo",
         "not (Ada beside Cleo)",
+        "count (people in area:a) = 0 or count (people in area:a) = 2",
     )
     puzzle = rooms.parse(puzzle_with("\n".join(clues) + "\n"))
     for clue in puzzle.clues:
         assert rooms.parse_clue(rooms.format_clue(clue), puzzle) == clue
+
+
+def test_a_clue_line_reads_in_the_shared_expression_language():
+    """A form only the shared grammar parses still reaches the same clue."""
+    puzzle = rooms.parse(puzzle_with("not (not (not (Ada in area:c)))\n"))
+    assert puzzle.clues == (rooms.InRoom("Ada", "c", negated=True),)
+    spaced = rooms.parse(puzzle_with("  count   (  people   in   area:a  )   =   1  \n"))
+    assert spaced.clues == (rooms.Population("a", "=", 1),)
+
+
+def test_unsupported_forms_are_rejected_with_a_location():
+    rejected = {
+        "Ada on area:c": "Rooms has no 'on' clue",
+        "Ada touches area:c": "Rooms has no 'touches' clue",
+        "Ada dir:manhattan Cleo": "unknown direction 'manhattan'",
+        "count (people in area:a) != 1": "Rooms compares with =, <, <=, > or >=",
+        "count (people in area:a) = 1 and count (people in area:b) = 1": "Rooms clues are",
+        "every ?p in people: ?p in area:a": "Rooms clues are",
+        "count (people in area of Ada) = 2": "only says whether that person is alone",
+        "sum (ages of (Ada, Ben)) = 20": (
+            "compare named people's ages with the ages in an area, not a number"
+        ),
+    }
+    for clue, message in rejected.items():
+        with pytest.raises(ValueError, match=rf"line \d+, column \d+: .*{re.escape(message)}"):
+            rooms.parse(puzzle_with(clue + "\n"))
+
+
+def test_unknown_people_rooms_and_groups_are_named_in_the_error():
+    with pytest.raises(ValueError, match=r"unknown person 'Zed'"):
+        rooms.parse(puzzle_with("Zed in area:a\n"))
+    with pytest.raises(ValueError, match=r"unknown room or group 'nowhere'"):
+        rooms.parse(puzzle_with("count (people in area:nowhere) = 0\n"))
+    with pytest.raises(ValueError, match=r"'a' is a room; write area:a"):
+        rooms.parse(puzzle_with("Ada in area of a\n"))
+    with pytest.raises(ValueError, match=r"write area:a"):
+        rooms.parse(puzzle_with("Ada in a\n"))
+    with pytest.raises(ValueError, match=r"'people' is not a person"):
+        rooms.parse(puzzle_with("people in area:a\n"))
+
+
+def test_a_legacy_rooms_clue_names_its_replacement():
+    legacy = {
+        "Dirk alone": "count (people in area of Dirk) = 1",
+        "not (Dirk alone)": "count (people in area of Dirk) > 1",
+        "Ada together Cleo": "Ada in area of Cleo",
+        "Ada apart Cleo": "not (Ada in area of Cleo)",
+        "count (people in area:a) in 0, 2": (
+            "count (people in area:a) = 0 or count (people in area:a) = 2"
+        ),
+    }
+    for old, replacement in legacy.items():
+        with pytest.raises(ValueError) as caught:
+            rooms.parse(puzzle_with(old + "\n"))
+        assert "this legacy form is removed" in str(caught.value)
+        assert replacement in str(caught.value)
+
+
+def test_every_candidate_clue_the_authoring_search_offers_parses_back():
+    """`candidate_clues` writes shared-language lines, and each one reads back."""
+    puzzle = rooms.parse(AGE_BASE + "Ada in area:c\n")
+    placement = {"Ada": "c", "Ben": "a", "Cleo": "a"}
+    candidates = rooms.candidate_clues(puzzle, placement)
+    assert candidates
+    for _rank, line in candidates:
+        clue = rooms.parse_clue(line, puzzle)
+        assert clue.holds(placement, puzzle), line
+        assert rooms.parse_clue(rooms.format_clue(clue), puzzle) == clue, line
 
 
 def test_capacity_is_an_upper_bound_and_never_forces_a_person():
@@ -150,7 +226,7 @@ def test_a_count_about_everyone_is_judged_on_the_whole_placement():
 
 def test_alone_needs_one_hidden_literal_per_other_person():
     """`Alone` counts the rooms shared with the others, never a relation over everyone."""
-    model = cli.load(puzzle_with("not (Ada alone)\n"), "rooms").model
+    model = cli.load(puzzle_with("count (people in area of Ada) > 1\n"), "rooms").model
     hidden = [var for var in model.all_variables if var not in model.variables]
     assert len(hidden) == 2  # one for each of the other two people
     assert not any(len(relation.variables) > 3 for relation in model.relations)
@@ -177,7 +253,7 @@ def test_the_plan_top_is_north_so_compass_and_side_words_agree():
 
 
 def test_render_names_every_room_with_its_capacity_and_occupants():
-    text = puzzle_with("Ada together Ben\nAda in area:a\nBen in area:a\n")
+    text = puzzle_with("Ada in area of Ben\nAda in area:a\nBen in area:a\n")
     model, puzzle = rooms.compile_puzzle(text)
     Solver(model).solve()
     living = next(
@@ -294,9 +370,9 @@ def test_age_clues_use_the_declared_ages():
 def test_an_age_total_can_be_compared_to_two_or_three_people():
     puzzle = rooms.parse(
         AGE_BASE
-        + "sum (ages in area:a) < sum (ages of Ada, Cleo)\n"
-        + "sum (ages in area:c) > sum (ages of Ben, Cleo)\n"
-        + "sum (ages in area:a) < sum (ages of Ada, Ben, Cleo)\n"
+        + "sum (ages in area:a) < sum (ages of (Ada, Cleo))\n"
+        + "sum (ages in area:c) > sum (ages of (Ben, Cleo))\n"
+        + "sum (ages in area:a) < sum (ages of (Ada, Ben, Cleo))\n"
     )
     assert puzzle.clue_lines == [
         "The people in the living room are younger together than Ada and Cleo.",
@@ -307,9 +383,9 @@ def test_an_age_total_can_be_compared_to_two_or_three_people():
         assert clue.holds(PLACEMENT, puzzle), clue.describe(puzzle)
         assert rooms.parse_clue(rooms.format_clue(clue), puzzle) == clue
     with pytest.raises(ValueError):
-        rooms.parse(AGE_BASE + "sum (ages in area:a) < sum (ages of Ada)\n")
+        rooms.parse(AGE_BASE + "sum (ages in area:a) < sum (ages of (Ada))\n")
     with pytest.raises(ValueError):
-        rooms.parse(AGE_BASE + "sum (ages in area:a) < sum (ages of Ada, Ada)\n")
+        rooms.parse(AGE_BASE + "sum (ages in area:a) < sum (ages of (Ada, Ada))\n")
 
 
 def test_the_oldest_of_an_empty_area_is_vacuously_young():

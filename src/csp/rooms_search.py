@@ -96,19 +96,21 @@ def placement_count(surface: str) -> int:
 
 
 def kind_of(line: str) -> str:
-    """The clue kind a line uses, named as `KINDS` names it."""
+    """The clue kind a line uses, named as `KINDS` names it.
+
+    A line is shared expression language: "alone" and "together" are the two
+    idioms `count (people in area of P) = 1` and `P in area of Q`.
+    """
     if line.startswith("sum (") or line.startswith("max ("):
         return "age"
     if "dir:" in line:
         return "dir"
     if " beside " in line:
         return "beside"
-    if line.startswith("count"):
+    if " in area of " in line:
+        return "alone" if line.startswith("count (") else "together"
+    if "count (people in area:" in line:
         return "empty"
-    if " alone" in line:
-        return "alone"
-    if " together " in line or " apart " in line:
-        return "together"
     if line.startswith("exactly"):
         return "choice"
     return "in"

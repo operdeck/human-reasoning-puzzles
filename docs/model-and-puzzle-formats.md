@@ -54,7 +54,7 @@ for player-facing ratings.
 | Tectonic / Suguru | Cell | Domain 1 through the size of its region; each value exactly once per region; equal values at most once in every eight-neighbor pair. |
 | Queens / Star Battle | Region for one star; cell for multiple stars | One star: one cell per region, row, and column, with at most one queen per 2×2 window. Multiple stars: Boolean star/empty cells, exact counts per row, column, and region, and at most one star per 2×2 window. One star uses the Queens name and queen piece. |
 | Zebra logic grid | Item | Each item chooses one position; each category has exactly one item per position; pair clues are relations. |
-| Rooms | Person | One room per person; one `COUNT` per room capacity; a count per "in an area" or "how many people" clue; a relation for together, apart and direction; a hidden share literal per pair for "alone". |
+| Rooms | Person | Clues in the shared expression language; one room per person; one `COUNT` per room capacity; a count per "in an area", "how many people" or "alone" clue; a relation for sharing a room, beside and direction. |
 | Binairo / Tango | Cell | Boolean cell; half of each value per row/column; no three equal in a window; all rows and columns differ. Tango adds equal/different relations. |
 | Tents and Trees | Cell | Boolean tent/empty; row/column counts; exactly one orthogonal tent neighbor per tree; tents do not touch, including diagonally. |
 | Minesweeper-style | Cell | Boolean mine/safe; each numbered cell counts mines in its eight-neighbor set; optional total mine count. |
@@ -249,27 +249,38 @@ Clues:
 count (people in area:b) = 0
 not (Dirk in area:window)
 Ben in area:clock
-Ada together Cleo
+Ada in area of Cleo
 count (people in area:a) = 1
 Ada dir:north Cleo
 exactly 1 of (Ada in area:e; Ben in area:e)
-sum (ages in area:a) < sum (ages of Ada, Ben)
-sum (ages in area:c) > sum (ages of Ben, Cleo)
+sum (ages in area:a) < sum (ages of (Ada, Ben))
+sum (ages in area:c) > sum (ages of (Ben, Cleo))
 ```
 
-`Rooms:` gives each room's capacity, colour and label; `Tags:` groups rooms so one clue can name the group, and the picture draws a property's icon in every room that has it, with a key under the plan naming each one. `Words:` renames a room or group in the sentences the solver writes, and a clue line may end in `| wording`. An entry for a group may give a second form after `|` for counts, which speak for the whole group at once: with `radio: a room with a radio | the rooms with a radio`, a person is "in a room with a radio" while a count says "The rooms with a radio hold three people together", never "a room holds three" when no single room can. Clause forms:
+`Rooms:` gives each room's capacity, colour and label; `Tags:` groups rooms so one clue can name the group, and the picture draws a property's icon in every room that has it, with a key under the plan naming each one. `Words:` renames a room or group in the sentences the solver writes, and a clue line may end in `| wording`. An entry for a group may give a second form after `|` for counts, which speak for the whole group at once: with `radio: a room with a radio | the rooms with a radio`, a person is "in a room with a radio" while a count says "The rooms with a radio hold three people together", never "a room holds three" when no single room can.
+
+Clues are written in the shared expression language that Murdoku uses
+([the grammar](murdoku-grammar.md)): `rooms` resolves the names and accepts only
+the forms in this table. Two idioms replace the old Rooms keywords: "alone" is a
+count over the room of a person, "together" is membership in the room of a
+person, and a set of allowed totals is an `or` of equal counts. Unsupported
+operators (`on`, `touches`, `is`, other `dir:` modes, quantifiers, `and`, `!=`)
+and unknown people, rooms or tags are errors that name the line and column, and
+an old form such as `X alone` is refused with the canonical replacement.
 
 | Clause | Meaning |
 |---|---|
 | `X in area:A` / `not (X in area:A)` | X stands in one of A's rooms, or in none of them |
 | `count (people in area:A) <op> n` | how many people A holds (`=`, `<`, `>`, `<=`, `>=`); for a group this counts every room of it together |
-| `X alone` / `not (X alone)` | X shares a room with nobody, or with at least one other |
-| `X together Y` / `X apart Y` | X and Y do or do not share a room |
+| `count (people in area of X) = 1` / `count (people in area of X) > 1` | X shares its room with nobody, or with at least one other |
+| `X in area of Y` / `not (X in area of Y)` | X and Y do or do not share a room |
+| `X beside Y` / `not (X beside Y)` | X and Y share a room or stand in rooms touching along a side, never merely a corner |
 | `exactly n of (clause; clause; …)` | how many of these room clauses hold |
 | `X dir:north/south/east/west Y` | X's room touches Y's in that direction; the top of the plan is north, and `dir:up`, `dir:down`, `dir:left` and `dir:right` are the same sides |
+| `count (people in area:A) = n or count (people in area:A) = m` | A holds one of these totals |
 | `sum (ages in area:A) <op> n` | the ages of the people in A add up to `n` (an empty A sums to 0) |
 | `max (age in area:A) <op> n` | how the oldest person in A compares to `n`; an empty A satisfies `<` and `<=` |
-| `sum (ages in area:A) <op> sum (ages of X, Y[, Z])` | the area's total compared with the sum of two or three named people; the house puzzles use this form, never `=` |
+| `sum (ages in area:A) <op> sum (ages of (X, Y[, Z]))` | the area's total compared with the sum of two or three named people; the house puzzles use this form, never `=` |
 
 `Ages:` gives each person's age for the age clauses; when a puzzle uses an age
 clause, every person needs an age. The house puzzles compare an area's total with
