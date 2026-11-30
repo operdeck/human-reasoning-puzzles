@@ -84,6 +84,7 @@ EXPRESSION_EXCLUDED_NODES = {
     "Binary": "compound Boolean clues are not generated",
     "Integer": "arithmetic comparisons are not generated",
     "Count": "count comparisons are not generated",
+    "Aggregate": "sum and max are not Murdoku constructs",
     "Arithmetic": "arithmetic comparisons are not generated",
     "NumberComparison": "count and arithmetic comparisons are not generated",
     "Parity": "parity clues are not generated",

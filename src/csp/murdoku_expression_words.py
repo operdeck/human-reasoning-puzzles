@@ -1160,6 +1160,8 @@ class ExpressionWords:
                 return token.text
             case lang.Count(operand=operand):
                 return self._phrase("number.count", operand=self._operand(operand, bindings))
+            case lang.Aggregate(kind=kind):
+                raise ValueError(f"{kind.text} is not available in Murdoku clues")
             case lang.Arithmetic(left=left, operator=operator, right=right):
                 return self._phrase(
                     "number.add" if operator.text == "+" else "number.subtract",

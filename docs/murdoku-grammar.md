@@ -185,14 +185,18 @@ filtered    = operand { spatial union | direction union [ measure ]
 spatial     = "in" | "on" | "beside" | "touches" ;
 direction   = "dir:" mode ;
 adjective   = "empty" | "occupied" | "free" ;
-projection  = "area" | "row" | "column" | "cell" ;
+projection  = "area" | "row" | "column" | "cell" | "ages" | "age" ;
 measure     = ("=" | "<=" | ">=") N ;
 number      = number_atom { ("+" | "-") number_atom } ;
-number_atom = N | "count" filtered | "(" number ")" ;
+number_atom = N | "count" filtered | "sum" filtered | "max" filtered | "(" number ")" ;
 comparison  = number ("=" | "!=" | "<" | "<=" | ">" | ">=") number
             | number ("odd" | "even") | number N ".." N ;
 range       = N | N "-" N ;
 ```
+
+`sum` and `max` read numbers a family gives its operands, and the `ages`/`age`
+projections select them. Murdoku has no number-valued set, so its type checker
+refuses both and points at `count`; Rooms uses them for its age clues.
 
 Quantifiers can also occur after a Boolean connective; their body extends to
 the end of the enclosing formula. Write parentheses to narrow that body:

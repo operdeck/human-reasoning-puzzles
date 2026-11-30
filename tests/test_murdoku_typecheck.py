@@ -54,6 +54,21 @@ def test_typecheck_reports_errors(board, formula, message):
 
 
 @pytest.mark.parametrize(
+    ("formula", "message"),
+    [
+        ("sum (people in area:hall) > 2", "Murdoku clues use count"),
+        ("max (people in area:hall) > 2", "Murdoku clues use count"),
+        ("count (ages of Ada) = 1", "Murdoku has no 'ages' projection"),
+        ("max (age in area:hall) <= 60", "Murdoku clues use count"),
+    ],
+)
+def test_the_shared_number_aggregates_are_refused_for_murdoku(board, formula, message):
+    """The shared front end parses `sum` and `max`; this family gives no numbers."""
+    with pytest.raises(ValueError, match=message):
+        check_formula(board, parse_formula(formula))
+
+
+@pytest.mark.parametrize(
     ("source", "replacement"),
     [
         ("people_on:object:bed", "(people on X)"),

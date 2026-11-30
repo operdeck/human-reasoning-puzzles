@@ -53,17 +53,27 @@ inspection methods, `assign`/`eliminate`). Renderers learn what changed from
 `placing`, `trail`), never as wording. `proof` shortens a solve using only
 that and the public API. `murdoku` owns the board, and `board_rules()` is the
 structured meaning of its board constraints — look names up there, never parse
-them. `murdoku_lang` defines clue semantics; `murdoku_lower` compiles the AST.
+them. `expression` owns the clue grammar; `murdoku_lang` is Murdoku's front door
+(legacy hints and evaluation) and `murdoku_lower` compiles the AST.
 Wording (`Language:`, `Words:`, phrasebooks)
 lives in `story` and `murdoku_expression_words`; pictures only in `picture`. Explanation concerns
 never go on `Board` or into `core`. `test_modules_only_import_their_own_layer`
 enforces the import graph.
+
+**One expression grammar serves every clue language.** `expression` owns the
+syntax, AST and formatter that `murdoku_lang` and `rooms` both read; each family
+resolves names, checks the sorts it knows and lowers the AST in its own layer,
+and refuses every form it gives no meaning (with a line and column). Do not add
+a second clue parser, and do not put family names or board knowledge in
+`expression`: a construct one family needs goes into the shared grammar and the
+other family rejects it, as `murdoku_typecheck` does for `sum`/`max`.
 
 ## Interfaces
 
 | Boundary | Contract |
 |---|---|
 | puzzle module -> engine | `compile_puzzle(...) -> Model`; Murdoku uses `murdoku_lower.compile_statements(...)` over `murdoku.compile_board(...)` |
+| clue syntax -> family | `expression.parse_statement(...)`; `murdoku_typecheck`/`murdoku_lower` for Murdoku, `rooms.parse_clue` for Rooms |
 | engine -> rules | `Rule(name, apply)`, `apply(model) -> bool`; log every deduction under `name` |
 | engine -> caller | `Solver(model, rules).solve(on_step) -> Result` |
 | progress | `on_step(rule_name, steps)` after each rule that fires |
@@ -403,6 +413,10 @@ direction: the benchmark imports `csp`, never the other way round.
      (`Top:` alone, numbers on the next line). Docstrings and docs show that form.
      A line starting with `#` is a comment, so a grid token may never be `#`
      (blocked cells are `X`); the reader would silently drop the row.
+   - **A clue language reuses `expression`.** Do not write a regex grammar:
+     parse the shared language, resolve the family's names and sorts, refuse
+     every other form with its line and column, document the allowlist, and add
+     a migration hint for any form you retire. Rooms is the worked example.
    - **Variants of an existing family** (Killer, Arrow, ... Sudoku) get their own
      `Family:` name in `puzzlefile.FAMILY_KINDS` and `collection.FAMILY_LABELS`, so
      they form separate web and booklet sections without renumbering the base

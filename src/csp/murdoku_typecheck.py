@@ -254,6 +254,11 @@ def infer_operand(
             source = infer_operand(board, inner, variables)
             if source.sort == Sort.ROLE:
                 raise _error(kind, "a projection requires an entity with a footprint")
+            if kind.text not in {"area", "row", "column", "cell"}:
+                raise _error(
+                    kind,
+                    f"Murdoku has no {kind.text!r} projection; it knows area, row, column and cell",
+                )
             sort = {
                 "area": Sort.AREA,
                 "row": Sort.ROW,
@@ -324,6 +329,12 @@ def _number_bounds(
         case lang.Count(operand=operand):
             shape = infer_operand(board, operand, bindings)
             return shape.minimum, shape.maximum
+        case lang.Aggregate(kind=kind):
+            raise _error(
+                kind,
+                f"{kind.text} needs a family that gives its operands numbers; "
+                "Murdoku clues use count",
+            )
         case lang.Arithmetic(left=left, operator=operator, right=right):
             low, high = _number_bounds(board, left, bindings)
             other_low, other_high = _number_bounds(board, right, bindings)

@@ -2451,6 +2451,8 @@ def _number_variable(
                             model, board, operand, name, empty_scopes, bindings
                         )
                 values = set(range(len(selections) + 1))
+    elif isinstance(number, lang.Aggregate):
+        raise ValueError(f"{number.kind.text} is not available in Murdoku clues")
     else:
         left, left_values = _number_variable(
             model, board, number.left, f"{name} left", bindings, empty_scopes

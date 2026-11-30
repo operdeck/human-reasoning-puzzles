@@ -396,6 +396,8 @@ class _Evaluation:
                 return int(value.text)
             case lang.Count(operand=operand):
                 return len(self.operand(operand, variables))
+            case lang.Aggregate(kind=kind):
+                raise ValueError(f"{kind.text} is not available in Murdoku clues")
             case lang.Arithmetic(left=left, operator=operator, right=right):
                 first = self.number(left, variables)
                 second = self.number(right, variables)

@@ -51,6 +51,9 @@ from csp.murdoku_lang import (
         "every ?r in rows: ?r is empty or ?r is occupied",
         "(every ?r in rows: ?r is empty) and Ada in area:hall",
         "exactly 1 of (every ?r in rows: ?r is empty; Ada in area:hall)",
+        "sum (ages in area:hall) = 3",
+        "max (age in area:hall) <= 60",
+        "sum (ages in area:hall) < sum (ages of (Ada, Ben))",
     ],
 )
 def test_format_statement_round_trips_structure_and_wording(source):
