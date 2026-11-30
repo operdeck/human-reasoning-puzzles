@@ -311,7 +311,8 @@ def test_relation_deduction_shows_the_only_supported_person_pair():
     text = murdoku_story.explain(example("berghut-murdoku-3.txt").read_text()).markdown()
 
     assert (
-        "Van de overgebleven vakjes voldoen alleen **Gunter op r8k9 en Sepp op r1k1** aan "
+        "die ontstaat alleen bij **Gunter op r8k9 en Sepp op r1k1**. Dit zijn dus de enige "
+        "vakjes die voldoen aan "
         "*aanwijzing 4: Gunter staat vijftien vakjes van Sepp af, horizontaal en verticaal "
         "geteld*."
     ) in text
