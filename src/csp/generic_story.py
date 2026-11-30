@@ -1725,6 +1725,8 @@ class Narrator:
         shown_pairs: set[tuple[str, Any]] = set()
         eliminated: list[tuple[str, Any]] = []
         elimination_sources: tuple[str, ...] = ()
+        elimination_placing: tuple[str, Any] | None = None
+        elimination_groupable = False
         case_options = {
             var: {inference.before.value_of(lit) for lit in inference.before.options(var)}
             for var in inference.before.all_variables
@@ -1788,9 +1790,37 @@ class Narrator:
                 continue
             if not inner.asserted:
                 if inner.sources and not all(source in self.domains for source in inner.sources):
-                    if inner.sources != elimination_sources:
-                        flush_eliminations()
+                    groupable = (
+                        inner.placing is not None
+                        and inner.value == inner.placing[1]
+                        and len(inner.sources) == 1
+                        and (constraint := self.constraints.get(inner.sources[0])) is not None
+                        and constraint.kind in {Kind.EXACTLY_ONE, Kind.AT_MOST_ONE}
+                        and self.model.literal(*inner.placing) in constraint.literals
+                        and self.model.literal(inner.var, inner.value) in constraint.literals
+                    )
+                    if not eliminated:
                         elimination_sources = inner.sources
+                        elimination_placing = inner.placing
+                        elimination_groupable = groupable
+                    elif inner.sources != elimination_sources:
+                        can_combine = (
+                            bool(eliminated)
+                            and elimination_groupable
+                            and groupable
+                            and inner.placing == elimination_placing
+                        )
+                        if can_combine:
+                            elimination_sources = tuple(
+                                dict.fromkeys((*elimination_sources, *inner.sources))
+                            )
+                        else:
+                            flush_eliminations()
+                            elimination_sources = inner.sources
+                            elimination_placing = inner.placing
+                            elimination_groupable = groupable
+                    elif inner.placing != elimination_placing or not groupable:
+                        elimination_groupable = False
                     negation = (inner.var, inner.value)
                     if negation not in eliminated:
                         eliminated.append(negation)

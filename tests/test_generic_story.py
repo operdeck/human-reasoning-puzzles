@@ -328,6 +328,9 @@ def test_a_what_if_names_the_rule_it_breaks_and_the_intermediate_placements():
     first = case("r2c2 = 6")
     assert "Earlier, r1c3 = 4 ruled out r1c2 = 4 by *4 once in row 1*" in first
     assert first.index("r1c3 = 4 ruled out") < first.index("r2c1 cannot be 3")
+    assert (
+        "r1c2, r2c4\u2013r2c6 and r3c2 cannot be 6 by *6 once in row 2* and *6 once in col 2*"
+    ) in first
     assert "r2c3 cannot be 2 by *18x cage r2c2 r2c3 r3c3*" in first
     assert first.index("r2c3 cannot be 2") < first.index("r4c3 = 2")
     assert "r4c2 cannot be 4 and r5c2 cannot be 1 by *4x cage" in first
@@ -340,6 +343,9 @@ def test_a_what_if_names_the_rule_it_breaks_and_the_intermediate_placements():
     assert first.count("**Continuing the case r2c2 = 6.** Next ") >= 2
     assert first.index("r4c2 = 1 is the only option") < first.index("r1c2 = 3 is the only option")
     second = case("r1c4 = 3")
+    assert (
+        "r4c1, r2c4, r3c4 and r4c5 cannot be 6 by *6 once in row 4* and *6 once in col 4*"
+    ) in second
     assert "r2c5 cannot be 1, 4 or 5 by *12+ cage" in second
     assert "r2c5 = 6 is the only option" in second
     third = case("r1c2 = 2")
