@@ -988,8 +988,8 @@ def test_line_bound_explanation_names_the_remaining_person_squares():
     text = murdoku_story.explain(example("murder-hotel-3.txt").read_text()).markdown()
 
     assert (
-        "Beatrice is on r1c10 or r2c10; Beatrice must occupy column 10; "
-        "the one-person-per-line rule excludes everyone else"
+        "Beatrice is on r1c10 or r2c10; Beatrice must occupy column 10, "
+        "so nobody else can use that line"
     ) in text
     assert (
         "Marcella is on a staircase (6): **in column 5**, so **cross out the other two open "
@@ -1156,8 +1156,13 @@ def test_later_line_exclusions_do_not_repeat_the_board_rule():
     )
     assert first is not None and "exactly one person occupies each row and column" in first
     assert second == (
-        "**Ben occupies row 2 and column 2; the one-person-per-line rule excludes everyone else**"
+        "**Ben occupies row 2 and column 2; those lines are unavailable to everyone else**"
     )
+
+
+def test_later_single_line_exclusion_uses_singular():
+    text = murdoku_story.explain(example("berghut-murdoku-3.txt").read_text()).markdown()
+    assert "**Reinhart bezet rij 9; die lijn is niet beschikbaar voor anderen**" in text
 
 
 @pytest.mark.parametrize(

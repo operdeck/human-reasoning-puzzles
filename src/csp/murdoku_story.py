@@ -1063,8 +1063,12 @@ class _Narrator(generic_story.Narrator):
                         + remaining
                         + "; "
                         + self.say("must_occupy_line", who=person, line=self.places.line(*line))
-                        + "; "
-                        + self.say("nobody_else_line")
+                        + (", " if self.told_line_exclusion_rule else "; ")
+                        + self.say(
+                            "nobody_else_line_followup"
+                            if self.told_line_exclusion_rule
+                            else "nobody_else_line"
+                        )
                         + "**"
                     )
                 else:
@@ -1135,7 +1139,9 @@ class _Narrator(generic_story.Narrator):
             }
             exact = bool(claimed_lines) and claimed_lines <= self.exact_lines
             wording = (
-                "line_exclusions_followup"
+                "line_exclusions_followup_one"
+                if self.told_line_exclusion_rule and len(claimed_lines) == 1
+                else "line_exclusions_followup"
                 if self.told_line_exclusion_rule
                 else "line_exclusions_exact"
                 if exact
