@@ -97,44 +97,42 @@ as that rule's summary, so keep it to one plain sentence.
 
 The repo is **public** (`origin` = `github.com/operdeck/human-reasoning-puzzles`).
 
-- **Branch, commit often, push early.** Work on a feature branch in small,
-  single-purpose commits, and push them to the pull request as soon as the
-  branch is worth reading instead of holding a long change on your disk until
-  it feels finished.
+- **Branch, commit in meaningful chunks, and open the pull request early.**
+  Work on a feature branch with small, single-purpose commits. Push the first
+  coherent commit and open the pull request at once — a draft is fine — so CI
+  runs in parallel while the rest is written. Add later commits to the same
+  pull request instead of holding a long change on disk until it feels
+  finished.
 - **A puzzle's cast is content, never code.** An author's real people (and any
   private cast) belong in the puzzle file only. Docstrings, tests, examples and
   docs use neutral stand-ins (Ada, Ben, Cleo, Dirk), and a family's module, its
   fixtures and its release note never name someone's family.
-- **Puzzle-authoring rules belong in the lab.** When a puzzle needs a rule beyond
-  a correct answer — only certain clue kinds, no alias twice, one person
-  discovered last — add it to the tooling and test it there, not to a one-off
+- **Puzzle-authoring belongs in the lab.** When a puzzle needs more than a
+  correct answer — only certain clue kinds, no alias twice, one person
+  discovered last — or a task needs a repeatable authoring step, add it to
+  `puzzle-lab`, the relevant skill and its tests instead of writing a one-off
   script: `csp.rooms_search` with `puzzle-lab rooms-clues` and `rooms-check`
   searches and verifies such a brief (this generalises to other families).
-- **Keep CI under 20 minutes and relevant local test runs usually under two
-  minutes.** CI must still cover every puzzle and suite; optimize or split
-  expensive tests rather than dropping coverage or letting CI run indefinitely.
-  The default `uv run pytest -q` skips the `solutions` and `booklet` suites. Run
-  puzzle-family solver tests and the published-puzzle solution/uniqueness checks with
-  `uv run pytest -q --override-ini=addopts= -m solutions`, or the full booklet
-  generation with `uv run pytest -q --override-ini=addopts= -m booklet`.
-  `.github/workflows/tests.yml` overrides the local default and runs every
+- **Run only the tests relevant to the change locally; leave the rest to CI.**
+  The full suite is slow. Run the test file or family you changed, plus the
+  default `uv run pytest -q` when the change can ripple, and run the linters —
+  `uvx ruff check src tests benchmark`, `uvx ruff format --check src tests
+  benchmark`, and `uv run mypy src` — for code changes. Do not run the
+  `solutions` and `booklet` matrices locally just to be sure: CI runs every
   Python test on 3.12 and 3.13, plus all web checks, on every pull request.
-  Each Python version uses eight deterministic `--shard=INDEX/8` partitions,
-  including the `solutions` and `booklet` cases. The full-booklet generation
-  test runs separately so it does not share a shard with full-site export;
-  together they cover the full suite.
-  CI prints per-test outcomes and slow-test timings.
+  `.github/workflows/tests.yml` shards them into eight deterministic
+  `--shard=INDEX/8` partitions per version, including the `solutions` and
+  `booklet` cases; the full-booklet generation test runs separately so it does
+  not share a shard with full-site export. Keep CI under 20 minutes and cover
+  every puzzle and suite by optimizing or splitting expensive tests, never by
+  dropping coverage. CI prints per-test outcomes and slow-test timings.
   Local LLM-based checks that cannot run in CI, such as independent review of
   booklet or web output, may take longer but must be split into reviewable pieces.
-  Run an exhaustive suite locally when an enhancement could affect puzzle
-  solving, solution soundness, booklet generation, or booklet presentation;
-  for changes isolated from those areas, run the default suite and the tests
-  that cover the changed code. Also run the linters — `uvx ruff check src
-  tests benchmark`, `uvx ruff format --check src tests benchmark`, and
-  `uv run mypy src` — for code changes.
 - **Do not sit on a push waiting for CI.** Say what is still running and give
   the check URL, then carry on with the next step; the owner watches the build.
 - **Merge into `main` fast-forward only**, and only once CI is green.
+- **Close the issue a merged PR fixes.** A `Closes #N` line should close it on
+  merge; check afterwards and close it by hand if GitHub did not.
 - **No `.docx` or `.pdf` is ever published.** The repo is public, so Word and
   PDF files are source material, not content: they stay out of commits. The
   `proprietary puzzles/` folder no longer exists and its documents are gone from
@@ -171,6 +169,10 @@ The repo is **public** (`origin` = `github.com/operdeck/human-reasoning-puzzles`
 
 ## Working alongside the owner
 
+- **Feed general guidance back into the skills.** When the owner gives a rule
+  that applies beyond the current task, record it in `AGENT.md` or the relevant
+  `.github/skills/.../SKILL.md` in the same pull request. The skills are the
+  durable memory; the conversation is not.
 - **Never use a heredoc — no exceptions, ever.** `cat <<'EOF' > file`, here-strings
   (`<<<`), and every other here-doc form are banned in this setup, whatever the
   shell, whatever the purpose. Write files with an editor tool or `printf`, and

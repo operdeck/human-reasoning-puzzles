@@ -603,7 +603,11 @@ export class PuzzleView {
     const bar = el("div", { className: "palette" });
     bar.setAttribute("role", "radiogroup");
     bar.setAttribute("aria-label", "Palette");
-    const figures = this.bundle.clueEntries ? [] : this.bundle.palette ?? [];
+    // Rectangles pick tiles up from the numbered cells themselves, so a palette
+    // of "6 at r1c3" entries would only repeat the board.
+    const figures = this.bundle.clueEntries || this.bundle.family === "rectangles"
+      ? []
+      : this.bundle.palette ?? [];
     const items: (PaletteItem | null)[] = [...figures, null];
     for (const item of items) {
       const id = item?.id ?? CROSS;
@@ -1200,7 +1204,7 @@ export class PuzzleView {
         // Synthetic or already-released pointers cannot be captured; nothing to keep.
       }
       this.cursor = cell;
-      const crossNow = event.button === 2 || this.tool === CROSS;
+      const crossNow = event.button === 2 || (this.tool === CROSS && !this.picksUp(cell));
       press = { cell, timer: null, cross: null, pointer: event.pointerId };
       if (crossNow) {
         press.cross = startCross(cell);
@@ -1259,13 +1263,21 @@ export class PuzzleView {
     });
   }
 
+  /**
+   * Rectangles have no palette list, so a filled cell also selects its tile.
+   * This works while the cross tool is active too, since the board is the only
+   * way back; other families keep replacing what is already there.
+   */
+  private picksUp(cell: CellId): boolean {
+    if (this.bundle.family !== "rectangles" || this.notesMode) return false;
+    const item = occupied(this.bundle, this.state)[cell];
+    return Boolean(item) && (this.bundle.palette ?? []).some((entry) => entry.id === item);
+  }
+
   private apply(cell: CellId): void {
-    if (this.tool !== CROSS && !this.notesMode && (this.bundle.palette?.length ?? 0) > 1) {
-      const currentItem = occupied(this.bundle, this.state)[cell];
-      if (currentItem && this.bundle.palette?.some((item) => item.id === currentItem)) {
-        this.selectTool(currentItem);
-        return;
-      }
+    if (this.picksUp(cell)) {
+      this.selectTool(occupied(this.bundle, this.state)[cell]);
+      return;
     }
     const next = this.tool === CROSS ? setCross(this.bundle, this.state, cell)
       : this.notesMode ? toggleNote(this.bundle, this.state, cell, this.tool)

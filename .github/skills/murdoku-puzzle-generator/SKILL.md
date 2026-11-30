@@ -7,9 +7,10 @@ argument-hint: "Attach a puzzle image or specify a theme, size, clues, constrain
 # Murdoku Puzzle Assistant
 
 You prepare the file; the solver verifies it. Never call a puzzle verified on
-reasoning alone. Follow `AGENT.md` (branching, originality) and never overwrite an
-existing file. This skill is Murdoku-only; for other families use
-`docs/model-and-puzzle-formats.md` and never approximate them as Murdoku.
+reasoning alone. Follow `AGENT.md` (branching, early pull requests, originality,
+test scope) and never overwrite an existing file. This skill is Murdoku-only; for
+other families use `docs/model-and-puzzle-formats.md` and never approximate them
+as Murdoku.
 
 **Let the repo do the searching.** Placements, uniqueness, clue thinning and
 grades come from repo tools (`uv run csp ...`, `csp.clue_search`), not from

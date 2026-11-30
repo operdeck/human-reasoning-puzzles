@@ -229,15 +229,86 @@ describe("palette", () => {
     expect(root.querySelector<SVGRectElement>("#r2c2")?.hasAttribute("fill")).toBe(false);
   });
 
-  it("picks the item from fixed and player-painted cells", () => {
+  it("picks a rectangle up from its number, with no palette legend", () => {
+    const root = mount({
+      family: "rectangles",
+      palette: [
+        { id: "r1c1", label: "4 at r1c1", symbol: "4", colour: "#f5c2a8" },
+        { id: "r2c2", label: "3 at r2c2", symbol: "3" },
+      ],
+      givens: { r1c1: "r1c1", r2c2: "r2c2" },
+      placement: { perCell: 1, blocked: [] },
+      solution: { r1c1: "r1c1", r1c2: "r1c1", r2c1: "r2c2", r2c2: "r2c2" },
+    });
+    expect([...root.querySelectorAll(".palette .tool")].map((tool) => tool.textContent))
+      .toEqual(["✕Cross"]);
+    const hit = vi.spyOn(document, "elementFromPoint");
+    const click = (id: string) => {
+      const cell = root.querySelector<SVGRectElement>(`#${id}`)!;
+      hit.mockReturnValue(cell);
+      for (const type of ["pointerdown", "pointerup"]) cell.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerId: 1, pointerType: "mouse", button: 0,
+      }));
+    };
+    const placed = () => JSON.parse(localStorage.getItem("hrp:v1:crossed-people") ?? "{}").placed;
+
+    try {
+      // The first rectangle is the starting tool, so an empty cell takes it.
+      click("r1c2");
+      expect(placed()).toEqual({ r1c2: "r1c1" });
+      // Another number picks its own rectangle up, even while crossing.
+      root.querySelector<HTMLButtonElement>(".palette .tool")!.click();
+      click("r2c2");
+      click("r2c1");
+      expect(placed()).toEqual({ r1c2: "r1c1", r2c1: "r2c2" });
+    } finally {
+      hit.mockRestore();
+    }
+  });
+
+  it("picks a painted rectangle up from its cell", () => {
+    localStorage.setItem("hrp:v1:crossed-people", JSON.stringify({
+      placed: { r1c2: "r1c1" },
+    }));
+    const root = mount({
+      family: "rectangles",
+      palette: [
+        { id: "r2c2", label: "3 at r2c2", symbol: "3" },
+        { id: "r1c1", label: "4 at r1c1", symbol: "4" },
+      ],
+      givens: { r1c1: "r1c1", r2c2: "r2c2" },
+      placement: { perCell: 1, blocked: [] },
+      solution: { r1c1: "r1c1", r1c2: "r1c1", r2c1: "r2c2", r2c2: "r2c2" },
+    });
+    const hit = vi.spyOn(document, "elementFromPoint");
+    const click = (id: string) => {
+      const cell = root.querySelector<SVGRectElement>(`#${id}`)!;
+      hit.mockReturnValue(cell);
+      for (const type of ["pointerdown", "pointerup"]) cell.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerId: 1, pointerType: "mouse", button: 0,
+      }));
+    };
+    const placed = () => JSON.parse(localStorage.getItem("hrp:v1:crossed-people") ?? "{}").placed;
+
+    try {
+      // The first palette item is the starting tool; the painted cell overrides it.
+      click("r1c2");
+      click("r2c1");
+      expect(placed()).toEqual({ r1c2: "r1c1", r2c1: "r1c1" });
+    } finally {
+      hit.mockRestore();
+    }
+  });
+
+  it("replaces a placed piece instead of picking it up in other multi-item families", () => {
     localStorage.setItem("hrp:v1:crossed-people", JSON.stringify({
       placed: { r2c2: "ghost" },
     }));
     const root = mount({
       family: "undead",
       palette: [
-        { id: "ghost", label: "Ghost", symbol: "G" },
         { id: "vampire", label: "Vampire", symbol: "V" },
+        { id: "ghost", label: "Ghost", symbol: "G" },
       ],
       givens: { r1c1: "vampire" },
     });
@@ -253,11 +324,11 @@ describe("palette", () => {
       .find((button) => button.dataset.baseTitle === label)?.getAttribute("aria-checked");
 
     try {
-      click("r1c1");
-      expect(selected("Vampire")).toBe("true");
       click("r2c2");
-      expect(selected("Ghost")).toBe("true");
-      expect(root.querySelectorAll(".overlay .piece")).toHaveLength(1);
+      expect(selected("Vampire")).toBe("true");
+      expect(selected("Ghost")).toBe("false");
+      expect(JSON.parse(localStorage.getItem("hrp:v1:crossed-people") ?? "{}").placed)
+        .toEqual({ r2c2: "vampire" });
     } finally {
       hit.mockRestore();
     }

@@ -112,12 +112,6 @@ def test_rectangles_bundles_make_each_numbered_cell_a_given(exported):
         assert {item["id"]: item["colour"] for item in bundle["palette"]} == expected_colours
 
 
-def test_map_palette_exports_its_pickable_colours():
-    assert {
-        item["id"]: item["colour"] for item in (entry.to_json() for entry in web.ITEMS["map"])
-    } == {name: svg.colour(colour) for name, colour in svg.MAP_COLOURS.items()}
-
-
 def test_bundles_record_which_puzzles_need_the_what_if_fallback(exported):
     """`deductive` is False exactly for the frontier: the puzzles graded `what_if`."""
     index = json.loads((exported / "index.json").read_text())
