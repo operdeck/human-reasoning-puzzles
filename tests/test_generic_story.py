@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from csp import binairo, cli, generic_story, puzzlefile
-from csp.core import Solver, Step
+from csp.core import Kind, Model, Solver, Step
 from csp.story import Wording
 from tests.examples import example
 
@@ -98,6 +98,47 @@ def test_each_single_cites_its_own_reason():
     assert "r5c6 = bulb and r4c5 = bulb" in text
     assert "*1 bulb around wall r5c5*" in text
     assert "every open cell is lit*, one option" not in text
+
+
+@pytest.mark.parametrize("language", ["en", "nl"])
+def test_count_and_relation_premises_precede_magnets_deductions(language):
+    text = f"Language: {language}\n" + example("magnets_1_4x4.txt").read_text()
+    puzzle = cli.load(text, "magnets")
+    solution = cli.pattern_story("magnets", text, puzzle.model).markdown()
+    assert "domino af (r3c2 " in solution and "r3c3)" in solution
+    assert "domino ah (r4c3 " in solution and "r4c4)" in solution
+    assert (
+        solution.index("r4c4 = - under") < solution.index("**r1c4 = -**")
+        if language == "en"
+        else (solution.index("r4c4 = - uit") < solution.index("**r1c4 = -**"))
+    )
+    assert solution.index("*0 minus in column 3*") < solution.index("**r4c2 = -**")
+    assert solution.index("r1c1 = -") < solution.index(
+        "r1c1 = + or 0" if language == "en" else "r1c1 = + of 0"
+    )
+    assert solution.index("r4c3 = -") < solution.index(
+        "r4c3 = + or 0" if language == "en" else "r4c3 = + of 0"
+    )
+
+
+def test_count_restrictions_need_a_sufficient_already_told_placement():
+    model = Model()
+    for var in ("a", "b", "c"):
+        model.constrain(
+            f"{var}'s value",
+            Kind.EXACTLY_ONE,
+            [model.literal(var, value) for value in ("+", "-", "0")],
+            defines=var,
+        )
+    literals = [model.literal(var, "+") for var in ("a", "b", "c")]
+    model.constrain("two plus", Kind.COUNT, literals, allowed_counts=(2,))
+    before = model.clone()
+    before.assign(literals[0], "single", "test")
+    narrator = generic_story.Narrator(model, Wording("en"))
+    narrator.told.add(("a", "+"))
+    misleading = Step("b", "+", False, "single", "", ("two plus",), placing=("a", "+"))
+    assert narrator._restriction_causes(before, [("b", "+")], [misleading]) == []
+    assert ("b", "+") not in narrator.explained_removals
 
 
 @pytest.mark.parametrize(
@@ -444,18 +485,20 @@ def test_rooms_hidden_helpers_read_as_facts_about_people():
     assert story.complete
     assert "**Dirk and Finn are not together**" in told_text
     assert "*people who are together are in the same room* gives" in told_text
-    assert (
-        "**Ben = study**, the only option left once *Porch holds at most 1* rules out porch."
-        in told_text
+    assert "Finn = porch rules out Ben = porch and Eva = porch under *Porch holds at most 1*" in (
+        told_text
+    )
+    assert told_text.index("Finn = porch rules out Ben = porch") < told_text.index(
+        "**Ben = study**"
+    )
+    assert "Finn = porch rules out Ada = porch under *Porch holds at most 1*" in told_text
+    assert told_text.index("Finn = porch rules out Ada = porch") < told_text.index(
+        "**Ada and Dirk = living room**"
     )
     assert (
-        "**Ada and Dirk = living room**, each the only option left once *Porch holds at most 1*"
-        " rules out porch."
-    ) in told_text
-    assert (
         "**Eva = bathroom**, the only option left once *Exactly one of these two holds: Eva is in"
-        " a room with a window; Finn is in a room with a plant* rules out study, *Porch holds at"
-        " most 1* rules out porch and *The rooms with a plant hold exactly three people together*"
+        " a room with a window; Finn is in a room with a plant* rules out study and"
+        " *The rooms with a plant hold exactly three people together*"
         " rules out attic."
     ) in told_text
     assert "Then Dirk = hall is the only option;" in told_text

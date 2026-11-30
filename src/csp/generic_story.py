@@ -40,6 +40,12 @@ class CountEvidence:
 
 
 @dataclass(frozen=True)
+class CountExclusions:
+    source: str
+    causes: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Pruned:
     """Count clues that took values from a variable before it had one left."""
 
@@ -456,6 +462,71 @@ class Narrator:
             ]
         )
 
+    def _restriction_causes(
+        self, before: Model, pairs: Iterable[tuple[str, Any]], history: Sequence[Step]
+    ) -> list[str]:
+        """Explain previously unspoken exclusions with directly sufficient support."""
+        grouped: dict[tuple[str, tuple[str, Any] | None], list[tuple[str, Any]]] = {}
+        for var, value in pairs:
+            if (
+                var not in self.visible
+                or self._boolean(var)
+                or (var, value) in self.explained_removals
+            ):
+                continue
+            prior = next(
+                (s for s in history if s.var == var and s.value == value and not s.asserted),
+                None,
+            )
+            if prior is None:
+                continue
+            source = next(
+                (s for s in prior.sources if s in self.constraints and s not in self.domains),
+                None,
+            )
+            if source is None:
+                continue
+            constraint = self.constraints[source]
+            placement = prior.placing
+            members = {(before.var_of(lit), before.value_of(lit)) for lit in constraint.literals}
+            if (var, value) not in members or constraint.reified_by is not None:
+                continue
+            if placement is None:
+                if constraint.kind is not Kind.COUNT or constraint.allowed_counts != {0}:
+                    continue
+            elif (
+                placement[0] not in self.visible
+                or placement not in members
+                or (placement not in self.told and self.model.chosen(placement[0]) != placement[1])
+                or before.chosen(placement[0]) != placement[1]
+                or not (
+                    constraint.kind is Kind.AT_MOST_ONE
+                    or (
+                        constraint.kind is Kind.COUNT
+                        and constraint.allowed_counts
+                        and max(constraint.allowed_counts) == 1
+                    )
+                )
+            ):
+                continue
+            grouped.setdefault((source, placement), []).append((var, value))
+            self.explained_removals.add((var, value))
+        return [
+            self.say(
+                "generic.placement_excludes" if placement else "generic.source_excludes",
+                source=self.names(
+                    [
+                        self.rule_of(source)
+                        if self.constraints[source].kind is Kind.AT_MOST_ONE
+                        else source
+                    ]
+                ),
+                placement=self.placed(*placement) if placement else "",
+                values=self.say.join([self.placed(*pair) for pair in values]),
+            )
+            for (source, placement), values in grouped.items()
+        ]
+
     def singles(self, inferences: Sequence[Inference], history: Sequence[Step]) -> list[str]:
         """Each placement in the order it was found, with the rule that left it.
 
@@ -504,9 +575,21 @@ class Narrator:
                 if source is None:
                     reason = self.lost.get((step.var, not step.value)) if step.asserted else None
                 elif source in self.domains:
-                    causes = self.pruned.pop(step.var, {})
+                    causes = {
+                        name: [
+                            value
+                            for value in values
+                            if (step.var, value) not in self.explained_removals
+                        ]
+                        for name, values in self.pruned.pop(step.var, {}).items()
+                    }
+                    causes = {name: values for name, values in causes.items() if values}
                     for (var, value), lost in self.lost.items():
-                        if var == step.var and lost.source is not None:
+                        if (
+                            var == step.var
+                            and lost.source is not None
+                            and (var, value) not in self.explained_removals
+                        ):
                             taken = causes.setdefault(lost.source, [])
                             if value not in taken:
                                 taken.append(value)
@@ -552,6 +635,19 @@ class Narrator:
                 ):
                     sources = (reason.source,) if count_cause else (reason,) if direct_count else ()
                     reason = self._count_single_support(inference.before, *pair, sources) or reason
+                elif direct_count and isinstance(reason, str):
+                    count = self.constraints[reason]
+                    restriction_causes = self._restriction_causes(
+                        inference.before,
+                        (
+                            (inference.before.var_of(lit), inference.before.value_of(lit))
+                            for lit in count.literals
+                            if inference.before.is_false(lit)
+                        ),
+                        history,
+                    )
+                    if restriction_causes:
+                        reason = CountExclusions(reason, tuple(restriction_causes))
                 found.append((reason, *pair))
         paragraphs: list[str] = []
         chunks: list[list[tuple[Any, str, Any]]] = []
@@ -640,6 +736,15 @@ class Narrator:
                         )
                     )
                     self.explained_counts.add(reason)
+                elif isinstance(reason, CountExclusions):
+                    parts.append(
+                        self.say(
+                            "generic.count_with_exclusions",
+                            causes="; ".join(reason.causes),
+                            placements=listed,
+                            source=self.names([reason.source]),
+                        )
+                    )
                 elif isinstance(reason, LostCause):
                     cause = (
                         self.names([reason.source])
@@ -1681,6 +1786,24 @@ class Narrator:
                 pending.append(group.pattern)
             elif move is not None and move.rule in ("count", "relations"):
                 flush(False)
+                if move.rule == "relations" and len(move.sources) == 1:
+                    relation = next(
+                        (r for r in self.model.relations if r.name == move.sources[0]), None
+                    )
+                    if relation is not None and self._relation_premises(group.pattern):
+                        before = group.pattern.before
+                        clues.extend(
+                            self._restriction_causes(
+                                before,
+                                (
+                                    (var, before.value_of(lit))
+                                    for var in relation.variables
+                                    for lit in self._domain(var)
+                                    if before.is_false(lit)
+                                ),
+                                history,
+                            )
+                        )
                 conclusion = self.conclusion(group.pattern.steps) or self.say("generic.internal")
                 candidates = (
                     self._relation_premises(group.pattern) if move.rule == "relations" else None

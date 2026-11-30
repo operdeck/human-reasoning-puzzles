@@ -293,6 +293,19 @@ def pattern_story(
                 explanation.complete,
             )
         return explanation
+    if kind == "magnets":
+        board = magnets.parse(text)
+        wording = story.Wording.read(text)
+        sources = {
+            f"domino {name} is a magnet or neutral": wording(
+                "generic.magnet_domino",
+                name=name,
+                first=magnets.cell_name(first),
+                second=magnets.cell_name(second),
+            )
+            for name, (first, second) in board.dominoes.items()
+        }
+        return generic_story.explain(text, start.clone(keep_log=True), fired, sources, kind)
     if kind == "akari":
         akari_puzzle = akari.parse(text)
         wording = story.Wording.read(text)
