@@ -10,6 +10,10 @@ Use the repository's puzzle tools to create and check examples. Do not design or
 rate a puzzle from agent reasoning alone. This skill covers every supported family
 except Murdoku; Murdoku keeps its own skill and tools.
 
+Follow `AGENT.md` for branching, early pull requests, originality and local test
+scope. When authoring exposes a repeatable need, extend `puzzle-lab` and this skill
+rather than writing an ad-hoc script.
+
 Syntax: [Model and puzzle formats](../../../docs/model-and-puzzle-formats.md).
 Commands and grading: [CLI options](../../../docs/cli.md). Rating commands and
 coverage gaps: [grading and auditing](../../../docs/puzzle-collection.md); the
@@ -94,6 +98,8 @@ Full workflow, options and traps: [workflow notes](references/workflow.md).
 
 When authoring uncovers a general pitfall or missing capability, improve the repo
 tool (`puzzle-lab`, a generator or the renderer) with a test and record the lesson
-in this skill in the same PR. Order a series by measured difficulty, never reuse a
-layout or solution across examples, and reject fully or almost fully prefilled
-boards. Keep account names, tokens and machine-local setup out of the repository.
+in this skill in the same PR. Treat general workflow guidance from the owner the
+same way: put it in `AGENT.md` or the relevant skill, not only in the conversation.
+Order a series by measured difficulty, never reuse a layout or solution across
+examples, and reject fully or almost fully prefilled boards. Keep account names,
+tokens and machine-local setup out of the repository.
