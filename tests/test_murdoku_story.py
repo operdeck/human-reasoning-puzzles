@@ -340,7 +340,10 @@ def test_relation_deduction_shows_the_only_supported_person_pair():
     ],
 )
 @pytest.mark.parametrize("numbered", [True, False])
-def test_stool_count_explains_why_each_line_is_reserved(language, excluded, premise, row, numbered):
+def test_stool_count_explains_why_each_line_is_reserved(
+    language, excluded, premise, row, numbered, monkeypatch
+):
+    monkeypatch.setattr(murdoku_story._Narrator, "_count_line_batch", lambda *_: None)
     source = (
         example("berghut-murdoku-3.txt")
         .read_text()
@@ -373,6 +376,70 @@ def test_count_reservation_does_not_require_every_square_for_a_lower_count():
     assert narrator._count_square_reservation(inference) is not None
 
 
+@pytest.mark.parametrize("numbered", [True, False])
+@pytest.mark.parametrize(
+    ("language", "premise", "lines", "excluded", "squares", "bound"),
+    [
+        (
+            "nl",
+            "alleen r2k5, r3k6 en r4k8 tellen mee",
+            "de rijen 2 t/m 4 en de kolommen 5, 6 en 8",
+            "Brunhild, Hannelore en Gerhard kunnen niet in de rijen 2 t/m 4 staan",
+            "r2k2, r2k3, r2k4, r2k7, r3k2, r3k3, r3k4, r3k5, r4k2, r4k3, r4k4, r4k6 of r4k7",
+            "voor Brunhild, Hannelore en Gerhard blijven alleen de kolommen 2, 3, 4 en 7 over",
+        ),
+        (
+            "en",
+            "only r2c5, r3c6 and r4c8 can count",
+            "rows 2 to 4 and columns 5, 6 and 8",
+            "Brunhild, Hannelore and Gerhard cannot be in rows 2 to 4",
+            "r2c2, r2c3, r2c4, r2c7, r3c2, r3c3, r3c4, r3c5, r4c2, r4c3, r4c4, r4c6 or r4c7",
+            "only columns 2, 3, 4 and 7 are available to Brunhild, Hannelore and Gerhard",
+        ),
+    ],
+)
+def test_count_line_batch_keeps_premises_and_exact_losses(
+    numbered, language, premise, lines, excluded, squares, bound
+):
+    source = (
+        example("berghut-murdoku-3.txt")
+        .read_text()
+        .replace("Language: nl", f"Language: {language}")
+    )
+    text = murdoku_story.explain(source, numbered=numbered).markdown()
+    assert text.index(premise) < text.index(lines) < text.index(excluded)
+    assert text.index(excluded) < text.index(squares) < text.index(bound)
+
+
+def test_count_line_batch_stops_at_intervening_deductions(monkeypatch):
+    original = murdoku_story._Narrator._count_line_batch
+    checked = []
+
+    def check(narrator, inferences):
+        result = original(narrator, inferences)
+        if result and not checked:
+            batch = result[0]
+            unrelated = replace(batch[1], move=Move("relations", ("another clue",)))
+            assert original(narrator, [batch[0], unrelated, *batch[1:]]) is None
+            partial = original(narrator, [*batch[:3], unrelated, *batch[3:]])
+            assert partial is not None and partial[0] == batch[:3]
+            placement = replace(batch[1], steps=(replace(batch[1].steps[0], asserted=True),))
+            assert original(narrator, [batch[0], placement, *batch[1:]]) is None
+            source = batch[0].move.sources[0]
+            constraint = narrator.constraints[source]
+            narrator.constraints[source] = replace(constraint, allowed_counts=frozenset({1}))
+            assert original(narrator, batch) is None
+            narrator.constraints[source] = replace(constraint, reified_by=constraint.literals[0])
+            assert original(narrator, batch) is None
+            narrator.constraints[source] = constraint
+            checked.append(True)
+        return result
+
+    monkeypatch.setattr(murdoku_story._Narrator, "_count_line_batch", check)
+    murdoku_story.explain(example("berghut-murdoku-3.txt").read_text())
+    assert checked
+
+
 @pytest.mark.parametrize(
     ("language", "expected"),
     [
@@ -386,7 +453,8 @@ def test_count_reservation_does_not_require_every_square_for_a_lower_count():
         ),
     ],
 )
-def test_shared_broad_reductions_name_the_excluded_squares(language, expected):
+def test_shared_broad_reductions_name_the_excluded_squares(language, expected, monkeypatch):
+    monkeypatch.setattr(murdoku_story._Narrator, "_count_line_batch", lambda *_: None)
     source = (
         example("berghut-murdoku-3.txt")
         .read_text()
@@ -749,7 +817,8 @@ def test_prior_area_candidates_do_not_credit_an_unrelated_occupied_line():
     assert "doordat Siegfried kolom 6 bezet" not in deduction
 
 
-def test_line_overlap_candidate_bounds_are_lowercase_after_so():
+def test_line_overlap_candidate_bounds_are_lowercase_after_so(monkeypatch):
+    monkeypatch.setattr(murdoku_story._Narrator, "_count_line_batch", lambda *_: None)
     text = murdoku_story.explain(example("berghut-murdoku-3.txt").read_text()).markdown()
     assert "dus **voor Brunhild, Hannelore en Gerhard blijven alleen de kolommen" in text
 
@@ -771,7 +840,8 @@ def test_grouped_line_exclusion_requires_a_complete_single_line_change():
         ("en", "Brunhild, Hannelore and Gerhard cannot be in row 4"),
     ],
 )
-def test_count_reservation_groups_shared_line_exclusions(numbered, language, grouped):
+def test_count_reservation_groups_shared_line_exclusions(numbered, language, grouped, monkeypatch):
+    monkeypatch.setattr(murdoku_story._Narrator, "_count_line_batch", lambda *_: None)
     source = (
         example("berghut-murdoku-3.txt")
         .read_text()
@@ -800,8 +870,9 @@ def test_count_reservation_groups_shared_line_exclusions(numbered, language, gro
     ],
 )
 def test_line_overlap_reuses_an_explicitly_occupied_square(
-    numbered, language, established, overlap, with_conclusion
+    numbered, language, established, overlap, with_conclusion, monkeypatch
 ):
+    monkeypatch.setattr(murdoku_story._Narrator, "_count_line_batch", lambda *_: None)
     source = (
         example("berghut-murdoku-3.txt")
         .read_text()

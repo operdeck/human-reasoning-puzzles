@@ -2668,6 +2668,136 @@ class _Narrator(generic_story.Narrator):
             return premise, square, self.places.line(kind, index)
         return None
 
+    def _count_line_batch(
+        self, inferences: Sequence[Inference]
+    ) -> tuple[list[Inference], set[Square], set[int], set[int]] | None:
+        if not inferences or (first := inferences[0].move) is None:
+            return None
+        if first.rule not in {"cover2", "cover3"} or len(first.sources) != 1:
+            return None
+        source = first.sources[0]
+        constraint = self.constraints.get(source)
+        if (
+            constraint is None
+            or constraint.kind is not Kind.COUNT
+            or constraint.reified_by is not None
+            or len(set(constraint.literals)) != len(constraint.literals)
+            or any(self.model.var_of(lit) not in self.board.people for lit in constraint.literals)
+        ):
+            return None
+        live = {
+            inferences[0].before.value_of(lit)
+            for lit in constraint.literals
+            if not inferences[0].before.is_false(lit)
+        }
+        if (
+            not 2 <= len(live) <= 6
+            or not all(isinstance(square, Square) for square in live)
+            or constraint.allowed_counts != {len(live)}
+        ):
+            return None
+        squares = {square for square in live if isinstance(square, Square)}
+        if (source, frozenset(squares)) in self.told_count_squares:
+            return None
+        batch: list[Inference] = []
+        rows: set[int] = set()
+        cols: set[int] = set()
+        remaining = {person: set(options) for person, options in self.options.items()}
+        for inference in inferences:
+            move = inference.move
+            if move is None or any(
+                step.asserted or step.var not in remaining or not isinstance(step.value, Square)
+                for step in inference.steps
+            ):
+                break
+            line: tuple[str, int] | None = None
+            if move.rule in {"cover2", "cover3"} and move.sources == (source,):
+                current = {
+                    inference.before.value_of(lit)
+                    for lit in constraint.literals
+                    if not inference.before.is_false(lit)
+                }
+                if current != squares:
+                    break
+                for scope in move.scope:
+                    kind, index = self.board_sources.get(scope, ("", None))
+                    if kind not in {"row", "col"} or index is None:
+                        continue
+                    matching = {
+                        square
+                        for square in squares
+                        if (square.row if kind == "row" else square.col) == index
+                    }
+                    if len(matching) != 1:
+                        continue
+                    (square,) = matching
+                    if all(
+                        step.value != square
+                        and (step.value.row if kind == "row" else step.value.col) == index
+                        for step in inference.steps
+                    ):
+                        line = (kind, index)
+                        break
+                if line is None:
+                    break
+            elif move.rule == "subsumption" and len(move.sources) == len(move.scope) == 1:
+                source_line = self.board_sources.get(move.sources[0], ("", None))
+                scope_line = self.board_sources.get(move.scope[0], ("", None))
+                source_kind, source_index = source_line
+                scope_kind, scope_index = scope_line
+                line_constraint = self.constraints.get(move.sources[0])
+                if (
+                    source_kind not in {"row", "col"}
+                    or scope_kind not in {"row", "col"}
+                    or source_kind == scope_kind
+                    or source_index is None
+                    or scope_index is None
+                    or line_constraint is None
+                    or line_constraint.kind is not Kind.EXACTLY_ONE
+                ):
+                    break
+                candidates = {
+                    inference.before.value_of(lit)
+                    for lit in inference.before.live(line_constraint.index)
+                    if inference.before.var_of(lit) in self.board.people
+                }
+                if len(candidates) != 1:
+                    break
+                (square,) = candidates
+                if (
+                    not isinstance(square, Square)
+                    or square not in squares
+                    or (square.row if source_kind == "row" else square.col) != source_index
+                    or (square.row if scope_kind == "row" else square.col) != scope_index
+                    or not all(
+                        step.value != square
+                        and (step.value.row if scope_kind == "row" else step.value.col)
+                        == scope_index
+                        for step in inference.steps
+                    )
+                ):
+                    break
+                line = (scope_kind, scope_index)
+            else:
+                break
+            for step in inference.steps:
+                remaining[step.var].discard(step.value)
+            if any(
+                len(self.options[person]) > 1 and len(options) <= 1
+                for person, options in remaining.items()
+            ):
+                break
+            (rows if line[0] == "row" else cols).add(line[1])
+            batch.append(inference)
+        if (
+            sum(item.move is not None and item.move.rule in {"cover2", "cover3"} for item in batch)
+            < 2
+            or not any(item.move is not None and item.move.rule == "subsumption" for item in batch)
+            or len(batch) < 3
+        ):
+            return None
+        return batch, squares, rows, cols
+
     def _line_overlap(self, inference: Inference, conclusion: str | None) -> str | None:
         move = inference.move
         if move is None or move.rule != "subsumption":
@@ -3352,8 +3482,17 @@ class _Narrator(generic_story.Narrator):
         history = list(self.compilation.model.log)
         support: dict[str, tuple[str, ...]] = {}
         previous_role: tuple[int, _RoleExclusion, list[str]] | None = None
+        stream = [
+            inference for group in groups for inference in (group.pattern, *group.consequences)
+        ]
+        batched: set[int] = set()
+        stream_index = 0
         for group in groups:
             for inference in (group.pattern, *group.consequences):
+                index = stream_index
+                stream_index += 1
+                if index in batched:
+                    continue
                 for _, region, minimum in self._refuted_populations(inference.steps):
                     self.population_bounds[region] = min(
                         self.population_bounds.get(region, len(self.board.people)), minimum - 1
@@ -3376,6 +3515,90 @@ class _Narrator(generic_story.Narrator):
                         for source in evidence
                     )
                 )
+                if (
+                    not premises
+                    and inference.move is not None
+                    and inference.move.rule in {"cover2", "cover3"}
+                    and (batch_data := self._count_line_batch(stream[index:]))
+                ):
+                    batch, squares, rows, cols = batch_data
+                    batch_reservation = self._count_square_reservation(inference)
+                    if batch_reservation is not None and batch_reservation[0] is not None:
+                        steps = [step for item in batch for step in item.steps]
+                        before = {person: set(options) for person, options in self.options.items()}
+                        conclusion = self.conclusion(
+                            steps, include_broad_candidates=False, embedded=True
+                        )
+                        lines = [
+                            self.places.lines(kind, indices)
+                            for kind, indices in (("row", rows), ("col", cols))
+                            if indices
+                        ]
+                        batch_paragraph = (
+                            batch_reservation[0]
+                            + " "
+                            + self.say(
+                                "murdoku.count_occupied_lines",
+                                lines=self.say.join(lines),
+                            )
+                        )
+                        excluded_rows: dict[frozenset[int], list[str]] = {}
+                        row_losses: dict[str, frozenset[int]] = {}
+                        for person, previous in before.items():
+                            lost = frozenset(
+                                row
+                                for row in rows
+                                if any(square.row == row for square in previous)
+                                and not any(square.row == row for square in self.options[person])
+                            )
+                            if lost:
+                                excluded_rows.setdefault(lost, []).append(person)
+                                row_losses[person] = lost
+                        results = [
+                            "**"
+                            + self.say(
+                                "murdoku.group_excluded_line" if len(people) > 1 else "is_not",
+                                people=self.say.join(people),
+                                who=people[0],
+                                where=self.say("in", what=self.places.lines("row", indices)),
+                            )
+                            + "**"
+                            for indices, people in excluded_rows.items()
+                        ]
+                        cover_losses: dict[frozenset[Square], list[str]] = {}
+                        for person in before:
+                            removed = frozenset(
+                                step.value
+                                for item in batch
+                                if item.move is not None and item.move.rule in {"cover2", "cover3"}
+                                for step in item.steps
+                                if step.var == person and isinstance(step.value, Square)
+                            )
+                            if removed and not all(
+                                square.row in row_losses.get(person, ()) for square in removed
+                            ):
+                                cover_losses.setdefault(removed, []).append(person)
+                        results.extend(
+                            "**"
+                            + self.say(
+                                "murdoku.group_excluded_squares" if len(people) > 1 else "is_not",
+                                people=self.say.join(people),
+                                who=people[0],
+                                squares=self.places.squares(removed),
+                                where=self.say("on", what=self.places.squares(removed)),
+                            )
+                            + "**"
+                            for removed, people in cover_losses.items()
+                        )
+                        if conclusion:
+                            results.append(conclusion)
+                        if results:
+                            batch_paragraph += f" {_cap(self.say('so'))} {self.say.join(results)}."
+                        paragraphs.append(batch_paragraph)
+                        self.told_occupied_squares.update(squares)
+                        history.extend(steps)
+                        batched.update(range(index + 1, index + len(batch)))
+                        continue
                 if paragraph := self._mark_blocked_by_occupant(inference):
                     self._advance_without_conclusion(inference.steps)
                     paragraphs.append(paragraph + ".")
