@@ -98,10 +98,13 @@ class _Narrator:
         sentences: list[tuple[str, int]] = []
         for run in runs:
             placements = [f"**{cell} = {digit}**" for _, cell, digit in run]
-            chunk = len(placements) // 2 if 5 < len(placements) < 10 else 5
-            placed = "; ".join(
-                self.say.join(placements[i : i + chunk]) for i in range(0, len(placements), chunk)
+            midpoint = len(placements) // 2
+            chunks = (
+                [placements[:midpoint], placements[midpoint:]]
+                if len(placements) > 5
+                else [placements]
             )
+            placed = "; ".join(self.say.join(chunk) for chunk in chunks)
             house = run[0][0]
             if house is None:
                 key = "sudoku.last_digit" if len(run) == 1 else "sudoku.last_digits"

@@ -117,6 +117,13 @@ def test_long_single_run_does_not_leave_one_placement_on_its_own():
     assert [len(re.findall(r" = \d+\*\*", p)) for p in paragraphs] == [10, 6, 5]
 
 
+def test_seven_singles_are_split_into_two_balanced_sublists():
+    text, model, puzzle, _ = _proof("sudoku_17_9x9_pointing.txt")
+    narrator = sudoku_story._Narrator(puzzle, model, Wording.read(text))
+    paragraph = narrator.singles([(None, f"r{n}c1", n) for n in range(1, 8)])[0]
+    assert [len(re.findall(r" = \d+\*\*", part)) for part in paragraph.split(";")] == [3, 4]
+
+
 def test_unsupported_deductions_do_not_masquerade_as_a_complete_explanation():
     path = example("sudoku_33_9x9_chains.txt")
     narrative = sudoku_story.explain(path.read_text())
