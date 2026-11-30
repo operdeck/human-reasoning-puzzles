@@ -105,7 +105,15 @@ ITEMS = {
     "pattern": [Item("filled", "Filled", "filled")],
     "thermometers": [Item("mercury", "Mercury", "mercury")],
     "map": [
-        Item(colour, colour.capitalize(), None, colour, "", svg.swatch(svg.MAP_COLOURS[colour]))
+        Item(
+            colour,
+            colour.capitalize(),
+            None,
+            colour,
+            "",
+            svg.swatch(svg.MAP_COLOURS[colour]),
+            svg.colour(svg.MAP_COLOURS[colour]),
+        )
         for colour in mapcolour.COLOURS
     ],
     "undead": [

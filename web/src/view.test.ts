@@ -229,6 +229,40 @@ describe("palette", () => {
     expect(root.querySelector<SVGRectElement>("#r2c2")?.hasAttribute("fill")).toBe(false);
   });
 
+  it("picks the colour of fixed and player-painted cells", () => {
+    localStorage.setItem("hrp:v1:crossed-people", JSON.stringify({
+      placed: { r2c2: "salmon" },
+    }));
+    const root = mount({
+      family: "rectangles",
+      palette: [
+        { id: "salmon", label: "6 at r1c3", symbol: "6", colour: "#f5c2a8" },
+        { id: "blue", label: "4 at r1c5", symbol: "4", colour: "#a8c2f5" },
+      ],
+      givens: { r1c1: "blue" },
+    });
+    const hit = vi.spyOn(document, "elementFromPoint");
+    const click = (id: string) => {
+      const cell = root.querySelector<SVGRectElement>(`#${id}`)!;
+      hit.mockReturnValue(cell);
+      for (const type of ["pointerdown", "pointerup"]) cell.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerId: 1, pointerType: "mouse", button: 0,
+      }));
+    };
+    const selected = (label: string) => [...root.querySelectorAll<HTMLButtonElement>(".palette .tool")]
+      .find((button) => button.dataset.baseTitle === label)?.getAttribute("aria-checked");
+
+    try {
+      click("r1c1");
+      expect(selected("4 at r1c5")).toBe("true");
+      click("r2c2");
+      expect(selected("6 at r1c3")).toBe("true");
+      expect(root.querySelectorAll(".overlay .piece")).toHaveLength(1);
+    } finally {
+      hit.mockRestore();
+    }
+  });
+
   it("shows a cross beside an iconless figure's name when auto-marked", () => {
     const root = mount({
       clueEntries: [],

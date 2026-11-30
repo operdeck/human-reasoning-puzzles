@@ -1260,6 +1260,13 @@ export class PuzzleView {
   }
 
   private apply(cell: CellId): void {
+    if (this.tool !== CROSS && !this.notesMode) {
+      const currentItem = occupied(this.bundle, this.state)[cell];
+      if (currentItem && this.bundle.palette?.some((item) => item.id === currentItem && item.colour)) {
+        this.selectTool(currentItem);
+        return;
+      }
+    }
     const next = this.tool === CROSS ? setCross(this.bundle, this.state, cell)
       : this.notesMode ? toggleNote(this.bundle, this.state, cell, this.tool)
       : place(this.bundle, this.state, cell, this.tool);
