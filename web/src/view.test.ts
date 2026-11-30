@@ -229,17 +229,17 @@ describe("palette", () => {
     expect(root.querySelector<SVGRectElement>("#r2c2")?.hasAttribute("fill")).toBe(false);
   });
 
-  it("picks the colour of fixed and player-painted cells", () => {
+  it("picks the item from fixed and player-painted cells", () => {
     localStorage.setItem("hrp:v1:crossed-people", JSON.stringify({
-      placed: { r2c2: "salmon" },
+      placed: { r2c2: "ghost" },
     }));
     const root = mount({
-      family: "rectangles",
+      family: "undead",
       palette: [
-        { id: "salmon", label: "6 at r1c3", symbol: "6", colour: "#f5c2a8" },
-        { id: "blue", label: "4 at r1c5", symbol: "4", colour: "#a8c2f5" },
+        { id: "ghost", label: "Ghost", symbol: "G" },
+        { id: "vampire", label: "Vampire", symbol: "V" },
       ],
-      givens: { r1c1: "blue" },
+      givens: { r1c1: "vampire" },
     });
     const hit = vi.spyOn(document, "elementFromPoint");
     const click = (id: string) => {
@@ -254,9 +254,9 @@ describe("palette", () => {
 
     try {
       click("r1c1");
-      expect(selected("4 at r1c5")).toBe("true");
+      expect(selected("Vampire")).toBe("true");
       click("r2c2");
-      expect(selected("6 at r1c3")).toBe("true");
+      expect(selected("Ghost")).toBe("true");
       expect(root.querySelectorAll(".overlay .piece")).toHaveLength(1);
     } finally {
       hit.mockRestore();
