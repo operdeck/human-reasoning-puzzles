@@ -754,6 +754,33 @@ def test_line_overlap_candidate_bounds_are_lowercase_after_so():
     assert "dus **voor Brunhild, Hannelore en Gerhard blijven alleen de kolommen" in text
 
 
+def test_grouped_line_exclusion_requires_a_complete_single_line_change():
+    remaining = {Square(1, 0), Square(1, 1), Square(2, 0), Square(2, 1)}
+    row = {Square(0, 0), Square(0, 1)}
+    assert murdoku_story._excluded_line(remaining, remaining | row) == ("row", 0)
+    assert murdoku_story._excluded_line(remaining | {Square(0, 0)}, remaining | row) is None
+    assert murdoku_story._excluded_line(remaining, remaining | row | {Square(2, 2)}) is None
+    assert murdoku_story._excluded_line(remaining, remaining) is None
+
+
+@pytest.mark.parametrize("numbered", [True, False])
+@pytest.mark.parametrize(
+    ("language", "grouped"),
+    [
+        ("nl", "Brunhild, Hannelore en Gerhard kunnen niet in rij 4 staan"),
+        ("en", "Brunhild, Hannelore and Gerhard cannot be in row 4"),
+    ],
+)
+def test_count_reservation_groups_shared_line_exclusions(numbered, language, grouped):
+    source = (
+        example("berghut-murdoku-3.txt")
+        .read_text()
+        .replace("Language: nl", f"Language: {language}")
+    )
+    text = murdoku_story.explain(source, numbered=numbered).markdown()
+    assert grouped in text
+
+
 @pytest.mark.parametrize("numbered", [True, False])
 @pytest.mark.parametrize(
     ("language", "established", "overlap", "with_conclusion"),

@@ -39,6 +39,20 @@ from .story import MAX_LISTED, PHRASES, Places, Wording, _cap, presentation_reve
 MAX_CANDIDATE_BOUND_LINES = 4
 
 
+def _excluded_line(cells: set[Square], previous: set[Square]) -> tuple[str, int] | None:
+    removed = previous - cells
+    if len(cells) <= MAX_LISTED or not removed:
+        return None
+    for kind in ("row", "col"):
+        indices = {square.row if kind == "row" else square.col for square in removed}
+        if len(indices) != 1:
+            continue
+        index = next(iter(indices))
+        if not any((square.row if kind == "row" else square.col) == index for square in cells):
+            return kind, index
+    return None
+
+
 @dataclass(frozen=True)
 class _RoleExclusion:
     person: str
@@ -1201,7 +1215,28 @@ class _Narrator(generic_story.Narrator):
             said.append("**" + bound + "**")
             for person in people:
                 self.told_bounds.setdefault(person, {})[kind] = indices
+        line_exclusions: dict[tuple[str, int], list[str]] = {}
+        individual_lines: dict[str, tuple[str, int]] = {}
         for person, cells, previous in individual:
+            if line := _excluded_line(cells, previous):
+                line_exclusions.setdefault(line, []).append(person)
+                individual_lines[person] = line
+        emitted_lines: set[tuple[str, int]] = set()
+        for person, cells, previous in individual:
+            line = individual_lines.get(person)
+            if line is not None and len(line_exclusions[line]) > 1:
+                if line not in emitted_lines:
+                    said.append(
+                        "**"
+                        + self.say(
+                            "murdoku.group_excluded_line",
+                            people=self.say.join(line_exclusions[line]),
+                            where=self.say("in", what=self.places.line(*line)),
+                        )
+                        + "**"
+                    )
+                    emitted_lines.add(line)
+                continue
             said.append("**" + self.places.describe(person, cells, previous, placing=False) + "**")
         for excluded_squares, people in broad_exclusions.items():
             if len(people) == 1:
