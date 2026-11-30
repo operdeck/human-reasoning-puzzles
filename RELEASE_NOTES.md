@@ -21,6 +21,7 @@
    * A Murdoku line overlap can reuse a square already explained as occupied by a count instead of restating the full overlap argument.
    * People whose candidates lose exactly the same entire row or column are described together, without grouping partial-line reductions.
    * Consecutive count-reservation and line-overlap deductions can share their occupancy proof while retaining the affected lines and candidate losses.
+   * A row reservation followed by an immediately forced line can state the final candidate bounds once, after explaining that line.
    * Previously silent zero-count and one-capacity exclusions are stated before the count or relation that needs them; Magnets domino clues name their two cells even when the text board does not show the layout.
    * Hypothetical cases combine consecutive exclusions caused by one placement across its supporting constraints, while retaining the excluded options and those constraints.
    * Rooms stories include the plan and property groups, cite known property exclusions before using their candidates, and explain count reservations inside hypothetical cases.

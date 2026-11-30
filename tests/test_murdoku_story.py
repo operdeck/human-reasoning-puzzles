@@ -440,6 +440,58 @@ def test_count_line_batch_stops_at_intervening_deductions(monkeypatch):
     assert checked
 
 
+@pytest.mark.parametrize("numbered", [True, False])
+@pytest.mark.parametrize(
+    ("language", "reserved", "greta", "hannelore", "others"),
+    [
+        (
+            "nl",
+            "Brunhild en Waltraud kunnen alleen in de rijen 2 en 4 staan",
+            "Greta moet in rij 1 staan",
+            "voor Hannelore blijven alleen de rijen 5 en 7 over",
+            "voor Gunter en Gerhard blijven alleen de rijen 5, 7 en 8 over",
+        ),
+        (
+            "en",
+            "Brunhild and Waltraud are each confined to rows 2 and 4",
+            "Greta must occupy row 1",
+            "only rows 5 and 7 are available to Hannelore",
+            "only rows 5, 7 and 8 are available to Gunter and Gerhard",
+        ),
+    ],
+)
+def test_row_reservation_batch_explains_the_intervening_line_before_bounds(
+    numbered, language, reserved, greta, hannelore, others
+):
+    source = (
+        example("berghut-murdoku-2.txt")
+        .read_text()
+        .replace("Language: nl", f"Language: {language}")
+    )
+    text = murdoku_story.explain(source, numbered=numbered).markdown()
+    assert text.index(reserved) < text.index(greta) < text.index(hannelore) < text.index(others)
+
+
+def test_row_reservation_batch_does_not_cross_an_unrelated_deduction(monkeypatch):
+    original = murdoku_story._Narrator._row_reservation_batch
+    checked = []
+
+    def check(narrator, inferences):
+        result = original(narrator, inferences)
+        if result and not checked:
+            _, first, second, _, _ = result
+            unrelated = replace(second, move=Move("relations", ("another clue",)))
+            assert original(narrator, [first, unrelated, second]) is None
+            placement = replace(second, steps=(replace(second.steps[0], asserted=True),))
+            assert original(narrator, [first, placement]) is None
+            checked.append(True)
+        return result
+
+    monkeypatch.setattr(murdoku_story._Narrator, "_row_reservation_batch", check)
+    murdoku_story.explain(example("berghut-murdoku-2.txt").read_text())
+    assert checked
+
+
 @pytest.mark.parametrize(
     ("language", "expected"),
     [
@@ -1001,7 +1053,8 @@ def test_zoo_line_single_includes_the_caretaker_exclusion_and_no_duplicate_pair(
     assert "met de kameel bezet" not in text
 
 
-def test_hut_seat_and_role_deductions_name_candidates():
+def test_hut_seat_and_role_deductions_name_candidates(monkeypatch):
+    monkeypatch.setattr(murdoku_story._Narrator, "_row_reservation_batch", lambda *_: None)
     text = murdoku_story.explain(example("berghut-murdoku-2.txt").read_text()).markdown()
 
     assert "**Brunhild zit op een bikkelstoel**" in text

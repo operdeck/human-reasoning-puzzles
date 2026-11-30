@@ -2576,6 +2576,86 @@ class _Narrator(generic_story.Narrator):
             rows=self.places.lines("row", rows),
         )
 
+    def _row_reservation_batch(
+        self, inferences: Sequence[Inference]
+    ) -> tuple[str, Inference, Inference, list[Step], list[Step]] | None:
+        if len(inferences) < 2:
+            return None
+        first, second = inferences[:2]
+        reason = self._row_reservation(first)
+        move = second.move
+        if (
+            reason is None
+            or move is None
+            or move.rule != "subsumption"
+            or len(move.sources) != 1
+            or len(move.scope) != 1
+        ):
+            return None
+        source_kind, person = self.board_sources.get(move.sources[0], ("", None))
+        line_kind, line_index = self.board_sources.get(move.scope[0], ("", None))
+        if (
+            source_kind != "person"
+            or not isinstance(person, str)
+            or person not in self.options
+            or line_kind not in {"row", "col"}
+            or line_index is None
+            or any(
+                step.asserted or step.var not in self.options or not isinstance(step.value, Square)
+                for step in (*first.steps, *second.steps)
+            )
+            or any(
+                step.var == person
+                or (step.value.row if line_kind == "row" else step.value.col) != line_index
+                for step in second.steps
+            )
+        ):
+            return None
+        person_steps = [step for step in first.steps if step.var == person]
+        other_steps = [step for step in first.steps if step.var != person]
+        if not person_steps:
+            return None
+        after = {
+            who: options
+            - {
+                step.value
+                for step in first.steps
+                if step.var == who and isinstance(step.value, Square)
+            }
+            for who, options in self.options.items()
+        }
+        if (
+            len(after[person]) <= 1
+            or self.places.common_line(after[person]) != (line_kind, line_index)
+            or self.places.common_line(self.options[person]) == (line_kind, line_index)
+            or any(
+                who != person
+                and (
+                    len(options) <= 1
+                    or (
+                        self.places.common_line(options) is not None
+                        and self.places.common_line(options)
+                        != self.places.common_line(self.options[who])
+                    )
+                )
+                for who, options in after.items()
+                if self.options[who] != options
+            )
+        ):
+            return None
+        final = {
+            who: options
+            - {
+                step.value
+                for step in second.steps
+                if step.var == who and isinstance(step.value, Square)
+            }
+            for who, options in after.items()
+        }
+        if any(len(self.options[who]) > 1 and len(options) <= 1 for who, options in final.items()):
+            return None
+        return reason, first, second, person_steps, [*other_steps, *second.steps]
+
     def _count_square_reservation(
         self, inference: Inference
     ) -> tuple[str | None, Square, str] | None:
@@ -3515,6 +3595,22 @@ class _Narrator(generic_story.Narrator):
                         for source in evidence
                     )
                 )
+                if (
+                    not premises
+                    and inference.move is not None
+                    and inference.move.rule == "cover2"
+                    and (row_batch := self._row_reservation_batch(stream[index:]))
+                ):
+                    reason, first, second, person_steps, other_steps = row_batch
+                    person_conclusion = self.conclusion(person_steps, embedded=True)
+                    other_conclusion = self.conclusion(other_steps, embedded=True)
+                    parts = [part for part in (person_conclusion, other_conclusion) if part]
+                    if parts:
+                        reason += f". {_cap(self.say('so'))} " + "; ".join(parts)
+                    paragraphs.append(reason + ".")
+                    history.extend((*first.steps, *second.steps))
+                    batched.add(index + 1)
+                    continue
                 if (
                     not premises
                     and inference.move is not None
