@@ -710,7 +710,7 @@ class _Narrator(generic_story.Narrator):
                             )
                         )
         if prior:
-            reason = self.say.join(prior) + ". " + reason
+            reason = ". ".join(prior) + ". " + reason
         return self.say("murdoku.given_relation", known=self.say.join(known), reason=reason)
 
     def _furthest_exclusion(self, inference: Inference, conclusion: str) -> str | None:
@@ -2023,6 +2023,8 @@ class _Narrator(generic_story.Narrator):
                 pair=self.say.join([f"**{self.placed(*pair)}**" for pair in new]),
                 source=self.names(move.sources),
             )
+        if manhattan_reason := self._manhattan_pair_reason(inference, domains, pairs[0]):
+            return manhattan_reason
         area_reason = self._area_pair_reason(inference, domains, pairs[0])
         pair = self.say.join([self.placed(*candidate) for candidate in pairs[0]])
         result = self.say(
@@ -2031,6 +2033,64 @@ class _Narrator(generic_story.Narrator):
             source=self.names(move.sources),
         )
         return f"{area_reason} {result}" if area_reason else result
+
+    def _manhattan_pair_reason(
+        self,
+        inference: Inference,
+        domains: list[list[tuple[str, Any]]],
+        pair: tuple[tuple[str, Any], tuple[str, Any]],
+    ) -> str | None:
+        move = inference.move
+        assert move is not None
+        origins = [
+            origin
+            for origin in self.compilation.origins
+            if origin.label in self.source_origins.get(move.sources[0], ())
+            and origin.kind == "clue"
+        ]
+        if len(origins) != 1 or not isinstance(atom := origins[0].statement.formula, Atom):
+            return None
+        if (
+            atom.operator.text != "dir:manhattan"
+            or atom.measure is None
+            or atom.measure.comparison.text != "="
+            or not atom.measure.value.text.isdecimal()
+            or any(
+                not domain or any(not isinstance(square, Square) for _, square in domain)
+                for domain in domains
+            )
+        ):
+            return None
+        distance = int(atom.measure.value.text)
+        for index, domain in enumerate(domains):
+            rows = {square.row for _, square in domain}
+            columns = {square.col for _, square in domain}
+            row_range = range(min(rows), max(rows) + 1)
+            col_range = range(min(columns), max(columns) + 1)
+            if len(row_range) * len(col_range) * self.board.size**2 > 4096:
+                continue
+            rectangle = [Square(row, col) for row in row_range for col in col_range]
+            grid = [
+                Square(row, col) for row in range(self.board.size) for col in range(self.board.size)
+            ]
+            distances = [
+                (abs(first.row - second.row) + abs(first.col - second.col), first, second)
+                for first, second in product(rectangle, grid)
+            ]
+            maximum = max(value for value, _, _ in distances)
+            extreme = [(first, second) for value, first, second in distances if value == maximum]
+            if maximum != distance or extreme != [(pair[index][1], pair[1 - index][1])]:
+                continue
+            return self.say(
+                "murdoku.manhattan_pair_reason",
+                who=domain[0][0],
+                rows=self.places.lines("row", row_range),
+                columns=self.places.lines("col", col_range),
+                distance=distance,
+                pair=f"**{self.say.join([self.placed(*candidate) for candidate in pair])}**",
+                source=self.names(move.sources),
+            )
+        return None
 
     def _area_pair_reason(
         self,

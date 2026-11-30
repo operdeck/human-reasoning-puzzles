@@ -535,6 +535,10 @@ PHRASES: dict[str, dict[str, str]] = {
         "role_eligible_true": "{role}: only these assignments are true: {statements}",
         "murdoku.chain_domain_reason": "; it is the only square left after {excluded} is ruled out",
         "murdoku.relation_pair": "Of the remaining squares, only {pair} satisfy {source}.",
+        "murdoku.manhattan_pair_reason": "{who}'s remaining squares lie in {rows} and {columns}. "
+        "The greatest horizontal-and-vertical distance from that rectangle to any square on "
+        "the board is {distance}, reached only by {pair}; these are therefore the only "
+        "squares that satisfy {source}.",
         "murdoku.area_pair_square": "{square} ({area})",
         "murdoku.area_pair_candidates": "{who} can only be on {squares}",
         "murdoku.area_pair_reason": "{candidates}. For {pair}, the areas do not share a border; "
@@ -1234,6 +1238,10 @@ PHRASES: dict[str, dict[str, str]] = {
         "murdoku.chain_domain_reason": "; dat is het enige vakje dat overblijft nadat "
         "{excluded} is uitgesloten",
         "murdoku.relation_pair": "Van de overgebleven vakjes voldoen alleen {pair} aan {source}.",
+        "murdoku.manhattan_pair_reason": "De overgebleven vakjes van {who} liggen in {rows} "
+        "en {columns}. De grootste afstand, horizontaal en verticaal geteld, van die rechthoek "
+        "tot een vakje op het bord is {distance}; die ontstaat alleen bij {pair}. Dit zijn "
+        "dus de enige vakjes die voldoen aan {source}.",
         "murdoku.area_pair_square": "{square} ({area})",
         "murdoku.area_pair_candidates": "{who} kan alleen nog op {squares} staan",
         "murdoku.area_pair_reason": "{candidates}. Bij {pair} grenzen de gebieden niet aan "

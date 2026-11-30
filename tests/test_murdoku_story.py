@@ -490,6 +490,60 @@ def test_distance_elimination_does_not_invent_occupied_lines():
 
 @pytest.mark.parametrize("numbered", [True, False])
 @pytest.mark.parametrize(
+    ("language", "bounds", "maximum"),
+    [
+        ("nl", "de rijen 5 t/m 8 en de kolommen 7 t/m 9", "is 15"),
+        ("en", "rows 5 to 8 and columns 7 to 9", "is 15"),
+    ],
+)
+def test_manhattan_extreme_pair_explains_the_room_distance(numbered, language, bounds, maximum):
+    source = (
+        example("berghut-murdoku-3.txt")
+        .read_text()
+        .replace("Language: nl", f"Language: {language}")
+    )
+    paragraphs = murdoku_story.explain(source, numbered=numbered).paragraphs
+    deduction = next(
+        paragraph for paragraph in paragraphs if "Gunter" in paragraph and bounds in paragraph
+    )
+    assert maximum in deduction
+    assert ("r8k9" if language == "nl" else "r8c9") in deduction
+    assert ("r1k1" if language == "nl" else "r1c1") in deduction
+
+
+def test_manhattan_extreme_does_not_claim_a_non_unique_maximum():
+    text = example("berghut-murdoku-3.txt").read_text()
+    board, rules, clues = load_expression_board(text)
+    compilation = compile_statements_with_origins(board, clues, rules=rules)
+    fired = []
+    Solver(compilation.model.clone()).solve(on_step=lambda rule, steps: fired.append((rule, steps)))
+    moves = [move for rule, steps in fired if (move := Move.of(rule, steps)) is not None]
+    _, groups = episodes(compilation.model, generic_story.thin(compilation.model, moves))
+    inference = next(
+        inference
+        for group in groups
+        for inference in (group.pattern, *group.consequences)
+        if inference.move and inference.move.sources == ("clue 4",)
+    )
+    relation = next(item for item in compilation.model.relations if item.name == "clue 4")
+    domains = [
+        [(variable, inference.before.value_of(lit)) for lit in inference.before.options(variable)]
+        for variable in relation.variables
+    ]
+    pair = next(
+        (left, right)
+        for left in domains[0]
+        for right in domains[1]
+        if relation.holds(left[1], right[1])
+    )
+    narrator = murdoku_story._Narrator(text, board, compilation, numbered=True)
+    assert narrator._manhattan_pair_reason(inference, domains, pair)
+    domains[0].append((domains[0][0][0], Square(9, 9)))
+    assert narrator._manhattan_pair_reason(inference, domains, pair) is None
+
+
+@pytest.mark.parametrize("numbered", [True, False])
+@pytest.mark.parametrize(
     ("language", "candidates", "route", "other"),
     [
         (
