@@ -1,3 +1,4 @@
-Read and follow `AGENT.md`. Global Cline rules cover portable workflow;
-`AGENT.md` is the repo-specific source of truth and overrides them here.
+Read and follow `AGENT.md`.
+Global Cline rules cover portable workflow; `AGENT.md` is the repo-specific
+source of truth and overrides them here.
 
