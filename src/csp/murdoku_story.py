@@ -75,6 +75,7 @@ class _Narrator(generic_story.Narrator):
         self.direct_clue_origins: set[str] = set()
         self.told_lines: set[tuple[str, str, int]] = set()
         self.told_line_exclusion_rule = False
+        self.line_claim_conclusion: str | None = None
         self.told_reservations: set[tuple[str, str, int]] = set()
         self.told_count_squares: set[tuple[str, frozenset[Square]]] = set()
         self.told_occupied_squares: set[Square] = set()
@@ -244,6 +245,12 @@ class _Narrator(generic_story.Narrator):
                     )
 
     def _because(self, sources: Sequence[str], conclusion: str) -> str:
+        if (
+            conclusion == self.line_claim_conclusion
+            and sources
+            and all(source in self.board_sources for source in sources)
+        ):
+            return _cap(conclusion) + "."
         useful_sources = [source for source in sources if source not in self.domains]
         if useful_sources:
             sources = useful_sources
@@ -897,6 +904,7 @@ class _Narrator(generic_story.Narrator):
         omit_origins: frozenset[str] = frozenset(),
         embedded: bool = False,
     ) -> str | None:
+        self.line_claim_conclusion = None
         steps = list(steps)
         before = {person: set(cells) for person, cells in self.options.items()}
         placed = set()
@@ -1221,6 +1229,8 @@ class _Narrator(generic_story.Narrator):
         conclusion = self.say.join(said)
         if area_exclusions:
             return self.say.join(area_exclusions) + (f"; {conclusion}" if conclusion else "")
+        if line_claims and len(said) == 1 and not placements_said:
+            self.line_claim_conclusion = conclusion
         return conclusion or None
 
     def _advance_without_conclusion(self, steps: Iterable[Step]) -> None:

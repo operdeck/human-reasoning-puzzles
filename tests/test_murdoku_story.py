@@ -1023,6 +1023,9 @@ def test_occupied_rows_and_columns_are_explained_once_for_all_people(language, e
         ]
     )
     assert text == expected
+    row_source = next(name for name, about in narrator.board_sources.items() if about == ("row", 0))
+    assert narrator._because([row_source], text) == text + "."
+    assert narrator._because([row_source, "other evidence"], text) != text + "."
 
     assert narrator.conclusion([Step("Ben", Square(0, 2), False, "single", "")]) is None
 
