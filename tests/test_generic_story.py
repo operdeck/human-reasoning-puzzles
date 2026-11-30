@@ -228,7 +228,21 @@ def test_boolean_cells_are_grouped_into_runs_in_family_words():
 def test_a_what_if_names_the_rule_it_breaks_and_the_intermediate_placements():
     story = told("calcudoku_6_6x6.txt")
     assert story.complete
-    first = next(p for p in story.paragraphs if p.startswith("**Suppose r2c2 = 6.**"))
+
+    def case(assumed):
+        start = next(
+            i
+            for i, paragraph in enumerate(story.paragraphs)
+            if paragraph.startswith(f"**Suppose {assumed}.**")
+        )
+        end = start + 1
+        while end < len(story.paragraphs) and story.paragraphs[end].startswith(
+            f"**Continuing the case {assumed}.**"
+        ):
+            end += 1
+        return " ".join(story.paragraphs[start:end])
+
+    first = case("r2c2 = 6")
     assert "Earlier, r1c3 = 4 ruled out r1c2 = 4 by *4 once in row 1*" in first
     assert first.index("r1c3 = 4 ruled out") < first.index("r2c1 cannot be 3")
     assert "r2c3 cannot be 2 by *18x cage r2c2 r2c3 r3c3*" in first
@@ -238,14 +252,14 @@ def test_a_what_if_names_the_rule_it_breaks_and_the_intermediate_placements():
     assert "r1c4\u2013r1c6 cannot be 3 by *3 once in row 1*" in first
     assert (
         "But r1c5 = 1, 2 or 6, r1c6 = 1, 2 or 6 and r2c6 = 3 "
-        "break *9+ cage r1c5 r1c6 r2c6*, so r2c2 ≠ 6."
+        "break *9+ cage r1c5 r1c6 r2c6*, so **r2c2 ≠ 6**."
     ) in first
-    assert first.count(". Next ") >= 2
+    assert first.count("**Continuing the case r2c2 = 6.** Next ") >= 2
     assert first.index("r4c2 = 1 is the only option") < first.index("r1c2 = 3 is the only option")
-    second = next(p for p in story.paragraphs if p.startswith("**Suppose r1c4 = 3.**"))
+    second = case("r1c4 = 3")
     assert "r2c5 cannot be 1, 4 or 5 by *12+ cage" in second
     assert "r2c5 = 6 is the only option" in second
-    third = next(p for p in story.paragraphs if p.startswith("**Suppose r1c2 = 2.**"))
+    third = case("r1c2 = 2")
     assert "ruled out r1c2 = 3" not in third
     assert "ruled out r1c2 = 4" not in third
     assert "r2c1 cannot be 1, 4 or 6 by *13+ cage" in third
@@ -253,7 +267,7 @@ def test_a_what_if_names_the_rule_it_breaks_and_the_intermediate_placements():
     assert (
         "But r1c1 = 6, r1c2 = 5 and r2c1 = 5 break *13+ cage r1c1 r1c2 r2c1*"
     ) in story.markdown()
-    assert "so r1c4 ≠ 3" in story.markdown()
+    assert "so **r1c4 ≠ 3**" in story.markdown()
     assert "*13+ cage r1c1 r1c2 r2c1* rules out 3" not in story.markdown()
 
 
@@ -291,9 +305,9 @@ def test_calcudoku_case_cites_shared_line_uniqueness(language, premise, case):
 
 def test_case_contradiction_shows_candidates_in_dutch():
     text = told("calcudoku_6_6x6.txt", "nl").markdown()
-    assert "Eerder sloot r1c3 = 4 r1c2 = 4 uit door *4 once in row 1*" in text
+    assert "Eerder sloot r1c3 = 4 het volgende uit: r1c2 = 4, door *4 once in row 1*" in text
     assert ("r1c5 = 1, 2 of 6, r1c6 = 1, 2 of 6 en r2c6 = 3 met *9+ cage r1c5 r1c6 r2c6*") in text
-    assert ". Verder: " in text
+    assert "**Vervolg van de aanname r2c2 = 6.** Verder: " in text
     assert ". Maar dan " in text
 
 

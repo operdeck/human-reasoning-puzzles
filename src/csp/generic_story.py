@@ -1410,6 +1410,11 @@ class Narrator:
         ]
 
     def _what_if(self, inference: Inference, history: Sequence[Step]) -> str:
+        return " ".join(self._what_if_parts(inference, history, split=False))
+
+    def _what_if_parts(
+        self, inference: Inference, history: Sequence[Step], *, split: bool
+    ) -> list[str]:
         step = next(step for step in inference.steps if step.rule == "what_if")
         needed = essential(self.model, history, step)
         broken = step.sources[0] if step.sources else None
@@ -1517,9 +1522,9 @@ class Narrator:
         if isinstance(step.value, bool) and self._boolean(step.var):
             self.told.add((step.var, not step.value))
         if not shown:
-            return self.say(
-                "generic.what_if_direct", assumed=assumed, breaks=breaks, refuted=refuted
-            )
+            return [
+                self.say("generic.what_if_direct", assumed=assumed, breaks=breaks, refuted=refuted)
+            ]
         if len(shown) > CASE_STEPS_PER_SENTENCE:
             sentences = [
                 self.say(
@@ -1528,22 +1533,41 @@ class Narrator:
                 )
                 for index in range(0, len(shown), CASE_STEPS_PER_SENTENCE)
             ]
-            return self.say(
-                "generic.what_if_segmented_prior" if prior else "generic.what_if_segmented",
+            if split:
+                introduction = self.say(
+                    "generic.case_start_prior" if prior else "generic.case_start",
+                    assumed=assumed,
+                    prior=self.say.join(prior),
+                    trail=sentences[0],
+                )
+                continuation = [
+                    self.say("generic.case_continued", assumed=assumed, trail=sentence)
+                    for sentence in sentences[1:]
+                ]
+                continuation[-1] += " " + self.say(
+                    "generic.case_end", breaks=breaks, refuted=refuted
+                )
+                return [introduction, *continuation]
+            return [
+                self.say(
+                    "generic.what_if_segmented_prior" if prior else "generic.what_if_segmented",
+                    assumed=assumed,
+                    prior=self.say.join(prior),
+                    trail=" ".join(sentences),
+                    breaks=breaks,
+                    refuted=refuted,
+                )
+            ]
+        return [
+            self.say(
+                "generic.what_if_prior" if prior else "generic.what_if",
                 assumed=assumed,
                 prior=self.say.join(prior),
-                trail=" ".join(sentences),
+                trail="; ".join(shown),
                 breaks=breaks,
                 refuted=refuted,
             )
-        return self.say(
-            "generic.what_if_prior" if prior else "generic.what_if",
-            assumed=assumed,
-            prior=self.say.join(prior),
-            trail="; ".join(shown),
-            breaks=breaks,
-            refuted=refuted,
-        )
+        ]
 
     def _comparison_premise(
         self, step: Step, before: Model, broken: str | None, needed: Sequence[int]
@@ -1698,7 +1722,15 @@ class Narrator:
                         if move is not None and move.rule == "chains"
                         else None
                     )
-                    paragraphs.append(reused or self.pattern(group.pattern, history))
+                    if move is not None and move.rule == "what_if":
+                        paragraphs.extend(self._what_if_parts(group.pattern, history, split=True))
+                        self.explained_removals.update(
+                            (step.var, step.value)
+                            for step in group.pattern.steps
+                            if step.var in self.visible and not step.asserted
+                        )
+                    else:
+                        paragraphs.append(reused or self.pattern(group.pattern, history))
                 pending.extend(group.consequences)
             last_chain = (
                 group.pattern

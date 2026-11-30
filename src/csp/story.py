@@ -328,7 +328,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "sudoku.extra": "the extra house {name}",
         "sudoku.singles": "**Singles.**",
         "sudoku.last_digit": "{placements} (the only digit left there)",
-        "sudoku.last_digits": "{placements} (in order, each is the only digit left in its cell)",
+        "sudoku.last_digits": "in order, each is the only digit left in its cell: {placements}",
         "sudoku.only_place": "{placements} (the only place for {digits} in {house})",
         "sudoku.only_places": "{placements} (in order, the only places for {digits} in {house})",
         "sudoku.locked": (
@@ -498,6 +498,10 @@ PHRASES: dict[str, dict[str, str]] = {
         "generic.what_if_direct": "**Suppose {assumed}.** Then {breaks}; so {refuted}.",
         "generic.trail_start": "Then {items}.",
         "generic.trail_continue": "Next {items}.",
+        "generic.case_start": "**Suppose {assumed}.** {trail}",
+        "generic.case_start_prior": "**Suppose {assumed}.** Earlier, {prior}. {trail}",
+        "generic.case_continued": "**Continuing the case {assumed}.** {trail}",
+        "generic.case_end": "But {breaks}, so **{refuted}**.",
         "generic.trail_place": "{placement} by {sources}",
         "generic.trail_only": "{placement} is the only option",
         "generic.case_prior_exclusion": "{placement} ruled out {target} by {source}",
@@ -1021,8 +1025,8 @@ PHRASES: dict[str, dict[str, str]] = {
         "sudoku.extra": "het extra gebied {name}",
         "sudoku.singles": "**Enkele kandidaten.**",
         "sudoku.last_digit": "{placements} (het enige cijfer dat daar nog kan)",
-        "sudoku.last_digits": "{placements} (in deze volgorde telkens het enige cijfer dat "
-        "in dat vakje nog kan)",
+        "sudoku.last_digits": "in deze volgorde is telkens dit het enige cijfer dat "
+        "in het vakje nog kan: {placements}",
         "sudoku.only_place": "{placements} (de enige plek voor {digits} in {house})",
         "sudoku.only_places": "{placements} (in deze volgorde de enige plekken voor {digits} "
         "in {house})",
@@ -1202,9 +1206,14 @@ PHRASES: dict[str, dict[str, str]] = {
         "generic.what_if_direct": "**Stel {assumed}.** Dan {breaks}; dus {refuted}.",
         "generic.trail_start": "Daaruit volgt: {items}.",
         "generic.trail_continue": "Verder: {items}.",
+        "generic.case_start": "**Stel {assumed}.** {trail}",
+        "generic.case_start_prior": "**Stel {assumed}.** Eerder {prior}. {trail}",
+        "generic.case_continued": "**Vervolg van de aanname {assumed}.** {trail}",
+        "generic.case_end": "Maar dan {breaks}, dus **{refuted}**.",
         "generic.trail_place": "{placement} door {sources}",
         "generic.trail_only": "{placement} is de enige mogelijkheid",
-        "generic.case_prior_exclusion": "sloot {placement} {target} uit door {source}",
+        "generic.case_prior_exclusion": "sloot {placement} het volgende uit: {target}, "
+        "door {source}",
         "generic.breaks": "klopt {source} niet meer",
         "generic.remaining_values": "{variable} = {values}",
         "generic.breaks_relation": "botsen {options} met {source}",

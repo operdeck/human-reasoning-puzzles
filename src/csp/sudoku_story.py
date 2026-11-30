@@ -9,7 +9,7 @@ from .proof import Episode, Inference, Move, episodes, replay, shortest
 from .story import Wording
 
 SINGLES_PER_PARAGRAPH = 4  # reasons told in one paragraph of singles
-PLACEMENTS_PER_RUN = 5  # placements told under one reason before it is repeated
+PLACEMENTS_PER_RUN = 10  # placements told under one reason before it is repeated
 
 
 @dataclass(frozen=True)
@@ -80,32 +80,51 @@ class _Narrator:
 
     def singles(self, found: Sequence[tuple[str | None, str, int]]) -> list[str]:
         """Every single in order, consecutive ones with the same reason told together."""
-        runs: list[list[tuple[str | None, str, int]]] = []
+        groups: list[list[tuple[str | None, str, int]]] = []
         for single in found:
-            if runs and runs[-1][0][0] == single[0] and len(runs[-1]) < PLACEMENTS_PER_RUN:
-                runs[-1].append(single)
+            if groups and groups[-1][0][0] == single[0]:
+                groups[-1].append(single)
             else:
-                runs.append([single])
-        sentences = []
+                groups.append([single])
+        runs: list[list[tuple[str | None, str, int]]] = []
+        for group in groups:
+            while len(group) > PLACEMENTS_PER_RUN:
+                size = PLACEMENTS_PER_RUN
+                if len(group) - size == 1:
+                    size -= PLACEMENTS_PER_RUN // 2 - 1
+                runs.append(group[:size])
+                group = group[size:]
+            runs.append(group)
+        sentences: list[tuple[str, int]] = []
         for run in runs:
-            placed = self.say.join([f"**{cell} = {digit}**" for _, cell, digit in run])
+            placements = [f"**{cell} = {digit}**" for _, cell, digit in run]
+            chunk = len(placements) // 2 if 5 < len(placements) < 10 else 5
+            placed = "; ".join(
+                self.say.join(placements[i : i + chunk]) for i in range(0, len(placements), chunk)
+            )
             house = run[0][0]
             if house is None:
                 key = "sudoku.last_digit" if len(run) == 1 else "sudoku.last_digits"
-                sentences.append(self.say(key, placements=placed))
+                sentences.append((self.say(key, placements=placed), len(run)))
             else:
                 key = "sudoku.only_place" if len(run) == 1 else "sudoku.only_places"
                 digits = self.say.join([str(digit) for _, _, digit in run])
-                sentences.append(self.say(key, placements=placed, digits=digits, house=house))
-        return [
-            " ".join(
-                [
-                    self.say("sudoku.singles"),
-                    "; ".join(sentences[i : i + SINGLES_PER_PARAGRAPH]) + ".",
-                ]
-            )
-            for i in range(0, len(sentences), SINGLES_PER_PARAGRAPH)
-        ]
+                sentences.append(
+                    (self.say(key, placements=placed, digits=digits, house=house), len(run))
+                )
+        paragraphs: list[str] = []
+        parts: list[str] = []
+        size = 0
+        for sentence, count in sentences:
+            if parts and (len(parts) == SINGLES_PER_PARAGRAPH or size + count > PLACEMENTS_PER_RUN):
+                paragraphs.append(f"{self.say('sudoku.singles')} {'; '.join(parts)}.")
+                parts = []
+                size = 0
+            parts.append(sentence if parts else sentence[0].upper() + sentence[1:])
+            size += count
+        if parts:
+            paragraphs.append(f"{self.say('sudoku.singles')} {'; '.join(parts)}.")
+        return paragraphs
 
     def pattern(self, inference: Inference) -> str | None:
         move = inference.move
