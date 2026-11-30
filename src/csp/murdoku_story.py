@@ -2670,6 +2670,12 @@ class _Narrator(generic_story.Narrator):
         ) != scope_index:
             return None
         self.told_occupied_squares.add(square)
+        if conclusion is None and any(square in squares for _, squares in self.told_count_squares):
+            return self.say(
+                "murdoku.line_overlap_known_square",
+                square=self.places.square(square),
+                scope_line=self.places.line(scope_kind, scope_index),
+            )
         if conclusion:
             excluded: dict[str, set[Square]] = {}
             for step in inference.steps:

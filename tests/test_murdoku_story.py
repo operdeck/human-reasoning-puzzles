@@ -756,6 +756,26 @@ def test_line_overlap_candidate_bounds_are_lowercase_after_so():
 
 @pytest.mark.parametrize("numbered", [True, False])
 @pytest.mark.parametrize(
+    ("language", "established", "overlap"),
+    [
+        ("nl", "dus alle vakjes zijn bezet", "r4k8 is bezet, dus kolom 8 is bezet"),
+        ("en", "so all of them are occupied", "r4c8 is occupied, so column 8 is occupied"),
+    ],
+)
+def test_line_overlap_reuses_an_explicitly_occupied_square(
+    numbered, language, established, overlap
+):
+    source = (
+        example("berghut-murdoku-3.txt")
+        .read_text()
+        .replace("Language: nl", f"Language: {language}")
+    )
+    text = murdoku_story.explain(source, numbered=numbered).markdown()
+    assert text.index(established) < text.index(overlap)
+
+
+@pytest.mark.parametrize("numbered", [True, False])
+@pytest.mark.parametrize(
     ("language", "reason", "remaining"),
     [
         (

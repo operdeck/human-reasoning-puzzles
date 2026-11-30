@@ -591,6 +591,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "murdoku.line_overlap": "The only remaining place for {source_line} is {square}, in "
         "{scope_line}; since {source_line} must be occupied, {scope_line} is already occupied, "
         "so {conclusion}",
+        "murdoku.line_overlap_known_square": "{square} is occupied, so {scope_line} is occupied",
         "murdoku.line_overlap_with_exclusion": "The only remaining place for {source_line} "
         "is {square}, in {scope_line}; it must be occupied there. Only one person can be in "
         "{scope_line}, so {removed} is unavailable to {who}; hence {conclusion}",
@@ -1320,6 +1321,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "murdoku.line_overlap": "De enige overgebleven plaats in {source_line} is {square}, in "
         "{scope_line}; omdat {source_line} bezet moet zijn, is {scope_line} al bezet, dus "
         "{conclusion}",
+        "murdoku.line_overlap_known_square": "{square} is bezet, dus {scope_line} is bezet",
         "murdoku.line_overlap_with_exclusion": "De enige overgebleven plaats in {source_line} "
         "is {square}, in {scope_line}; dat vakje moet bezet zijn. In {scope_line} past maar "
         "één persoon, dus voor {who} valt {removed} af; daarom {conclusion}",
