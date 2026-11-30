@@ -213,6 +213,22 @@ describe("palette", () => {
     expect(again.querySelectorAll(".placement-status")[1].textContent).toBe("✓ Placed: r1c2");
   });
 
+  it("colours fixed cells from the matching palette item while preserving other cells", () => {
+    const root = mount({
+      family: "rectangles",
+      palette: [
+        { id: "r1c1", label: "4 at r1c1", symbol: "4", colour: "#f5c2a8" },
+        { id: "r2c2", label: "3 at r2c2", symbol: "3" },
+      ],
+      givens: { r1c1: "r1c1", r2c2: "r2c2" },
+      solution: { r1c1: "r1c1", r1c2: "r1c1", r2c1: "r2c2", r2c2: "r2c2" },
+    });
+
+    expect(root.querySelector<SVGRectElement>("#r1c1")?.getAttribute("fill")).toBe("#f5c2a8");
+    expect(root.querySelector<SVGRectElement>("#r1c1")?.getAttribute("fill-opacity")).toBe("1");
+    expect(root.querySelector<SVGRectElement>("#r2c2")?.hasAttribute("fill")).toBe(false);
+  });
+
   it("shows a cross beside an iconless figure's name when auto-marked", () => {
     const root = mount({
       clueEntries: [],

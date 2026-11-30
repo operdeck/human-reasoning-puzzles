@@ -971,6 +971,11 @@ export class PuzzleView {
       this.boxes.set(rect.id, box);
       this.cells.set(rect.id, rect);
       rect.setAttribute("aria-label", rect.id);
+      const colour = this.bundle.palette?.find((item) => item.id === this.bundle.givens?.[rect.id])?.colour;
+      if (colour) {
+        rect.setAttribute("fill", colour);
+        rect.setAttribute("fill-opacity", "1");
+      }
     }
     this.overlay = svgEl("g", { class: "overlay", "pointer-events": "none" }) as SVGGElement;
     const cells = svg.querySelector("g.cells");

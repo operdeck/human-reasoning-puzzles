@@ -8,6 +8,7 @@ export interface PaletteItem {
   label: string;
   symbol: string;
   svg?: string;
+  colour?: string;
   description?: string;
 }
 

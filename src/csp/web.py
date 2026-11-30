@@ -80,6 +80,7 @@ class Item:
     value: Any = True
     symbol: str = ""
     drawing: str = ""  # a ready-made SVG, for items that are not registry icons
+    colour: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         picture = self.drawing or (icons.to_svg(self.icon) if self.icon else None)
@@ -87,6 +88,8 @@ class Item:
         out["symbol"] = self.symbol or (icons.symbol(self.icon) if self.icon else self.id)
         if picture:
             out["svg"] = picture
+        if self.colour:
+            out["colour"] = self.colour
         return out
 
 
@@ -156,6 +159,7 @@ def _rectangle_items(text: str) -> list[Item]:
     items = []
     for index, cell in enumerate(puzzle.numbered):
         name = rectangles.cell_name(cell)
+        colour = svg.colour(svg.pastel(index))
         items.append(
             Item(
                 name,
@@ -163,7 +167,8 @@ def _rectangle_items(text: str) -> list[Item]:
                 None,
                 name,
                 str(puzzle.clues[cell[0]][cell[1]]),
-                svg.swatch(svg.pastel(index)),
+                svg.swatch(colour),
+                colour,
             )
         )
     return items
