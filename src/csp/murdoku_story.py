@@ -2038,13 +2038,14 @@ class _Narrator(generic_story.Narrator):
         if manhattan_reason := self._manhattan_pair_reason(inference, domains, pairs[0]):
             return manhattan_reason
         area_reason = self._area_pair_reason(inference, domains, pairs[0])
+        if area_reason:
+            return area_reason
         pair = self.say.join([self.placed(*candidate) for candidate in pairs[0]])
-        result = self.say(
+        return self.say(
             "murdoku.relation_pair",
             pair=f"**{pair}**",
             source=self.names(move.sources),
         )
-        return f"{area_reason} {result}" if area_reason else result
 
     def _manhattan_pair_reason(
         self,
@@ -2152,23 +2153,16 @@ class _Narrator(generic_story.Narrator):
         )
         if middle is None:
             return None
+        if any(
+            {square for _, square in domain if self.board.region_of(square) == region} != {winner}
+            for domain, region, (_, winner) in zip(domains, (first, second), pair, strict=True)
+        ):
+            return None
         candidates = [
             self.say(
-                "murdoku.area_pair_candidates",
+                "murdoku.area_pair_area_candidates",
                 who=domain[0][0],
-                squares=self.say.join(
-                    [
-                        self.say(
-                            "murdoku.area_pair_square",
-                            square=self.places.square(square),
-                            area=self.places.region(
-                                self.board.region_names[self.board.region_of(square)]
-                            ),
-                        )
-                        for _, square in sorted(domain)
-                    ],
-                    "or",
-                ),
+                areas=self.places.regions({self.board.region_of(square) for _, square in domain}),
             )
             for domain in domains
         ]
@@ -2179,8 +2173,12 @@ class _Narrator(generic_story.Narrator):
         return self.say(
             "murdoku.area_pair_reason",
             candidates="; ".join(candidates),
-            pair=self.say.join([self.placed(*candidate) for candidate in pair]),
+            areas=self.say.join(
+                [self.places.region(self.board.region_names[region]) for region in (first, second)]
+            ),
+            pair=f"**{self.say.join([self.placed(*candidate) for candidate in pair])}**",
             route=route,
+            source=self.names(move.sources),
         )
 
     def _direction_boundary(self, inference: Inference) -> str | None:

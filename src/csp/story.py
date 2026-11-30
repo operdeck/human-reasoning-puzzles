@@ -541,9 +541,11 @@ PHRASES: dict[str, dict[str, str]] = {
         "squares that satisfy {source}.",
         "murdoku.area_pair_square": "{square} ({area})",
         "murdoku.area_pair_candidates": "{who} can only be on {squares}",
-        "murdoku.area_pair_reason": "{candidates}. For {pair}, the areas do not share a border; "
-        "a route crossing two borders is {route}. All other possible area pairs are the same "
-        "area or share a border, so their distance is at most one.",
+        "murdoku.area_pair_area_candidates": "{who} can only be {areas}",
+        "murdoku.area_pair_reason": "{candidates}. Only the pair {areas} is two borders apart, "
+        "via {route}. All other possible area pairs are the same area or share a border, "
+        "so their distance is at most one. In those areas the only remaining squares are "
+        "{pair}, satisfying {source}.",
         "murdoku.relation_pair_with_known": "Given {known}, only {pair} among the remaining "
         "squares satisfies {source}.",
         "murdoku.direction_boundaries": "{clue}, so **{first}** and **{second}**.",
@@ -1245,9 +1247,11 @@ PHRASES: dict[str, dict[str, str]] = {
         "dus de enige vakjes die voldoen aan {source}.",
         "murdoku.area_pair_square": "{square} ({area})",
         "murdoku.area_pair_candidates": "{who} kan alleen nog op {squares} staan",
-        "murdoku.area_pair_reason": "{candidates}. Bij {pair} grenzen de gebieden niet aan "
-        "elkaar; een route langs twee grenzen is {route}. Alle andere mogelijke gebiedsparen "
-        "zijn gelijk of grenzen aan elkaar; hun afstand is dus hoogstens één.",
+        "murdoku.area_pair_area_candidates": "{who} kan alleen nog {areas} staan",
+        "murdoku.area_pair_reason": "{candidates}. Alleen de combinatie {areas} ligt twee "
+        "grenzen uit elkaar: {route}. Alle andere mogelijke gebiedsparen zijn gelijk of "
+        "grenzen aan elkaar; hun afstand is dus hoogstens één. Daar blijven alleen {pair} "
+        "over; zij voldoen aan {source}.",
         "murdoku.relation_pair_with_known": "Met {known} voldoet van de overgebleven vakjes "
         "alleen {pair} aan {source}.",
         "murdoku.direction_boundaries": "{clue}, dus **{first}** en **{second}**.",

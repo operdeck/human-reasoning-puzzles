@@ -549,13 +549,13 @@ def test_manhattan_extreme_does_not_claim_a_non_unique_maximum():
     [
         (
             "nl",
-            "Greta kan alleen nog op r2k5 (in het schoenenhok)",
+            "Greta kan alleen nog in de gang, in Kamer Noord, in het schoenenhok of in de stube",
             "in het schoenenhok → in de gang → in Kamer Noord",
             "Alle andere mogelijke gebiedsparen zijn gelijk of grenzen aan elkaar",
         ),
         (
             "en",
-            "Greta can only be on r2c5 (in het schoenenhok)",
+            "Greta can only be in de gang, in Kamer Noord, in het schoenenhok or in de stube",
             "in het schoenenhok → in de gang → in Kamer Noord",
             "All other possible area pairs are the same area or share a border",
         ),
@@ -577,6 +577,7 @@ def test_area_distance_pair_explains_candidates_and_route(
     assert candidates in paragraph
     assert other in paragraph
     assert ("r6k3" if language == "nl" else "r6c3") in paragraph
+    assert paragraph.count("r2k5" if language == "nl" else "r2c5") == 1
 
 
 def test_area_distance_does_not_claim_distant_alternatives_are_adjacent():
@@ -607,6 +608,14 @@ def test_area_distance_does_not_claim_distant_alternatives_are_adjacent():
     )
     narrator = murdoku_story._Narrator(text, board, compilation, numbered=True)
     assert narrator._area_pair_reason(inference, domains, pair)
+    extra_winner = next(
+        square
+        for square in board.free
+        if board.region_of(square) == board.region_of(pair[0][1]) and square != pair[0][1]
+    )
+    domains[0].append((domains[0][0][0], extra_winner))
+    assert narrator._area_pair_reason(inference, domains, pair) is None
+    domains[0].pop()
     other_area = board.region_of(domains[1][0][1])
     winning_area = board.region_of(pair[0][1])
     extra = next(
