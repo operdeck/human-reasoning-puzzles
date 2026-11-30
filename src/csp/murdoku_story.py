@@ -628,7 +628,11 @@ class _Narrator(generic_story.Narrator):
         )
 
     def _because_with_known(
-        self, inference: Inference, sources: Sequence[str], conclusion: str
+        self,
+        inference: Inference,
+        sources: Sequence[str],
+        conclusion: str,
+        history: Sequence[Step],
     ) -> str:
         reason = self._because(sources, conclusion)
         move = inference.move
@@ -691,12 +695,18 @@ class _Narrator(generic_story.Narrator):
                         for square in area - before
                     ):
                         occupied = other_values[0]
-                        lines = []
-                        if isinstance(occupied, Square):
-                            if any(square.row == occupied.row for square in area - before):
-                                lines.append(self.places.line("row", occupied.row))
-                            if any(square.col == occupied.col for square in area - before):
-                                lines.append(self.places.line("col", occupied.col))
+                        lines = {
+                            (kind, index)
+                            for item in history
+                            if item.var == person
+                            and not item.asserted
+                            and item.value in area
+                            and item.placing == (other, occupied)
+                            for source in item.sources
+                            if source in self.board_sources
+                            for kind, index in [self.board_sources[source]]
+                            if kind in {"row", "col"}
+                        }
                         prior.append(
                             self.say(
                                 "murdoku.prior_area_candidates_occupied"
@@ -706,7 +716,9 @@ class _Narrator(generic_story.Narrator):
                                 area=self.places.region(self.board.region_names[region]),
                                 squares=self.places.squares(remaining, "or"),
                                 known=other,
-                                lines=self.say.join(lines),
+                                lines=self.say.join(
+                                    [self.places.line(kind, index) for kind, index in sorted(lines)]
+                                ),
                             )
                         )
         if prior:
@@ -3174,7 +3186,7 @@ class _Narrator(generic_story.Narrator):
                 conclusion=conclusion,
             )
             return f"{premise} {reason}" if premise else reason
-        return self._because_with_known(inference, sources, conclusion)
+        return self._because_with_known(inference, sources, conclusion, history)
 
     def _line_reservation(self, inference: Inference) -> dict[str, str] | None:
         move = inference.move
@@ -3392,7 +3404,7 @@ class _Narrator(generic_story.Narrator):
                             paragraph
                             if paragraph is not None
                             else self._because_with_known(
-                                inference, [*premises, *sources], conclusion
+                                inference, [*premises, *sources], conclusion, history
                             )
                         )
                         paragraphs.append(

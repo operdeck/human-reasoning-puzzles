@@ -700,13 +700,15 @@ def test_direction_boundary_candidate_bounds_are_lowercase_after_prefix():
         (
             "nl",
             "Nu is bekend: Jun op r3k1",
-            "Nu Jun rij 3 bezet, kan Haru in Osaka alleen op r4k4 staan",
+            "Met de eerdere beperkingen en doordat Jun rij 3 bezet, "
+            "kan Haru in Osaka alleen op r4k4 staan",
             "Haru zit niet in Osaka",
         ),
         (
             "en",
             "With Jun on r3c1 already established",
-            "With Jun occupying row 3, Haru can now only be in Osaka on r4c4",
+            "With the earlier restrictions and Jun occupying row 3, "
+            "Haru can only be in Osaka on r4c4",
             "Haru is not in Osaka",
         ),
     ],
@@ -728,6 +730,14 @@ def test_relation_deduction_names_earlier_placement(
         for index, paragraph in enumerate(paragraphs)
         if "**Jun op r3k1**" in paragraph or "**Jun on r3c1**" in paragraph
     )
+
+
+def test_prior_area_candidates_do_not_credit_an_unrelated_occupied_line():
+    paragraphs = murdoku_story.explain(example("berghut-murdoku-3.txt").read_text()).paragraphs
+    deduction = next(p for p in paragraphs if "Waltraud en Siegfried staan" in p)
+    assert "Met de eerdere beperkingen kan Waltraud in de gang" in deduction
+    assert "doordat Siegfried rij 3 bezet" not in deduction
+    assert "doordat Siegfried kolom 6 bezet" not in deduction
 
 
 def test_line_overlap_candidate_bounds_are_lowercase_after_so():

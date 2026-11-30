@@ -549,9 +549,10 @@ PHRASES: dict[str, dict[str, str]] = {
         "murdoku.direction_boundaries": "{clue}, so **{first}** and **{second}**.",
         "murdoku.with_prior": "Taking the earlier restrictions into account, {conclusion}",
         "murdoku.given_relation": "With {known} already established: {reason}",
-        "murdoku.prior_area_candidates": "At this point, {who} can only be {area} on {squares}",
-        "murdoku.prior_area_candidates_occupied": "With {known} occupying {lines}, "
-        "{who} can now only be {area} on {squares}",
+        "murdoku.prior_area_candidates": "With the earlier restrictions, {who} can only be "
+        "{area} on {squares}",
+        "murdoku.prior_area_candidates_occupied": "With the earlier restrictions and {known} "
+        "occupying {lines}, {who} can only be {area} on {squares}",
         "murdoku.relation_occupied_lines": "If {who} were on {rejected}, {other} would have to "
         "be on {squares} by {source}. Each square is in an already occupied row or column "
         "({lines}), so none is available. Therefore {placement}; {other} can only "
@@ -1252,9 +1253,10 @@ PHRASES: dict[str, dict[str, str]] = {
         "murdoku.direction_boundaries": "{clue}, dus **{first}** en **{second}**.",
         "murdoku.with_prior": "Met de eerdere beperkingen geldt: {conclusion}",
         "murdoku.given_relation": "Nu is bekend: {known}. {reason}",
-        "murdoku.prior_area_candidates": "Nu kan {who} {area} alleen op {squares} staan",
-        "murdoku.prior_area_candidates_occupied": "Nu {known} {lines} bezet, "
-        "kan {who} {area} alleen op {squares} staan",
+        "murdoku.prior_area_candidates": "Met de eerdere beperkingen kan {who} "
+        "{area} alleen op {squares} staan",
+        "murdoku.prior_area_candidates_occupied": "Met de eerdere beperkingen en doordat "
+        "{known} {lines} bezet, kan {who} {area} alleen op {squares} staan",
         "murdoku.relation_occupied_lines": "Als {who} op {rejected} stond, moest {other} "
         "volgens {source} op {squares} staan. Elk vakje ligt in een al bezette rij of kolom "
         "({lines}) en valt dus af. Daarom {placement}; {other} kan alleen nog "
