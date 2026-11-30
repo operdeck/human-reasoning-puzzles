@@ -893,9 +893,17 @@ def test_hut_seat_and_role_deductions_name_candidates():
     )
     assert "in de Kamer Noord" not in text
     assert "de resterende vakjes van Greta liggen allemaal in rij 1" not in text
+    assert text.index("minstens drie rijen óf minstens drie kolommen") < text.index(
+        "*aanwijzing 2* sluit r5k4 voor Gerhard uit"
+    )
+    assert text.index("precies drie rijen of kolommen") < text.index(
+        "*aanwijzing 3* sluit r4k8 voor Brunhild uit"
+    )
     unnumbered = murdoku_story.explain(
         example("berghut-murdoku-2.txt").read_text(), numbered=False
     ).markdown()
+    assert "*aanwijzing 2*" not in unnumbered
+    assert "minstens drie rijen óf minstens drie kolommen" in unnumbered
     assert "regel 4 zegt" not in unnumbered.casefold()
     assert "De schuldige zat naast de kachel." in unnumbered
     assert "Brunhild en Waltraud kunnen ieder alleen nog" in unnumbered

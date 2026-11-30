@@ -73,6 +73,7 @@ class _Narrator(generic_story.Narrator):
         self.spoken_placements: set[tuple[str, Square]] = set()
         self.spoken_rule_origins: set[str] = set()
         self.direct_clue_origins: set[str] = set()
+        self.stated_clue_origins: set[str] = set()
         self.told_lines: set[tuple[str, str, int]] = set()
         self.told_line_exclusion_rule = False
         self.line_claim_conclusion: str | None = None
@@ -281,6 +282,7 @@ class _Narrator(generic_story.Narrator):
             statement = self.statements[origin]
             if statement.casefold() in conclusion.casefold():
                 return conclusion
+            self.stated_clue_origins.add(origin)
             return f"{_cap(statement)}, {self.say('so')} {conclusion}."
         for key in ("murdoku.person_single_explained", "murdoku.person_single_evidence"):
             template = self.say.phrases.get(key) or PHRASES[self.say.language][key]
@@ -1869,6 +1871,12 @@ class _Narrator(generic_story.Narrator):
             placement=f"**{self.placed(person, square)}**",
         )
 
+    def _clue_reference(self, label: str) -> str:
+        if self.numbered and label in self.direct_clue_origins | self.stated_clue_origins:
+            origin = next(origin for origin in self.compilation.origins if origin.label == label)
+            return f"*{self.say('expression.clue', number=origin.number)}*"
+        return self.names([label])
+
     def _line_single_clues(
         self,
         person: str,
@@ -1878,14 +1886,6 @@ class _Narrator(generic_story.Narrator):
         history: Sequence[Step],
         before: Model,
     ) -> tuple[str | None, list[str]]:
-        def clue_name(label: str) -> str:
-            if self.numbered and label in self.direct_clue_origins:
-                origin = next(
-                    origin for origin in self.compilation.origins if origin.label == label
-                )
-                return f"*{self.say('expression.clue', number=origin.number)}*"
-            return self.names([label])
-
         exclusions: dict[str, set[Square]] = {}
         for log_index, step in enumerate(self.compilation.model.log):
             if (
@@ -1906,7 +1906,7 @@ class _Narrator(generic_story.Narrator):
         clues = [
             self.say(
                 "murdoku.line_single_excluded",
-                clue=clue_name(label),
+                clue=self._clue_reference(label),
                 who=person,
                 squares=self.say.join([self.places.square(square) for square in sorted(squares)]),
             )
@@ -1931,7 +1931,7 @@ class _Narrator(generic_story.Narrator):
             clues.extend(
                 self.say(
                     "murdoku.line_single_excluded",
-                    clue=clue_name(label),
+                    clue=self._clue_reference(label),
                     who=who,
                     squares=self.places.squares(squares, "and"),
                 )
@@ -2754,7 +2754,7 @@ class _Narrator(generic_story.Narrator):
         details = [
             self.say(
                 "murdoku.line_single_excluded",
-                clue=self.names([label]),
+                clue=self._clue_reference(label),
                 who=who,
                 squares=self.places.squares(values, "and"),
             )
