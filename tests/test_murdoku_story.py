@@ -640,13 +640,25 @@ def test_direction_boundary_candidate_bounds_are_lowercase_after_prefix():
 
 @pytest.mark.parametrize("numbered", [True, False])
 @pytest.mark.parametrize(
-    ("language", "known", "consequence"),
+    ("language", "known", "premise", "consequence"),
     [
-        ("nl", "Nu is bekend: Jun op r3k1", "Haru zit niet in Osaka"),
-        ("en", "With Jun on r3c1 already established", "Haru is not in Osaka"),
+        (
+            "nl",
+            "Nu is bekend: Jun op r3k1",
+            "Nu Jun rij 3 bezet, kan Haru in Osaka alleen op r4k4 staan",
+            "Haru zit niet in Osaka",
+        ),
+        (
+            "en",
+            "With Jun on r3c1 already established",
+            "With Jun occupying row 3, Haru can now only be in Osaka on r4c4",
+            "Haru is not in Osaka",
+        ),
     ],
 )
-def test_relation_deduction_names_earlier_placement(numbered, language, known, consequence):
+def test_relation_deduction_names_earlier_placement(
+    numbered, language, known, premise, consequence
+):
     source = (
         example("japan-2-samen-onderweg.txt")
         .read_text()
@@ -655,6 +667,7 @@ def test_relation_deduction_names_earlier_placement(numbered, language, known, c
     paragraphs = murdoku_story.explain(source, numbered=numbered).paragraphs
     deduction = next(paragraph for paragraph in paragraphs if consequence in paragraph)
     assert known in deduction
+    assert deduction.index(premise) < deduction.index(consequence)
     assert paragraphs.index(deduction) > next(
         index
         for index, paragraph in enumerate(paragraphs)

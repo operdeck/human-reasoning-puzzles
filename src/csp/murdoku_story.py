@@ -651,6 +651,66 @@ class _Narrator(generic_story.Narrator):
                 known.append(self.placed(person, values[0]))
         if not known:
             return reason
+        prior = []
+        if len(relation.variables) == 2:
+            for person in relation.variables:
+                if person not in changed or person not in self.board.people:
+                    continue
+                other = next(variable for variable in relation.variables if variable != person)
+                other_values = [
+                    inference.before.value_of(literal)
+                    for literal in inference.before.options(other)
+                ]
+                if len(other_values) != 1 or (other, other_values[0]) not in self.spoken_placements:
+                    continue
+                before = {
+                    inference.before.value_of(literal)
+                    for literal in inference.before.options(person)
+                }
+                removed = {
+                    step.value
+                    for step in inference.steps
+                    if step.var == person and not step.asserted
+                }
+                for region in sorted(self.board.region_names):
+                    area = {
+                        square
+                        for square in self.board.free
+                        if self.board.region_of(square) == region
+                    }
+                    remaining = before & area
+                    if not remaining or not remaining <= removed or len(remaining) > MAX_LISTED:
+                        continue
+                    if any(
+                        relation.holds(
+                            *(
+                                square if variable == person else other_values[0]
+                                for variable in relation.variables
+                            )
+                        )
+                        for square in area - before
+                    ):
+                        occupied = other_values[0]
+                        lines = []
+                        if isinstance(occupied, Square):
+                            if any(square.row == occupied.row for square in area - before):
+                                lines.append(self.places.line("row", occupied.row))
+                            if any(square.col == occupied.col for square in area - before):
+                                lines.append(self.places.line("col", occupied.col))
+                        prior.append(
+                            self.say(
+                                "murdoku.prior_area_candidates_occupied"
+                                if lines
+                                else "murdoku.prior_area_candidates",
+                                who=person,
+                                area=self.places.region(self.board.region_names[region]),
+                                squares=self.places.squares(remaining, "or"),
+                                known=other,
+                                lines=self.say.join(lines),
+                            )
+                        )
+        if prior:
+            reason = self.say.join(prior) + ". " + reason
         return self.say("murdoku.given_relation", known=self.say.join(known), reason=reason)
 
     def _furthest_exclusion(self, inference: Inference, conclusion: str) -> str | None:
