@@ -1335,6 +1335,80 @@ class Narrator:
         ]
         return (self.say.join(said), False) if said else None
 
+    def _case_prior_placements(
+        self, inference: Inference, step: Step, needed: Sequence[int], history: Sequence[Step]
+    ) -> list[str]:
+        """Find earlier placement exclusions needed by a displayed relation deduction."""
+        relations = {relation.name: relation for relation in self.model.relations}
+        candidates = {
+            var: {inference.before.value_of(literal) for literal in inference.before.options(var)}
+            for var in self.visible
+        }
+        exclusions = [
+            item
+            for item in history
+            if not item.asserted
+            and item.placing is not None
+            and item.var in candidates
+            and item.placing[0] in self.visible
+            and len(item.sources) == 1
+            and item.sources[0] in self.constraints
+            and item.sources[0] not in self.domains
+        ]
+        result: dict[tuple[tuple[str, Any], str], list[str]] = {}
+        seen: set[tuple[str, Any]] = set()
+        for index in needed:
+            item = step.trail[index]
+            relation = relations.get(item.sources[0]) if item.sources else None
+            if (
+                not item.asserted
+                and relation is not None
+                and all(var in candidates for var in relation.variables)
+            ):
+                for exclusion in exclusions:
+                    if (
+                        exclusion.var == item.var
+                        or exclusion.var == step.var
+                        or exclusion.var not in relation.variables
+                        or exclusion.value in candidates[exclusion.var]
+                        or (exclusion.var, exclusion.value) in seen
+                    ):
+                        continue
+                    options = [
+                        {item.value}
+                        if var == item.var
+                        else candidates[var] | {exclusion.value}
+                        if var == exclusion.var
+                        else candidates[var]
+                        for var in relation.variables
+                    ]
+                    count = 1
+                    for values in options:
+                        count *= len(values)
+                    if count > 512 or not any(
+                        relation.holds(*values) for values in product(*options)
+                    ):
+                        continue
+                    assert exclusion.placing is not None
+                    result.setdefault((exclusion.placing, exclusion.sources[0]), []).append(
+                        self.placed(exclusion.var, exclusion.value)
+                    )
+                    seen.add((exclusion.var, exclusion.value))
+            if item.var in candidates:
+                if item.asserted:
+                    candidates[item.var] = {item.value}
+                else:
+                    candidates[item.var].discard(item.value)
+        return [
+            self.say(
+                "generic.case_prior_exclusion",
+                placement=self.placed(*placement),
+                target=self.say.join(targets),
+                source=self.names([source]),
+            )
+            for (placement, source), targets in result.items()
+        ]
+
     def _what_if(self, inference: Inference, history: Sequence[Step]) -> str:
         step = next(step for step in inference.steps if step.rule == "what_if")
         needed = essential(self.model, history, step)
@@ -1358,6 +1432,7 @@ class Narrator:
                     extra.append(index)
             if len(extra) <= 8:
                 needed = sorted([*needed, *extra])
+        prior = self._case_prior_placements(inference, step, needed, history)
         shown: list[str] = []
         shown_pairs: set[tuple[str, Any]] = set()
         eliminated: list[tuple[str, Any]] = []
@@ -1454,15 +1529,17 @@ class Narrator:
                 for index in range(0, len(shown), CASE_STEPS_PER_SENTENCE)
             ]
             return self.say(
-                "generic.what_if_segmented",
+                "generic.what_if_segmented_prior" if prior else "generic.what_if_segmented",
                 assumed=assumed,
+                prior=self.say.join(prior),
                 trail=" ".join(sentences),
                 breaks=breaks,
                 refuted=refuted,
             )
         return self.say(
-            "generic.what_if",
+            "generic.what_if_prior" if prior else "generic.what_if",
             assumed=assumed,
+            prior=self.say.join(prior),
             trail="; ".join(shown),
             breaks=breaks,
             refuted=refuted,

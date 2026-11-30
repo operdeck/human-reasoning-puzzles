@@ -490,12 +490,17 @@ PHRASES: dict[str, dict[str, str]] = {
         "{outside}; therefore {conclusion}.",
         "generic.other": "**{rule}.** {conclusion}.",
         "generic.what_if": "**Suppose {assumed}.** Then {trail}; but {breaks}; so {refuted}.",
+        "generic.what_if_prior": "**Suppose {assumed}.** Earlier, {prior}. "
+        "Then {trail}; but {breaks}; so {refuted}.",
         "generic.what_if_segmented": "**Suppose {assumed}.** {trail} But {breaks}, so {refuted}.",
+        "generic.what_if_segmented_prior": "**Suppose {assumed}.** Earlier, {prior}. "
+        "{trail} But {breaks}, so {refuted}.",
         "generic.what_if_direct": "**Suppose {assumed}.** Then {breaks}; so {refuted}.",
         "generic.trail_start": "Then {items}.",
         "generic.trail_continue": "Next {items}.",
         "generic.trail_place": "{placement} by {sources}",
         "generic.trail_only": "{placement} is the only option",
+        "generic.case_prior_exclusion": "{placement} ruled out {target} by {source}",
         "generic.breaks": "{source} fails",
         "generic.remaining_values": "{variable} = {values}",
         "generic.breaks_relation": "{options} break {source}",
@@ -1181,13 +1186,18 @@ PHRASES: dict[str, dict[str, str]] = {
         "generic.other": "**{rule}.** {conclusion}.",
         "generic.what_if": "**Stel {assumed}.** Daaruit volgt: {trail}; maar dan {breaks}; "
         "dus {refuted}.",
+        "generic.what_if_prior": "**Stel {assumed}.** Eerder {prior}. "
+        "Daaruit volgt: {trail}; maar dan {breaks}; dus {refuted}.",
         "generic.what_if_segmented": "**Stel {assumed}.** {trail} Maar dan {breaks}, "
         "dus {refuted}.",
+        "generic.what_if_segmented_prior": "**Stel {assumed}.** Eerder {prior}. "
+        "{trail} Maar dan {breaks}, dus {refuted}.",
         "generic.what_if_direct": "**Stel {assumed}.** Dan {breaks}; dus {refuted}.",
         "generic.trail_start": "Daaruit volgt: {items}.",
         "generic.trail_continue": "Verder: {items}.",
         "generic.trail_place": "{placement} door {sources}",
         "generic.trail_only": "{placement} is de enige mogelijkheid",
+        "generic.case_prior_exclusion": "sloot {placement} {target} uit door {source}",
         "generic.breaks": "klopt {source} niet meer",
         "generic.remaining_values": "{variable} = {values}",
         "generic.breaks_relation": "botsen {options} met {source}",

@@ -229,7 +229,10 @@ def test_a_what_if_names_the_rule_it_breaks_and_the_intermediate_placements():
     story = told("calcudoku_6_6x6.txt")
     assert story.complete
     first = next(p for p in story.paragraphs if p.startswith("**Suppose r2c2 = 6.**"))
-    assert "r2c3 cannot be 2 by *18x cage r2c2 r2c3 r3c3*; r4c3 = 2" in first
+    assert "Earlier, r1c3 = 4 ruled out r1c2 = 4 by *4 once in row 1*" in first
+    assert first.index("r1c3 = 4 ruled out") < first.index("r2c1 cannot be 3")
+    assert "r2c3 cannot be 2 by *18x cage r2c2 r2c3 r3c3*" in first
+    assert first.index("r2c3 cannot be 2") < first.index("r4c3 = 2")
     assert "r4c2 cannot be 4 and r5c2 cannot be 1 by *4x cage" in first
     assert "r4c2 = 1 is the only option" in first
     assert "r1c4\u2013r1c6 cannot be 3 by *3 once in row 1*" in first
@@ -243,6 +246,8 @@ def test_a_what_if_names_the_rule_it_breaks_and_the_intermediate_placements():
     assert "r2c5 cannot be 1, 4 or 5 by *12+ cage" in second
     assert "r2c5 = 6 is the only option" in second
     third = next(p for p in story.paragraphs if p.startswith("**Suppose r1c2 = 2.**"))
+    assert "ruled out r1c2 = 3" not in third
+    assert "ruled out r1c2 = 4" not in third
     assert "r2c1 cannot be 1, 4 or 6 by *13+ cage" in third
     assert "r2c1 = 5 is the only option" in third
     assert (
@@ -286,6 +291,7 @@ def test_calcudoku_case_cites_shared_line_uniqueness(language, premise, case):
 
 def test_case_contradiction_shows_candidates_in_dutch():
     text = told("calcudoku_6_6x6.txt", "nl").markdown()
+    assert "Eerder sloot r1c3 = 4 r1c2 = 4 uit door *4 once in row 1*" in text
     assert ("r1c5 = 1, 2 of 6, r1c6 = 1, 2 of 6 en r2c6 = 3 met *9+ cage r1c5 r1c6 r2c6*") in text
     assert ". Verder: " in text
     assert ". Maar dan " in text
