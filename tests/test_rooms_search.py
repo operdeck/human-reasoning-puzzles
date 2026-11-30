@@ -48,6 +48,8 @@ def test_clue_kinds_and_areas_are_recognised():
     assert rooms_search.kind_of("Ada in area of Ben") == "together"
     assert rooms_search.kind_of("not (Ada in area of Ben)") == "together"
     assert rooms_search.kind_of("exactly 1 of (Ada in area:c; Ben in area:c)") == "choice"
+    choice_with_alone = "exactly 2 of (count (people in area of Ada) = 1; Ada in area:c)"
+    assert rooms_search.kind_of(choice_with_alone) == "choice"
     assert rooms_search.kind_of("count (people in area:a) = 0") == "empty"
     assert rooms_search.kind_of("sum (ages in area:a) = 54") == "age"
     assert rooms_search.kind_of("max (age in area:a) <= 27") == "age"

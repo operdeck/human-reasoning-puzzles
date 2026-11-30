@@ -99,10 +99,14 @@ def kind_of(line: str) -> str:
     """The clue kind a line uses, named as `KINDS` names it.
 
     A line is shared expression language: "alone" and "together" are the two
-    idioms `count (people in area of P) = 1` and `P in area of Q`.
+    idioms `count (people in area of P) = 1` and `P in area of Q`. A choice is
+    classified by its own form first, since its clauses may use any of those
+    idioms.
     """
     if line.startswith("sum (") or line.startswith("max ("):
         return "age"
+    if line.startswith("exactly"):
+        return "choice"
     if "dir:" in line:
         return "dir"
     if " beside " in line:
@@ -111,8 +115,6 @@ def kind_of(line: str) -> str:
         return "alone" if line.startswith("count (") else "together"
     if "count (people in area:" in line:
         return "empty"
-    if line.startswith("exactly"):
-        return "choice"
     return "in"
 
 
