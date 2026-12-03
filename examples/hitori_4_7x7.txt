@@ -1,0 +1,14 @@
+# Hitori 7x7: chains. The repeated numbers only resolve through a chain of
+# implications, so the ladder needs its chain rung.
+# Shaded: r2c2, r2c4, r2c6, r3c3, r3c5, r4c2, r4c6, r5c5, r6c2, r6c4, r6c7,
+# r7c3.
+Family: hitori
+Size: 7
+Grid:
+1 6 4 2 3 7 5
+5 6 3 3 1 1 6
+2 4 4 3 1 1 7
+4 4 2 5 7 3 3
+6 7 1 4 3 3 2
+7 7 6 4 2 5 2
+3 5 6 6 4 2 1

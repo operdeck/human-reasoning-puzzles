@@ -47,6 +47,8 @@ from .futoshiki import cell_name as futoshiki_cell
 from .hidato import Puzzle as Hidato
 from .hidato import cell_assignment as hidato_numbers
 from .hidato import parse_cell as hidato_cell
+from .hitori import Puzzle as Hitori
+from .hitori import cell_name as hitori_cell
 from .kakurasu import Puzzle as Kakurasu
 from .kakuro import Puzzle as Kakuro
 from .kakuro import cell_name as kakuro_cell
@@ -1113,6 +1115,53 @@ def mosaic_picture(
                     anchor="mm",
                     halo=WHITE if shade(r, c) == WHITE or interactive else tile,
                 )
+
+    return _number_grid(
+        puzzle.size,
+        cell,
+        shade,
+        lambda r, c: (None, INK),
+        lambda a, b: True,
+        overlay=overlay,
+        interactive=interactive,
+    )
+
+
+def hitori_picture(
+    puzzle: Hitori,
+    solution: Mapping[str, bool] | None = None,
+    *,
+    cell: int = 64,
+    interactive: bool = False,
+) -> Canvas:
+    """Numbers on a grid; the solution shades cells while every number stays readable.
+
+    Numbers are drawn on the canvas's top layer with a halo, so a player can shade
+    under them and still read the grid.
+    """
+    solution = None if interactive else solution
+    tile = (38, 42, 56)
+
+    def shaded(r: int, c: int) -> bool:
+        return bool((solution or {}).get(hitori_cell((r, c))))
+
+    def shade(r: int, c: int) -> RGB:
+        return tile if shaded(r, c) else WHITE
+
+    def overlay(canvas: Canvas) -> None:
+        margin = cell // 2
+        with canvas.above():
+            for r in range(puzzle.size):
+                for c in range(puzzle.size):
+                    dark = shaded(r, c)
+                    canvas.text(
+                        (margin + c * cell + cell / 2, margin + r * cell + cell * 0.56),
+                        str(puzzle.numbers[r][c]),
+                        WHITE if dark else INK,
+                        int(cell * 0.45),
+                        anchor="mm",
+                        halo=WHITE if not dark or interactive else tile,
+                    )
 
     return _number_grid(
         puzzle.size,

@@ -36,6 +36,7 @@ BEYOND_DEDUCTION = {
     "killer_5_6x6",
     "skyscrapersudoku_3_6x6",
     "food-murdoku-3",
+    "hitori_5_7x7",
     "menu-murdoku-3",
     "prrrdoku2",
     "pattern_4_10x10",

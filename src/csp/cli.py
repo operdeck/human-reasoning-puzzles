@@ -26,6 +26,7 @@ from . import (
     futoshiki,
     generic_story,
     hidato,
+    hitori,
     icons,
     kakurasu,
     kakuro,
@@ -164,6 +165,9 @@ def load(text: str, kind: str) -> Puzzle:
     if kind == "mosaic":
         model, mosaic_puzzle = mosaic.compile_puzzle(text)
         return Puzzle(kind, model, partial(mosaic.render, mosaic_puzzle))
+    if kind == "hitori":
+        model, hitori_puzzle = hitori.compile_puzzle(text)
+        return Puzzle(kind, model, partial(hitori.render, hitori_puzzle))
     if kind == "towers":
         model, towers_puzzle = towers.compile_puzzle(text)
         return Puzzle(kind, model, partial(towers.render, towers_puzzle))
@@ -490,6 +494,7 @@ def make_image(
         "rectangles": (rectangles.parse, picture.rectangles_picture),
         "dominosa": (dominosa.parse, picture.dominosa_picture),
         "mosaic": (mosaic.parse, picture.mosaic_picture),
+        "hitori": (hitori.parse, picture.hitori_picture),
         "towers": (towers.parse, picture.towers_picture),
         "battleships": (battleships.parse, picture.battleships_picture),
         "logicgrid": (logicgrid.parse, picture.logicgrid_picture),

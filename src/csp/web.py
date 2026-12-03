@@ -102,6 +102,7 @@ ITEMS = {
     "kakurasu": [Item("filled", "Shaded", "filled")],
     "battleships": [Item("ship", "Ship", "filled")],
     "mosaic": [Item("black", "Black", "filled")],
+    "hitori": [Item("shaded", "Shaded", "filled")],
     "pattern": [Item("filled", "Filled", "filled")],
     "thermometers": [Item("mercury", "Mercury", "mercury")],
     "map": [

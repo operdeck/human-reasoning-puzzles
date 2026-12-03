@@ -1,0 +1,15 @@
+# Hitori 8x8: cover2. The largest board the ladder still closes with counting pairs;
+# whole rows of repeated numbers have to be resolved together.
+# Shaded: r1c4, r1c6, r1c8, r2c1, r3c2, r3c4, r3c6, r3c8, r4c3, r4c7, r5c1,
+# r5c4, r5c6, r6c2, r6c7, r7c5, r8c1, r8c3, r8c6, r8c8.
+Family: hitori
+Size: 8
+Grid:
+4 6 5 1 1 1 8 8
+1 1 2 8 4 3 6 7
+1 5 4 1 6 3 3 3
+7 5 5 1 2 6 3 8
+7 7 6 6 3 3 2 1
+2 2 7 6 5 8 8 3
+3 2 8 4 4 1 5 6
+3 3 3 2 8 7 7 6

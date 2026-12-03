@@ -52,6 +52,7 @@ KINDS = (
     "hidato",
     "thermometers",
     "bridges",
+    "hitori",
 )
 
 FAMILY_KINDS = {
@@ -92,6 +93,7 @@ FAMILY_KINDS = {
     "thermometers": "thermometers",
     "bridges": "bridges",
     "hashiwokakero": "bridges",
+    "hitori": "hitori",
     "picross": "pattern",
 }
 

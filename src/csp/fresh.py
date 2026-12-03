@@ -6,6 +6,7 @@ solution and layout. Use these builders when an example needs its own board.
 """
 
 import itertools
+import math
 import random
 import re
 import zlib
@@ -19,6 +20,7 @@ from csp import (
     bruteforce,
     dominosa,
     hidato,
+    hitori,
     kakuro,
     magnets,
     mapcolour,
@@ -68,6 +70,7 @@ FAMILIES = (
     "kakurasu",
     "rooms",
     "bridges",
+    "hitori",
 )
 SUDOKU_BOXES = {4: (2, 2), 6: (2, 3), 9: (3, 3)}
 REGION_NAMES = [
@@ -1815,9 +1818,105 @@ def fresh(
         return fresh_rooms(size, rng, tier, comment)
     if family == "bridges":
         return fresh_bridges(size, rng, open_share, comment)
+    if family == "hitori":
+        return fresh_hitori(size, rng, open_share, comment)
     if family in SUDOKU_VARIANTS:
         return fresh_sudoku_variant(family, size, rng, open_share, comment)
     raise ValueError(f"no fresh builder for {family}; choose from {', '.join(FAMILIES)}")
+
+
+def fresh_hitori(
+    size: int, rng: random.Random, open_share: float = 0.5, comment: str = ""
+) -> str | None:
+    """A new Hitori: a valid shading, a Latin grid, then shaded cells echoing a neighbour.
+
+    The shading is an independent set whose open cells stay connected, so it is a
+    legal answer by construction. A random cyclic Latin square gives every line
+    distinct numbers; each shaded cell then copies an orthogonal neighbour's
+    number, which is the duplicate the player has to resolve. Boards with a second
+    answer are redrawn. `open_share` lowers the share of shaded cells, so a larger
+    value asks for a board with fewer forced shadings.
+    """
+    if size not in hitori.SIZES:
+        raise ValueError(
+            f"fresh Hitori boards are {hitori.SIZES.start} to {hitori.SIZES[-1]} square"
+        )
+    share = 0.45 - 0.25 * open_share
+    wanted = round(size * size * share)
+    for _ in range(300):
+        shading = _hitori_shading(size, rng, wanted)
+        if shading is None:
+            continue
+        numbers = _hitori_numbers(size, shading, rng)
+        text = _hitori_text(numbers, size, comment)
+        if is_unique(text):
+            return text
+    return None
+
+
+def _hitori_shading(size: int, rng: random.Random, wanted: int) -> set[Cell] | None:
+    """An independent set of cells whose complement stays orthogonally connected."""
+    shaded: set[Cell] = set()
+
+    def open_cells() -> set[Cell]:
+        return set(_cells(size)) - shaded
+
+    def connected(cells: set[Cell]) -> bool:
+        if not cells:
+            return True
+        seen = {next(iter(cells))}
+        queue = list(seen)
+        while queue:
+            row, col = queue.pop()
+            for near in ((row - 1, col), (row + 1, col), (row, col - 1), (row, col + 1)):
+                if near in cells and near not in seen:
+                    seen.add(near)
+                    queue.append(near)
+        return seen == cells
+
+    order = _cells(size)
+    rng.shuffle(order)
+    for cell in order:
+        if len(shaded) >= wanted:
+            break
+        row, col = cell
+        if any((row + dr, col + dc) in shaded for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1))):
+            continue
+        shaded.add(cell)
+        if not connected(open_cells()):
+            shaded.discard(cell)
+    return shaded if connected(open_cells()) else None
+
+
+def _hitori_numbers(size: int, shaded: set[Cell], rng: random.Random) -> list[list[int]]:
+    """A Latin square, then each shaded cell copies an orthogonal neighbour's number."""
+    step = next(a for a in rng.sample(range(1, size), size - 1) if _coprime(a, size))
+    symbols = list(range(1, size + 1))
+    rng.shuffle(symbols)
+    rows = list(range(size))
+    cols = list(range(size))
+    rng.shuffle(rows)
+    rng.shuffle(cols)
+    numbers = [[symbols[(row * step + col) % size] for col in cols] for row in rows]
+    for cell in sorted(shaded):
+        row, col = cell
+        near = [
+            (row + dr, col + dc)
+            for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1))
+            if 0 <= row + dr < size and 0 <= col + dc < size
+        ]
+        source = rng.choice(near)
+        numbers[row][col] = numbers[source[0]][source[1]]
+    return numbers
+
+
+def _coprime(first: int, second: int) -> bool:
+    return math.gcd(first, second) == 1
+
+
+def _hitori_text(numbers: list[list[int]], size: int, comment: str) -> str:
+    rows = [" ".join(str(value) for value in row) for row in numbers]
+    return "\n".join(_header(comment, "Family: hitori", f"Size: {size}", "Grid:", *rows)) + "\n"
 
 
 def fresh_bridges(

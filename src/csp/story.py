@@ -1742,6 +1742,9 @@ FAMILY_RULES = {
     "behind it.",
     "mosaic": "Colour every cell black or white; a number says how many cells in the 3x3 "
     "block around it, itself included, are black.",
+    "hitori": "Shade cells so no row or column shows a number twice among its unshaded "
+    "cells, two shaded cells never share an edge, and every unshaded cell stays "
+    "connected to the rest.",
     "dominosa": "Cover the whole grid with dominoes so that every pair of numbers from the "
     "full set (0-0, 0-1, ... up to the highest number) is used exactly once. Each cell "
     "shows its number as dots, the way a domino stone does; a cell without dots is a 0.",
