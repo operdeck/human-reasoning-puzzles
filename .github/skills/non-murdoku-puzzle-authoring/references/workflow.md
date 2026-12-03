@@ -111,8 +111,11 @@ Read this for the full non-Murdoku generate, rate, name and audit workflow.
    family still cannot reach under coverage gaps in
    `../../../docs/puzzle-collection.md`.
    Re-export the web collection and check its puzzle links and group preview.
-   The index shows one representative unsolved `static` SVG per `section`,
-   alongside one or two compact link columns, not an image per puzzle.
+   The index shows the same card picture as the README gallery card for each
+   `section` (declared once in `csp.collection.SECTION_PREVIEWS` and copied by
+   `--export`), alongside one or two compact link columns, not an image per
+   puzzle. Add or change a card by updating that mapping and the README row
+   together: a test parses the gallery and fails if they disagree.
    It shares the booklet's numbering and sections (including separate Binairo
    and Tango groups), not a separate manual gallery.
    Then audit the whole collection:

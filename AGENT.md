@@ -466,13 +466,19 @@ from clue suggestions. `--suggest` closes the kept drafts with
 resolved after every other figure. Drafts go to the git-ignored `drafts/`
 folder.
 
-The web index is the full visual inventory. Show one representative unsolved
-`static` SVG per existing `section`, including each Murdoku series, not one
-image per puzzle or one for all Murdoku. Keep the table-like rows compact:
-thumbnail first, then puzzle links in one or two columns. Preserve
-`collection.arrange` sections and numbering, including separate Binairo and
-Tango groups. Keep static paths in index metadata; never use solution pictures
-for previews. Check narrow/desktop layouts and puzzle-link navigation.
+The web index is the full visual inventory. Every family section shows the same
+card picture as its README gallery card, declared once in
+`collection.SECTION_PREVIEWS`: `--export` copies that exact `docs/images` file into
+the site and marks the section's first entry with `preview`, and the app and the
+prerendered pages fall back to the entry's unsolved `static` picture only when a
+section has no card. Most cards are solved pictures, which is why the index reads
+as colourful as the README; a test parses the README gallery to keep the two in
+step, so never draw a one-off thumbnail. Show one preview per `section`, including
+each Murdoku series, not one image per puzzle or one for all Murdoku. Keep the
+table-like rows compact: thumbnail first, then puzzle links in one or two
+columns. Preserve `collection.arrange` sections and numbering, including separate
+Binairo and Tango groups. Check narrow/desktop layouts and puzzle-link
+navigation.
 
 ## Current rule coverage, measured
 

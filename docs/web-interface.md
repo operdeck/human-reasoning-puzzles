@@ -74,6 +74,15 @@ repository topics, site verification and sitemap submission.
   `#family-tents-and-trees`), in both the prerendered and the live index. The
   router opens the index at such a hash instead of treating it as a puzzle id;
   the README gallery links to these anchors.
+- **Section cards:** each family section's thumbnail is the same picture as its
+  README gallery card, not the unsolved static board. `collection.SECTION_PREVIEWS`
+  names the `docs/images` file once; `--export` copies it into the site and marks
+  the section's first index entry with `preview`, and both the app and the
+  prerendered pages still fall back to the entry's `static` SVG when a section has
+  no card (the Murdoku series and the Sudoku variants have none). Adding a card
+  means updating that mapping and the README row together; a test parses the
+  gallery and fails when they disagree. Most cards are solved pictures, so a
+  preview gives that one puzzle away by design.
 
 ## Installable app (PWA)
 
