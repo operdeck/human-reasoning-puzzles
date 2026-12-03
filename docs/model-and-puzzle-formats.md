@@ -71,6 +71,7 @@ for player-facing ratings.
 | Map | Region | Four colours per region; `AT_MOST_ONE` per border and colour. |
 | Thermometers | Cell | Boolean filled/empty; a filled-prefix relation per thermometer and a `COUNT` per row and column. |
 | Bridges | Neighbouring island pair | Multiplicity 0, 1 or 2; hidden reified bridge units feed island `COUNT` totals, first units cannot cross, and a connectivity graph joins all islands. |
+| Hitori | Cell | Boolean shaded/open; a `COUNT` per repeated number in a line, `AT_MOST_ONE` per adjacent pair, and one graph over the open cells. |
 | Kakuro | White cell | Digits 1 to 9; one relation per run: distinct digits that add up to the clue. |
 | Hidato / Numbrix | Number | One variable per number, whose values are the open cells; exactly one cell per number and one number per cell; consecutive numbers are a two-variable adjacency relation (corners count for Hidato only). |
 | Killer, Arrow, Even/Odd, Sandwich and Skyscraper Sudoku | Cell | Sudoku exact cover plus one relation per variant rule over its cells (`sudoku.Rule`): a cage's distinct sum, an arrow's sum, a digit's parity, the digits between the 1 and the top digit, or how many digits are seen from an edge. |
@@ -106,6 +107,34 @@ An explicit exclusion states that the second requires the first; a count
 forbids a second bridge when either endpoint is numbered one.
 The first indicator controls the connectivity edge and crossing exclusions.
 The independent search validates island totals, crossing and connectivity.
+
+## Hitori
+
+```text
+Family: hitori
+Size: 5
+Grid:
+1 2 3 4 5
+5 4 3 2 1
+...
+```
+
+Shade some cells so that every row and column shows each number at most once among
+its unshaded cells, two shaded cells never share an edge, and the unshaded cells
+stay one orthogonally connected region. `Size:` is the square's side (4 to 12);
+`Grid:` has one line of numbers per row.
+
+Each cell is one Boolean (`shaded`), defined by `EXACTLY_ONE`. A number that
+repeats `k` times in a line gets one `COUNT` over its shaded cells allowing
+`k-1` to `k` shadings, which is "at most one stays unshaded"; adjacent cells get
+an `AT_MOST_ONE` that forbids a second shading without ever forcing one; and the
+unshaded cells form one graph constraint over all cells, with node presence doing
+the work, so a shading that would split the board is refused. No new core
+primitive is involved.
+
+The family ships five original examples of increasing difficulty:
+`hitori_1_5x5` (`cover2`), `hitori_2_6x6` (`cover2`), `hitori_3_8x8`
+(`cover2`), `hitori_4_7x7` (`chains`) and `hitori_5_7x7` (`what_if`).
 
 ## Sudoku and variants
 

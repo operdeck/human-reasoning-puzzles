@@ -1,5 +1,10 @@
 Read this when generating or reviewing a board from the newer families.
 
+**Every new family ships five original examples of increasing difficulty** — not
+one token example. Order them by measured grade and size, give each a one-line
+comment with its grade, and record any tier the ladder cannot reach in
+`docs/puzzle-collection.md`.
+
 ## Rooms
 
 Rooms is not a cell grid: people choose a value (a room) from a plan. A room may
@@ -27,6 +32,19 @@ explicitly: a second bridge requires a first. A neighbour numbered one cannot
 take a double bridge. These generic count and exclusion constraints expose
 obvious deductions without introducing weighted or puzzle-specific core rules.
 The connected graph uses only the first unit; loops are allowed.
+
+## Hitori
+
+`fresh hitori` grows a connected shading with no two shaded cells touching, gives
+each line a random Latin ordering, then copies a neighbour's number into every
+shaded cell, so the duplicates are the deduction. Boards with a second answer are
+redrawn; `--open-share` lowers the share of shaded cells.
+
+The ladder reaches `cover2`, `chains` and `what_if` on these boards. It does not
+produce `single`, `count` or `reach` examples: uniqueness leans on a repeated
+number's pair of cells (a `cover2` combination) or on the connectedness of the
+open cells, so that gap is recorded under coverage gaps instead of shipping a
+trivial board. Keep numbers in 1..Size for readable pictures.
 
 ## Towers, Mosaic, Dominosa, Rectangles, Magnets, Undead, Pattern and Map
 

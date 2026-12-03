@@ -35,11 +35,13 @@ Kakuro, Kakurasu and the Zebra logic grid have no hard one; Minesweeper, Light
 Up and Battleships have no easy board;
 Map has no medium board because its pairwise rules jump from `single` to
 `chains`; Undead and Pattern have nothing between `relations` and `what_if`.
-Sandwich and Skyscraper Sudoku stop at 6 × 6.
+Sandwich and Skyscraper Sudoku stop at 6 × 6. Hitori has no easy board either:
+its uniqueness rests on a repeated number's pair of cells or on the connectedness
+of the open cells, so the five samples span `cover2`, `chains` and `what_if`.
 
 ## Beyond deduction
 
-16 of the 205 published puzzles need this solver's *What if* trials
+17 of the 210 published puzzles need this solver's *What if* trials
 (`what_if`). `puzzle-lab rate` reports them as `deductive: false`, the web index
 badges them, and `tests/test_web.py` pins the list.
 
