@@ -136,7 +136,7 @@ list of supported puzzle families.
 </tr>
 <tr>
 <td><strong><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-hitori">Hitori</a></strong><br>Shade cells so no row or column repeats an unshaded number, shaded cells never touch, and the rest stays connected.<br><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-hitori"><img src="docs/images/hitori_1_5x5-solution.png" width="150" alt="Solved Hitori puzzle"></a></td>
-<td></td>
+<td><strong><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-slitherlink">Slitherlink</a></strong><br>Draw one closed loop along the grid lines; each number counts how many of its cell's four sides are on the loop.<br><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-slitherlink"><img src="docs/images/slitherlink_1_5x5-solution.png" width="150" alt="Solved Slitherlink puzzle"></a></td>
 <td></td>
 </tr>
 </table>

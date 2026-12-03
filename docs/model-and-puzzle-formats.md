@@ -72,6 +72,7 @@ for player-facing ratings.
 | Thermometers | Cell | Boolean filled/empty; a filled-prefix relation per thermometer and a `COUNT` per row and column. |
 | Bridges | Neighbouring island pair | Multiplicity 0, 1 or 2; hidden reified bridge units feed island `COUNT` totals, first units cannot cross, a connectivity graph joins all islands, and one pair count forbids loops. |
 | Hitori | Cell | Boolean shaded/open; a `COUNT` per repeated number in a line, `AT_MOST_ONE` per adjacent pair, and one graph over the open cells. |
+| Slitherlink | Lattice edge | Boolean per grid edge; a `COUNT` per numbered cell and per lattice point, a reified "point on the line" literal, and one graph over the drawn edges. |
 | Kakuro | White cell | Digits 1 to 9; one relation per run: distinct digits that add up to the clue. |
 | Hidato / Numbrix | Number | One variable per number, whose values are the open cells; exactly one cell per number and one number per cell; consecutive numbers are a two-variable adjacency relation (corners count for Hidato only). |
 | Killer, Arrow, Even/Odd, Sandwich and Skyscraper Sudoku | Cell | Sudoku exact cover plus one relation per variant rule over its cells (`sudoku.Rule`): a cage's distinct sum, an arrow's sum, a digit's parity, the digits between the 1 and the top digit, or how many digits are seen from an edge. |
@@ -137,6 +138,40 @@ primitive is involved.
 The family ships five original examples of increasing difficulty:
 `hitori_1_5x5` (`cover2`), `hitori_2_6x6` (`cover2`), `hitori_3_8x8`
 (`cover2`), `hitori_4_7x7` (`chains`) and `hitori_5_7x7` (`what_if`).
+
+## Slitherlink
+
+```text
+Family: slitherlink
+Size: 5
+Grid:
+. 3 . . 2
+2 . . 3 .
+...
+```
+
+Draw one closed loop along the grid lines. Every number says how many of its
+cell's four sides are on the loop. Each lattice point is either off the line or
+has exactly two line ends, and all drawn edges form that one loop. `Size:` is the
+square's side (3 to 12); `Grid:` has one clue line per row, `.` for no number.
+
+The board is the lattice between the cells, so the variables are the
+`2n(n + 1)` grid edges, named `h1c1` (a horizontal edge starting at the point in
+row 1, column 1) and `v1c1` (vertical). Every edge is one Boolean. A numbered cell
+gets one `COUNT` over its four edges; every lattice point gets one `COUNT` over
+its incident edges allowing `{0, 2}`. A hidden reified "this point is on the
+line" literal per point (`COUNT` allowed `{1, 2}`) feeds one graph over the
+points with the edges as links, so degree 0 or 2 plus one connected used
+subgraph is exactly a single closed curve. No new core primitive is involved.
+
+The family ships five original examples: `slitherlink_1_5x5` (`count`),
+`slitherlink_2_6x6` (`subsumption`), `slitherlink_3_8x8` (`cover3`),
+`slitherlink_4_7x7` (`closure`) and `slitherlink_5_7x7` (`what_if`).
+
+For the web player an edge loop exports the generic `links` block with one-bit
+segments (`values: ["0", "1"]`) and a pre-rendered line for the drawn state, so
+the player needs no family knowledge: tap an edge to toggle it, or use the
+"Line"/"Erase" tools.
 
 ## Sudoku and variants
 

@@ -38,10 +38,13 @@ Map has no medium board because its pairwise rules jump from `single` to
 Sandwich and Skyscraper Sudoku stop at 6 × 6. Hitori has no easy board either:
 its uniqueness rests on a repeated number's pair of cells or on the connectedness
 of the open cells, so the five samples span `cover2`, `chains` and `what_if`.
+Slitherlink starts at `count` and then jumps: its five samples go from `count` to
+`subsumption`, `cover3`, `closure` and `what_if`, with no `reach`/`cut`/`chains`
+board in between.
 
 ## Beyond deduction
 
-17 of the 210 published puzzles need this solver's *What if* trials
+18 of the 215 published puzzles need this solver's *What if* trials
 (`what_if`). `puzzle-lab rate` reports them as `deductive: false`, the web index
 badges them, and `tests/test_web.py` pins the list.
 

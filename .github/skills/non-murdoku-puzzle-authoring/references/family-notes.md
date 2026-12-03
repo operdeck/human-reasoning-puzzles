@@ -49,6 +49,24 @@ number's pair of cells (a `cover2` combination) or on the connectedness of the
 open cells, so that gap is recorded under coverage gaps instead of shipping a
 trivial board. Keep numbers in 1..Size for readable pictures.
 
+## Slitherlink
+
+`fresh slitherlink` grows a random hole-free polyomino on the cell grid and uses
+its boundary as the loop, so every lattice point already has degree two; a pinch
+point (a diagonal join) is rejected. Each cell's clue counts its sides on that
+boundary, and clues are thinned while the answer stays unique — `--open-share`
+asks for fewer clues. The sample set starts at `count` and jumps to
+`subsumption`, `cover3`, `closure` and `what_if`; there is no `reach`/`cut`/`chains`
+board yet, which is recorded under coverage gaps.
+
+The model is edge-centric: one Boolean per lattice edge, a `COUNT` per numbered
+cell and per point (`{0, 2}`), and one graph over the points a line passes
+through, fed by a reified "point is used" literal. Do not add loops by hand: the
+boundary construction and the brute force both enforce the single-loop rule. The
+web player uses the generic `links` block with one-bit edges (`values: ["0", "1"]`)
+and a pre-rendered line drawing, so no TypeScript change is needed for a new edge
+family.
+
 ## Towers, Mosaic, Dominosa, Rectangles, Magnets, Undead, Pattern and Map
 
 These eight families share one authoring loop, and its lessons apply to any new
