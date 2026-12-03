@@ -1004,7 +1004,8 @@ export class PuzzleView {
         rect.setAttribute("tabindex", "0");
         rect.setAttribute("role", "button");
         const total = this.bundle.links.nodes.find((node) => node.id === id)?.total;
-        rect.setAttribute("aria-label", `${id}: ${total}`);
+        // Bridges islands carry a total; a lattice family's clue cells do not.
+        rect.setAttribute("aria-label", total === undefined ? id : `${id}: ${total}`);
       }
     }
     for (const item of this.bundle.palette ?? []) {
