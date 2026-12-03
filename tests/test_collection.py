@@ -87,4 +87,3 @@ def test_the_readme_gallery_and_the_web_index_share_one_picture_per_section():
             shown[anchor.group(1)] = image.group(1)
     expected = {_anchor(label): name for label, name in collection.SECTION_PREVIEWS.items()}
     assert shown == expected
-
