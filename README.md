@@ -149,8 +149,8 @@ list of supported puzzle families.
 truth; the player reads `--export` bundles. See [Web interface](docs/web-interface.md)
 for setup, controls, notes, warnings and ground rules.
 
-<img align="right" src="docs/images/iphone-prrrdoku-icon.png" width="180"
-alt="Prrrdoku shown as an iPhone home-screen app">
+<img align="right" src="web/public/apple-touch-icon.png" width="100"
+alt="Home-screen icon of the puzzle player">
 
 The same site installs as an iPhone home-screen app: open it in Safari, tap
 Share and choose *Add to Home Screen*, and it opens without Safari bars. It also
