@@ -1922,11 +1922,15 @@ def _hitori_text(numbers: list[list[int]], size: int, comment: str) -> str:
 def fresh_bridges(
     size: int, rng: random.Random, open_share: float = 0.5, comment: str = ""
 ) -> str | None:
-    """Grow a non-crossing connected bridge network and derive its island numbers."""
+    """Grow a non-crossing spanning tree of islands and derive its island numbers.
+
+    The network has no loops, as Hashiwokakero requires. `open_share` lowers the
+    island density, so a larger value asks for a sparser board.
+    """
     if not 5 <= size <= 25:
         raise ValueError("fresh Bridges boards are 5 to 25 cells wide")
     sites = [(row, col) for row in range(0, size, 2) for col in range(0, size, 2)]
-    density = rng.uniform(0.5, 0.85)
+    density = min(0.9, max(0.4, 0.5 + 0.4 * (1 - open_share)))
     islands = {cell: 0 for cell in sites if rng.random() < density}
     if len(islands) < 6:
         return None
@@ -1947,13 +1951,6 @@ def fresh_bridges(
         network[(a, b)] = rng.choice((1, 2, 2))
     if len({root(cell) for cell in islands}) != 1:
         return None
-    for pair in pairs:
-        if (
-            pair not in network
-            and rng.random() < 0.15 + 0.35 * (1 - open_share)
-            and not any(bridges.crosses(pair, used) for used in network)
-        ):
-            network[pair] = rng.choice((1, 2))
     for (a, b), count in network.items():
         islands[a] += count
         islands[b] += count

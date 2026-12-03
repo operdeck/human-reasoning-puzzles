@@ -1,12 +1,12 @@
-# Original Bridges; seed 1015; medium/cut
+# Original Bridges; seed 1 (rebuilt for the no-loop rule); medium/cut
 Family: bridges
 Size: 7
 Title: Island hopping
 Islands:
-3 . . . 3 . .
+3 . . . . . 4
 . . . . . . .
-. . 4 . 5 . .
+2 . 2 . 2 . .
 . . . . . . .
-1 . . . . . 2
+3 . 5 . . . 2
 . . . . . . .
-. . 4 . 5 . 3
+. . 3 . 4 . .

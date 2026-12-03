@@ -106,8 +106,14 @@ def parse(text: str) -> Puzzle:
 
 
 def compile_puzzle(text: str) -> tuple[Model, Puzzle]:
-    """Pair multiplicities, reified bridge units, island counts and connectivity."""
+    """Pair multiplicities, reified bridge units, island counts, connectivity and no loop."""
     puzzle = parse(text)
+    if len(puzzle.pairs) < len(puzzle.islands) - 1:
+        raise ValueError(
+            "the islands cannot be joined into one network: "
+            f"{len(puzzle.islands)} islands need {len(puzzle.islands) - 1} bridges "
+            f"but only {len(puzzle.pairs)} neighbouring pairs exist"
+        )
     model = Model()
     units: dict[Pair, tuple[int, int]] = {}
     for pair in puzzle.pairs:
@@ -176,6 +182,13 @@ def compile_puzzle(text: str) -> tuple[Model, Puzzle]:
         {cell_name(island): None for island in puzzle.islands},
         [(cell_name(pair[0]), cell_name(pair[1]), units[pair][0]) for pair in puzzle.pairs],
         family="all islands form one connected network",
+    )
+    model.constrain(
+        "the network has no closed loop",
+        Kind.COUNT,
+        [units[pair][0] for pair in puzzle.pairs],
+        allowed_counts=(len(puzzle.islands) - 1,),
+        family="the bridges form one network without loops",
     )
     return model, puzzle
 

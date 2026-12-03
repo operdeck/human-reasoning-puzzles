@@ -59,6 +59,11 @@ def solutions(text: str, limit: int = 2) -> list[dict[str, int]]:
                             return False
                         domains[second] = {0}
                         changed = True
+            needed = len(islands) - 1
+            certain = sum(min(domain) > 0 for domain in domains)
+            possible = sum(max(domain) > 0 for domain in domains)
+            if not certain <= needed <= possible:
+                return False
         return connected(domains)
 
     def search(domains: list[set[int]]) -> None:

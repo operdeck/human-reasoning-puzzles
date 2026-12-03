@@ -11,6 +11,10 @@ from csp.core import DEFAULT_RULES, Solver
 from csp.puzzlefile import detect
 
 SQUARE = "Family: bridges\nSize: 3\nIslands:\n2 . 2\n. . .\n2 . 2\n"
+# An L of three islands whose only network is a path: a legal answer.
+TREE = "Family: bridges\nSize: 3\nIslands:\n2 . 1\n. . .\n1 . .\n"
+# Six islands with exactly two loop-free answers.
+TWO_ANSWERS = "Family: bridges\nSize: 3 5\nIslands:\n1 . 1 . 2\n. . . . .\n2 . 3 . 3\n"
 
 
 def test_neighbours_skip_water_but_never_intermediate_islands():
@@ -43,27 +47,41 @@ def test_crossings_exclude_parallel_segments_and_shared_endpoints():
 
 def test_the_other_name_for_bridges_parses_and_solves_the_same():
     """`hashiwokakero` is the same family under the name the guide uses."""
-    alias = SQUARE.replace("Family: bridges", "Family: hashiwokakero")
+    alias = TREE.replace("Family: bridges", "Family: hashiwokakero")
     assert detect(alias) == "bridges"
-    assert parse(alias).islands == parse(SQUARE).islands
-    assert solutions(alias, limit=2) == solutions(SQUARE, limit=2)
+    assert parse(alias).islands == parse(TREE).islands
+    assert solutions(alias, limit=2) == solutions(TREE, limit=2)
 
-    puzzle = parse(SQUARE)
-    found = solutions(SQUARE, limit=10)
+    puzzle = parse(TREE)
+    found = solutions(TREE, limit=10)
     assert found == [{pair_name(pair): 1 for pair in puzzle.pairs}]
 
 
 def test_compiler_counts_both_bridge_units_and_requires_a_connected_network():
-    model, puzzle = compile_puzzle(SQUARE)
+    model, puzzle = compile_puzzle(TREE)
     counts = [
         constraint
         for constraint in model.constraints
         if constraint.family == "each island has its numbered bridge count"
     ]
     assert len(counts) == len(puzzle.islands)
-    assert all(len(constraint.literals) == 4 for constraint in counts)
+    assert sorted(len(constraint.literals) for constraint in counts) == [2, 2, 4]
+    tree = [
+        constraint
+        for constraint in model.constraints
+        if constraint.family == "the bridges form one network without loops"
+    ]
+    assert len(tree) == 1
+    assert tree[0].allowed_counts == frozenset({len(puzzle.islands) - 1})
     answer = Solver(model).solve()
-    assert answer.solved and answer.assignment == solutions(SQUARE)[0]
+    assert answer.solved and answer.assignment == solutions(TREE)[0]
+
+
+def test_a_connected_network_with_a_loop_is_not_an_answer():
+    """The corner square can only be joined as a four-cycle, which is refused."""
+    assert solutions(SQUARE, limit=10) == []
+    model, _puzzle = compile_puzzle(SQUARE)
+    assert not Solver(model).solve().solved
 
 
 def test_one_island_capacity_forces_a_single_bridge_without_graph_rules():
@@ -75,7 +93,7 @@ def test_one_island_capacity_forces_a_single_bridge_without_graph_rules():
 
 
 def test_text_board_shows_a_forced_first_bridge_before_multiplicity_is_decided():
-    model, puzzle = compile_puzzle(SQUARE)
+    model, puzzle = compile_puzzle(TREE)
     name = pair_name(puzzle.pairs[0])
     model.assign(model.literal(f"{name} at least 1", True), "cut", "only connection")
     assert model.chosen(name) is None
@@ -92,10 +110,10 @@ def test_fresh_generation_is_reproducible_original_and_unique():
 
 
 def test_search_distinguishes_multiple_impossible_and_limited_results():
-    multiple = SQUARE.replace("2 . 2", "3 . 3")
-    assert len(solutions(multiple, limit=10)) == 2
-    assert len(solutions(multiple, limit=1)) == 1
-    assert solutions(multiple, limit=0) == []
+    assert len(solutions(TWO_ANSWERS, limit=10)) == 2
+    assert len(solutions(TWO_ANSWERS, limit=1)) == 1
+    assert solutions(TWO_ANSWERS, limit=0) == []
+    assert solutions(SQUARE, limit=10) == []
     assert solutions(SQUARE.replace("2 . 2", "1 . 1"), limit=10) == []
 
 
@@ -127,7 +145,7 @@ def test_brute_force_matches_exhaustive_degree_and_connectivity_oracle():
                 if expanded == reached:
                     break
                 reached = expanded
-            if reached == set(islands):
+            if reached == set(islands) and sum(1 for value in values if value) == len(islands) - 1:
                 expected.append(dict(zip(map(pair_name, endpoints), values, strict=True)))
         assert sorted(solutions(text, limit=100), key=repr) == sorted(expected, key=repr)
 
