@@ -27,6 +27,7 @@ from . import (
     minesweeper,
     rectangles,
     rooms,
+    slitherlink,
     starbattle,
     svg,
 )
@@ -646,6 +647,8 @@ def _family(
         return out | _rooms(text, solution, picture)
     if kind in UNSUPPORTED:
         return out | {"playable": False, "unsupported": UNSUPPORTED[kind]}
+    if kind == "slitherlink":
+        return out | _slitherlink(text, solution, picture)
     if kind == "bridges":
         return out | _bridges(text, solution, picture)
     if kind == "minesweeper":
@@ -813,6 +816,74 @@ def _bridges(text: str, solution: Mapping[str, Any], picture: str) -> dict[str, 
                 else "Choose a single or double bridge and tap two islands. "
                 "Tap a corridor to cycle between no bridge, one and two. "
                 "Tab or arrow keys select a corridor; 0, 1 and 2 change it."
+            ),
+        },
+        "intro": load_presentation(text).intro,
+    }
+
+
+def _slitherlink(text: str, solution: Mapping[str, Any], picture: str) -> dict[str, Any]:
+    """Export a generic lattice-edge interaction: points, line segments, one loop."""
+    puzzle = slitherlink.parse(text)
+    root = ElementTree.fromstring(picture)
+    boxes = {
+        node.attrib["id"]: tuple(float(node.attrib[key]) for key in ("x", "y", "width", "height"))
+        for node in root.iter()
+        if node.attrib.get("class") == "cell" and node.attrib.get("id", "").startswith("r")
+    }
+    width, height = int(root.attrib["width"]), int(root.attrib["height"])
+    scale = next(iter(boxes.values()))[2]
+    margin = min(box[0] for box in boxes.values())
+
+    def point(row: int, col: int) -> tuple[float, float]:
+        return margin + col * scale, margin + row * scale
+
+    ink = (26, 26, 26)
+    thick = max(3.0, scale * 0.12)
+    radius = thick / 2
+
+    def drawing(first: tuple[int, int], second: tuple[int, int]) -> str:
+        canvas = svg.Canvas(width, height, background="none")
+        x1, y1 = point(*first)
+        x2, y2 = point(*second)
+        canvas.line((x1, y1, x2, y2), fill=ink, width=thick, joint="curve")
+        for x, y in ((x1, y1), (x2, y2)):
+            canvas.ellipse((x - radius, y - radius, x + radius, y + radius), fill=ink)
+        return canvas.to_svg()
+
+    segments = [
+        {
+            "id": name,
+            "endpoints": [slitherlink.point_name(first), slitherlink.point_name(second)],
+            "values": ["0", "1"],
+            "drawings": {"1": drawing(first, second)},
+            "target": [*point(*first), *point(*second)],
+            "hitWidth": scale * 0.3,
+            "conflicts": [],
+        }
+        for name, first, second in puzzle.edges()
+    ]
+    swatch = svg.Canvas(64, 64, background="none")
+    swatch.line((10, 32, 54, 32), fill=ink, width=8, joint="curve")
+    nl = language_of(text) == "nl"
+    return {
+        "size": [puzzle.size, puzzle.size],
+        "playable": True,
+        "palette": [Item("1", "Lijn" if nl else "Line", None, 1, "─", swatch.to_svg()).to_json()],
+        "placement": {"blocked": []},
+        "givens": {},
+        "solution": {name: "1" for name, _first, _second in puzzle.edges() if solution.get(name)},
+        "links": {
+            "nodes": [{"id": slitherlink.point_name(point_at)} for point_at in puzzle.points()],
+            "segments": segments,
+            "instructions": (
+                "Tik op een rasterlijn om hem te tekenen en nog eens om hem weg te halen. "
+                "Tab of de pijltjestoetsen kiezen een lijn; 1 tekent en 0 of Delete wist. "
+                "De lus loopt rond en elk getal telt zijn eigen zijden."
+                if nl
+                else "Tap a grid line to draw it and tap again to remove it. "
+                "Tab or the arrow keys select a line; 1 draws and 0 or Delete erases. "
+                "The line closes into one loop, and each number counts its own sides."
             ),
         },
         "intro": load_presentation(text).intro,

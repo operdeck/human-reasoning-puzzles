@@ -37,6 +37,7 @@ BEYOND_DEDUCTION = {
     "skyscrapersudoku_3_6x6",
     "food-murdoku-3",
     "hitori_5_7x7",
+    "slitherlink_5_7x7",
     "menu-murdoku-3",
     "prrrdoku2",
     "pattern_4_10x10",
@@ -154,7 +155,7 @@ def test_every_playable_cell_is_on_the_board(exported):
         if links := bundle.get("links"):
             # Link puzzles are played between drawn nodes, not on every cell.
             nodes = {node["id"] for node in links["nodes"]}
-            assert nodes <= ids & board, bundle["id"]
+            assert nodes <= ids, bundle["id"]
             segments = {segment["id"]: segment for segment in links["segments"]}
             for link, value in bundle["solution"].items():
                 assert set(segments[link]["endpoints"]) <= nodes, bundle["id"]

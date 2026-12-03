@@ -45,6 +45,7 @@ from csp.puzzlefile import KINDS, detect
         ("bridges", "bridges"),
         ("hashiwokakero", "bridges"),
         ("hitori", "hitori"),
+        ("slitherlink", "slitherlink"),
     ],
 )
 def test_family_detector_maps_canonical_names_and_aliases(family, kind):

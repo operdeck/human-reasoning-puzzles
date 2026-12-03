@@ -1,0 +1,10 @@
+# Original Slitherlink; seed 1; medium/subsumption
+Family: slitherlink
+Size: 6
+Grid:
+1 . . 1 . .
+1 2 1 . 1 2
+0 1 2 . . 1
+0 0 0 . 1 0
+0 0 0 0 0 .
+0 0 . 0 . 0

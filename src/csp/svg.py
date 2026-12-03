@@ -414,6 +414,14 @@ class Canvas:
             f' width="{_n(x1 - x0)}" height="{_n(y1 - y0)}" fill="#fff" fill-opacity="0"/>'
         )
 
+    def node(self, node_id: str, box: Box) -> None:
+        """A transparent target for a lattice point, for the interactive variant."""
+        x0, y0, x1, y1 = box
+        self._cells.append(
+            f'<rect id="{node_id}" class="node" x="{_n(x0)}" y="{_n(y0)}"'
+            f' width="{_n(x1 - x0)}" height="{_n(y1 - y0)}" fill="#fff" fill-opacity="0"/>'
+        )
+
     # --- output -----------------------------------------------------------
 
     def to_svg(self) -> str:
@@ -465,5 +473,5 @@ def rasterise(svg: str, zoom: float = 1, **options: Any) -> bytes:
 
 
 def ids(svg: str) -> list[str]:
-    """The cell ids of an interactive picture, in document order."""
-    return re.findall(r'<rect id="([^"]+)" class="cell"', svg)
+    """The cell and node ids of an interactive picture, in document order."""
+    return re.findall(r'<rect id="([^"]+)" class="(?:cell|node)"', svg)

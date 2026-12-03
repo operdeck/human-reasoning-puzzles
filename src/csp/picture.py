@@ -69,6 +69,8 @@ from .rectangles import parse_cell as rectangle_cell
 from .rectangles import parse_rect as rectangle_of
 from .rooms import Puzzle as RoomsPuzzle
 from .rooms import Room as RoomPlan
+from .slitherlink import Puzzle as Slitherlink
+from .slitherlink import point_name as slitherlink_point
 from .starbattle import Puzzle as StarBattle
 from .starbattle import cell_assignment as starbattle_cell_assignment
 from .starbattle import cell_name as starbattle_cell
@@ -1172,6 +1174,63 @@ def hitori_picture(
         overlay=overlay,
         interactive=interactive,
     )
+
+
+def slitherlink_picture(
+    puzzle: Slitherlink,
+    solution: Mapping[str, bool] | None = None,
+    *,
+    cell: int = 64,
+    interactive: bool = False,
+) -> Canvas:
+    """Clue numbers on a light lattice; the solution draws the loop in thick ink."""
+    solution = None if interactive else solution
+    margin = cell // 2
+    side = puzzle.size * cell
+    canvas = Canvas(side + 2 * margin, side + 2 * margin)
+
+    def point(coordinates: tuple[int, int]) -> tuple[float, float]:
+        row, col = coordinates
+        return margin + col * cell, margin + row * cell
+
+    for row in range(puzzle.size):
+        for col in range(puzzle.size):
+            x, y = margin + col * cell, margin + row * cell
+            canvas.rectangle((x, y, x + cell, y + cell), fill=WHITE)
+    if interactive:
+        _cells(canvas, puzzle.size, margin, margin, cell)
+        for point_at in puzzle.points():
+            px, py = point(point_at)
+            canvas.node(slitherlink_point(point_at), (px - 6, py - 6, px + 6, py + 6))
+    thin = max(1, cell // 32)
+    for step in range(puzzle.size + 1):
+        x = margin + step * cell
+        canvas.line((x, margin, x, margin + side), fill=THIN, width=thin)
+        canvas.line((margin, x, margin + side, x), fill=THIN, width=thin)
+    thick = max(4, int(cell * 0.12))
+    if solution:
+        for name, first, second in puzzle.edges():
+            if solution.get(name):
+                canvas.line((*point(first), *point(second)), fill=INK, width=thick, joint="curve")
+        for point_at in puzzle.points():
+            if any(solution.get(edge) for edge in puzzle.point_edges(point_at)):
+                px, py = point(point_at)
+                radius = thick / 2
+                canvas.ellipse((px - radius, py - radius, px + radius, py + radius), fill=INK)
+    with canvas.above():
+        for row, col in puzzle.cells():
+            value = puzzle.clue((row, col))
+            if value is None:
+                continue
+            canvas.text(
+                (margin + col * cell + cell / 2, margin + row * cell + cell * 0.62),
+                str(value),
+                INK,
+                int(cell * 0.42),
+                anchor="mm",
+                halo=WHITE,
+            )
+    return canvas
 
 
 def _rect_canvas(

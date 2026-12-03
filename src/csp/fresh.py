@@ -28,6 +28,7 @@ from csp import (
     pattern,
     rectangles,
     rooms,
+    slitherlink,
     thermometers,
     towers,
     undead,
@@ -71,6 +72,7 @@ FAMILIES = (
     "rooms",
     "bridges",
     "hitori",
+    "slitherlink",
 )
 SUDOKU_BOXES = {4: (2, 2), 6: (2, 3), 9: (3, 3)}
 REGION_NAMES = [
@@ -1820,9 +1822,117 @@ def fresh(
         return fresh_bridges(size, rng, open_share, comment)
     if family == "hitori":
         return fresh_hitori(size, rng, open_share, comment)
+    if family == "slitherlink":
+        return fresh_slitherlink(size, rng, open_share, comment)
     if family in SUDOKU_VARIANTS:
         return fresh_sudoku_variant(family, size, rng, open_share, comment)
     raise ValueError(f"no fresh builder for {family}; choose from {', '.join(FAMILIES)}")
+
+
+def fresh_slitherlink(
+    size: int, rng: random.Random, open_share: float = 0.5, comment: str = ""
+) -> str | None:
+    """A new Slitherlink: grow a hole-free polyomino, use its boundary as the loop.
+
+    The boundary of a connected, hole-free set of cells is one closed curve whose
+    lattice points all have degree two, so every edge of it is a legal loop. Each
+    cell's clue counts its sides on that boundary; clues are then thinned while
+    the answer stays unique. `open_share` asks for fewer clues.
+    """
+    if size not in slitherlink.SIZES:
+        raise ValueError(
+            f"fresh Slitherlink boards are {slitherlink.SIZES.start} to "
+            f"{slitherlink.SIZES[-1]} square"
+        )
+    for _ in range(200):
+        inside = _slitherlink_region(size, rng)
+        if inside is None:
+            continue
+        loop = _slitherlink_boundary(size, inside)
+        if loop is None:
+            continue
+        counts = {
+            (row, col): sum(edge in loop for edge in _slitherlink_cell_edges(row, col))
+            for row in range(size)
+            for col in range(size)
+        }
+        cells = _cells(size)
+        keep = round((1 - open_share) * size * size)
+        build = partial(_slitherlink_text, size, counts, comment)
+        if not is_unique(build(set(cells))):
+            continue
+        return build(thin(cells, build, rng, keep_at_least=keep))
+    return None
+
+
+def _slitherlink_region(size: int, rng: random.Random) -> set[Cell] | None:
+    """A connected set of cells without holes, grown from a random seed."""
+    inside = {(rng.randrange(size), rng.randrange(size))}
+    wanted = rng.randint(max(4, size * size // 4), max(6, size * size * 2 // 3))
+    while len(inside) < wanted:
+        options = [
+            (row + dr, col + dc)
+            for row, col in inside
+            for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1))
+            if 0 <= row + dr < size and 0 <= col + dc < size and (row + dr, col + dc) not in inside
+        ]
+        if not options:
+            break
+        inside.add(rng.choice(options))
+    outside = {(row, col) for row in range(size) for col in range(size) if (row, col) not in inside}
+    reachable = {cell for cell in outside if cell[0] in (0, size - 1) or cell[1] in (0, size - 1)}
+    queue = list(reachable)
+    while queue:
+        row, col = queue.pop()
+        for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            near = (row + dr, col + dc)
+            if near in outside and near not in reachable:
+                reachable.add(near)
+                queue.append(near)
+    return inside if reachable == outside else None
+
+
+def _slitherlink_cell_edges(row: int, col: int) -> tuple[str, str, str, str]:
+    return (
+        slitherlink.edge_name(True, row, col),
+        slitherlink.edge_name(True, row + 1, col),
+        slitherlink.edge_name(False, row, col),
+        slitherlink.edge_name(False, row, col + 1),
+    )
+
+
+def _slitherlink_boundary(size: int, inside: set[Cell]) -> set[str] | None:
+    """The region's boundary edges, if every lattice point meets it zero or two times."""
+    loop: set[str] = set()
+    for row, col in inside:
+        for dr, dc, edge in (
+            (-1, 0, slitherlink.edge_name(True, row, col)),
+            (1, 0, slitherlink.edge_name(True, row + 1, col)),
+            (0, -1, slitherlink.edge_name(False, row, col)),
+            (0, 1, slitherlink.edge_name(False, row, col + 1)),
+        ):
+            if (row + dr, col + dc) not in inside:
+                loop.add(edge)
+    puzzle = slitherlink.Puzzle(tuple(tuple(None for _ in range(size)) for _ in range(size)))
+    for point in puzzle.points():
+        if sum(edge in loop for edge in puzzle.point_edges(point)) not in (0, 2):
+            return None
+    return loop or None
+
+
+def _slitherlink_text(
+    size: int,
+    counts: dict[Cell, int],
+    comment: str,
+    clues: set[Cell],
+) -> str:
+    rows = [
+        " ".join(str(counts[(row, col)]) if (row, col) in clues else "." for col in range(size))
+        for row in range(size)
+    ]
+    return (
+        "\n".join(_header(comment, "Family: slitherlink", f"Size: {size}", "Grid:", *rows)) + "\n"
+    )
 
 
 def fresh_hitori(

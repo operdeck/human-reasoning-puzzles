@@ -47,6 +47,7 @@ FAMILY_LABELS = {
     "thermometers": "Thermometers",
     "bridges": "Bridges",
     "hitori": "Hitori",
+    "slitherlink": "Slitherlink",
     "logicgrid": "Logic grid",
     "rooms": "Rooms",
 }
@@ -80,6 +81,7 @@ SECTION_PREVIEWS = {
     "Rooms": "rooms_2_5x7-solution.png",
     "Bridges": "bridges_2_7x7.png",
     "Hitori": "hitori_1_5x5-solution.png",
+    "Slitherlink": "slitherlink_1_5x5-solution.png",
 }
 
 

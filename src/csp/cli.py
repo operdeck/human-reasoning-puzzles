@@ -45,6 +45,7 @@ from . import (
     rectangles,
     report,
     rooms,
+    slitherlink,
     starbattle,
     story,
     sudoku,
@@ -168,6 +169,9 @@ def load(text: str, kind: str) -> Puzzle:
     if kind == "hitori":
         model, hitori_puzzle = hitori.compile_puzzle(text)
         return Puzzle(kind, model, partial(hitori.render, hitori_puzzle))
+    if kind == "slitherlink":
+        model, slitherlink_puzzle = slitherlink.compile_puzzle(text)
+        return Puzzle(kind, model, partial(slitherlink.render, slitherlink_puzzle))
     if kind == "towers":
         model, towers_puzzle = towers.compile_puzzle(text)
         return Puzzle(kind, model, partial(towers.render, towers_puzzle))
@@ -495,6 +499,7 @@ def make_image(
         "dominosa": (dominosa.parse, picture.dominosa_picture),
         "mosaic": (mosaic.parse, picture.mosaic_picture),
         "hitori": (hitori.parse, picture.hitori_picture),
+        "slitherlink": (slitherlink.parse, picture.slitherlink_picture),
         "towers": (towers.parse, picture.towers_picture),
         "battleships": (battleships.parse, picture.battleships_picture),
         "logicgrid": (logicgrid.parse, picture.logicgrid_picture),

@@ -1,0 +1,11 @@
+# Original Slitherlink; seed 2; hard/what_if
+Family: slitherlink
+Size: 7
+Grid:
+0 0 0 . 0 0 .
+0 . . 0 0 . 1
+. . 0 0 . . 3
+. . 0 1 2 1 1
+0 0 . 1 1 0 1
+. . 0 1 1 0 1
+0 0 0 1 2 . 2

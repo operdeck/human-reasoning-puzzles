@@ -1745,6 +1745,9 @@ FAMILY_RULES = {
     "hitori": "Shade cells so no row or column shows a number twice among its unshaded "
     "cells, two shaded cells never share an edge, and every unshaded cell stays "
     "connected to the rest.",
+    "slitherlink": "Draw one closed loop along the grid lines. A number says how many of "
+    "its cell's four sides are on the loop; every lattice point meets the line zero or "
+    "two times, and all drawn lines form that one loop.",
     "dominosa": "Cover the whole grid with dominoes so that every pair of numbers from the "
     "full set (0-0, 0-1, ... up to the highest number) is used exactly once. Each cell "
     "shows its number as dots, the way a domino stone does; a cell without dots is a 0.",

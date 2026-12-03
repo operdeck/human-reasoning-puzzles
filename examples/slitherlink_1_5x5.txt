@@ -1,0 +1,9 @@
+# Original Slitherlink; seed 9; easy/count
+Family: slitherlink
+Size: 5
+Grid:
+. 0 1 . 1
+0 1 2 1 3
+0 . 1 1 3
+0 . . 0 .
+0 1 2 1 .
