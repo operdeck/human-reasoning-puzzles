@@ -76,8 +76,11 @@ class Puzzle:
 def parse(text: str) -> Puzzle:
     """Read a rectangular island grid; one Size number denotes a square."""
     sections = read_sections(text)
-    if [value.casefold() for value in sections.get("Family", [])] != ["bridges"]:
-        raise ValueError("Family must be 'bridges'")
+    if len(sections.get("Family", [])) != 1 or sections["Family"][0].casefold() not in {
+        "bridges",
+        "hashiwokakero",
+    }:
+        raise ValueError("Family must be 'bridges' or 'hashiwokakero'")
     size = sections.get("Size", [])
     try:
         dimensions = [int(token) for token in size[0].split()] if len(size) == 1 else []

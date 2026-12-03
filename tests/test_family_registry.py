@@ -43,6 +43,7 @@ from csp.puzzlefile import KINDS, detect
         ("numbrix", "hidato"),
         ("thermometers", "thermometers"),
         ("bridges", "bridges"),
+        ("hashiwokakero", "bridges"),
     ],
 )
 def test_family_detector_maps_canonical_names_and_aliases(family, kind):
