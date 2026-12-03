@@ -8,7 +8,7 @@ import pytest
 
 pytest.importorskip("fontTools")
 
-from csp import cli, icons, murdoku, story, svg, web
+from csp import cli, collection, icons, murdoku, story, svg, web
 from csp.murdoku_expression_file import load_expression_board
 from csp.puzzlefile import load_presentation
 from tests.examples import EXAMPLES, example, played_examples
@@ -63,6 +63,23 @@ def test_every_example_is_exported_and_indexed(exported):
         assert preview.is_file()
         assert "<svg" in preview.read_text()
     assert not list(exported.glob("*-solution.svg"))
+
+
+def test_each_section_thumbnail_is_the_readme_card_picture(exported):
+    """The index copies the exact file the README gallery shows, once per section."""
+    index = json.loads((exported / "index.json").read_text())
+    representatives: dict[str, dict] = {}
+    for entry in index["puzzles"]:
+        first = representatives.setdefault(entry["section"], entry)
+        if entry["section"] in collection.SECTION_PREVIEWS:
+            assert ("preview" in entry) == (first is entry), entry["id"]
+    for section, name in collection.SECTION_PREVIEWS.items():
+        entry = representatives[section]
+        assert entry["preview"] == name
+        copied = exported / name
+        assert copied.read_bytes() == (EXAMPLES.parent / "docs" / "images" / name).read_bytes()
+    copied = {path.name for path in exported.glob("*.png")}
+    assert copied == set(collection.SECTION_PREVIEWS.values())
 
 
 @pytest.mark.parametrize(

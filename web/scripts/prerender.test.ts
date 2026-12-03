@@ -200,13 +200,18 @@ describe("renderPages", () => {
 
   it("keeps one illustrated preview per section on both landing pages", () => {
     const files = renderPages({
-      index: { ...index, puzzles: [murdoku, { ...murdoku, id: "second-case" }, sudoku] },
+      index: {
+        ...index,
+        puzzles: [murdoku, { ...murdoku, id: "second-case" }, { ...sudoku, preview: "sudoku-card.png" }],
+      },
       built: shell,
     });
     const home = pageFor(files, "index.html");
     expect(home.match(/class="family-thumbnail"/g)).toHaveLength(2);
     expect(home).toContain('src="puzzles/first-case.svg"');
     expect(home).not.toContain('src="puzzles/second-case.svg"');
+    expect(home).toContain('src="puzzles/sudoku-card.png"');
+    expect(home).not.toContain('src="puzzles/sudoku_1.svg"');
     const landing = pageFor(files, "murdoku/index.html");
     expect(landing.match(/class="family-thumbnail"/g)).toHaveLength(1);
     expect(landing).toContain('src="../puzzles/first-case.svg"');

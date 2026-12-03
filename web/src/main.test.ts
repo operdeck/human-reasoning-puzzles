@@ -201,6 +201,24 @@ describe("puzzle index", () => {
     expect(document.querySelectorAll(".family")[0].querySelectorAll(".puzzle-list a")).toHaveLength(2);
   });
 
+  it("uses a section's card picture instead of its representative's static one", async () => {
+    const collection = [
+      { ...puzzles[0], preview: "murdoku-card.png" },
+      puzzles[1],
+    ];
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      license: "All rights reserved.",
+      puzzles: collection,
+    }))));
+    await import("./main");
+    await vi.waitFor(() => expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(2));
+    const images = [...document.querySelectorAll<HTMLImageElement>(".family-thumbnail")];
+    expect(images.map((image) => new URL(image.src).pathname)).toEqual([
+      "/human-reasoning-puzzles/puzzles/murdoku-card.png",
+      "/human-reasoning-puzzles/puzzles/logicgrid_1.svg",
+    ]);
+  });
+
   it("keeps puzzle links usable and reports a failed group preview", async () => {
     await openIndex();
     document.querySelector("img")!.dispatchEvent(new Event("error"));

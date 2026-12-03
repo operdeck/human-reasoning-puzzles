@@ -290,7 +290,7 @@ function glossaryHtml() {
 function sectionsHtml(puzzles, prefix) {
   return [...groupBySection(puzzles)]
     .map(([label, entries]) => {
-      const preview = entries[0].static ?? `${entries[0].id}.svg`;
+      const preview = entries[0].preview ?? entries[0].static ?? `${entries[0].id}.svg`;
       return `<section class="family" id="${esc(sectionAnchor(label))}"><div class="family-preview"><img class="family-thumbnail" src="${prefix}puzzles/${esc(preview)}" alt="${esc(`${label} puzzle preview`)}" width="180" height="180" loading="lazy"></div><div class="family-puzzles"><h2>${esc(label)}</h2>${puzzleList(entries, prefix)}</div></section>`;
     })
     .join("\n");

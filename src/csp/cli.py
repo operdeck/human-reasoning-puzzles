@@ -756,6 +756,28 @@ def _expression_model(text: str) -> Model:
     return compile_statements_with_origins(board, clues, rules=rules).model
 
 
+def _readme_images(files: Sequence[Path]) -> Path | None:
+    """The `docs/images` folder above the examples, where the README cards live."""
+    for file in files:
+        for folder in file.resolve().parents:
+            images = folder / "docs" / "images"
+            if images.is_dir():
+                return images
+    return None
+
+
+def _section_previews(listed: Sequence[collection.Listed], images: Path | None) -> dict[str, str]:
+    """The card picture each section shows, as a file name under `docs/images`."""
+    previews: dict[str, str] = {}
+    if images is None:
+        return previews
+    for item in listed:
+        name = collection.SECTION_PREVIEWS.get(item.section)
+        if name and (images / name).is_file():
+            previews.setdefault(item.section, name)
+    return previews
+
+
 def _export(files: list[Path], out: Path, *, expressions: bool = False) -> int:
     """Write a browser bundle and interactive board per puzzle, and `index.json`, to `out`."""
     if importlib.util.find_spec("fontTools") is None:
@@ -778,8 +800,13 @@ def _export(files: list[Path], out: Path, *, expressions: bool = False) -> int:
             print(f"could not export {file.name}: {exc}", file=sys.stderr)
             failed.append(file.name)
     family_names = {file: display_family(texts[file], kind) for file, kind in kinds.items()}
-    for listed in collection.arrange(kinds, family_names):
+    listing = collection.arrange(kinds, family_names)
+    images = _readme_images(files)
+    previews = _section_previews(listing, images)
+    sections: set[str] = set()
+    for listed in listing:
         file, kind, text = listed.path, listed.kind, texts[listed.path]
+        preview = previews.get(listed.section) if listed.section not in sections else None
         try:
             told = kind == "murdoku"
             model = _expression_model(text) if told else load(text, kind).model
@@ -815,7 +842,10 @@ def _export(files: list[Path], out: Path, *, expressions: bool = False) -> int:
         (out / f"{file.stem}.json").write_text(
             json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8"
         )
-        index.append(web.index_entry(data))
+        if preview is not None and images is not None:
+            (out / preview).write_bytes((images / preview).read_bytes())
+            sections.add(listed.section)
+        index.append(web.index_entry(data, preview=preview))
     (out / "index.json").write_text(
         json.dumps(
             {"schema": web.SCHEMA, "license": web.LICENSE, "puzzles": index},

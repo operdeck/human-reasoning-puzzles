@@ -22,6 +22,7 @@ interface IndexEntry {
   grade: string;
   deductive: boolean;
   static: string;
+  preview?: string;
   playable: boolean;
   unsupported?: string;
 }
@@ -102,7 +103,7 @@ async function showIndex(current: () => boolean): Promise<void> {
       const representative = entries[0];
       const preview = el("img", {
         className: "family-thumbnail",
-        src: new URL(representative.static, base).href,
+        src: new URL(representative.preview ?? representative.static, base).href,
         alt: `${label} puzzle preview`,
         loading: "lazy",
         decoding: "async",

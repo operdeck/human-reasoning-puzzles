@@ -824,8 +824,13 @@ def _domain(model: Model, var: str) -> list[Any]:
     return list(model.constraints[model.domain_of(var)].literals)
 
 
-def index_entry(data: Mapping[str, Any]) -> dict[str, Any]:
-    """The landing page's preview and metadata for one bundle."""
+def index_entry(data: Mapping[str, Any], *, preview: str | None = None) -> dict[str, Any]:
+    """The landing page's preview and metadata for one bundle.
+
+    `preview` is the section's card picture, which the README gallery shows too;
+    only a section's first entry carries it, and the renderers fall back to the
+    bundle's own static picture when it is absent.
+    """
     keys = (
         "id",
         "number",
@@ -840,6 +845,8 @@ def index_entry(data: Mapping[str, Any]) -> dict[str, Any]:
         "playable",
     )
     entry = {key: data[key] for key in keys}
+    if preview is not None:
+        entry["preview"] = preview
     if "unsupported" in data:
         entry["unsupported"] = data["unsupported"]
     return entry

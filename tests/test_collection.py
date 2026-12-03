@@ -1,6 +1,11 @@
+import re
+import unicodedata
 from pathlib import Path
 
+from csp import collection
 from csp.collection import arrange, categories, category_label
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_category_is_the_top_folder_below_the_common_root():
@@ -55,3 +60,31 @@ def test_display_aliases_have_distinct_collection_sections():
         "binairo_3_4x4.txt": "Binairo",
         "tango_2_4x4.txt": "Tango",
     }
+
+
+def _anchor(label: str) -> str:
+    """The index anchor for a section, as `web/src/sections.mjs` builds it."""
+    text = unicodedata.normalize("NFKD", label)
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return "family-" + re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+def test_every_section_preview_is_a_family_label_with_a_generated_picture():
+    assert set(collection.SECTION_PREVIEWS) <= set(collection.FAMILY_LABELS.values())
+    for label, name in collection.SECTION_PREVIEWS.items():
+        picture = ROOT / "docs" / "images" / name
+        assert picture.is_file(), f"{label} preview {name} is missing"
+        assert picture.stat().st_size > 0, f"{label} preview {name} is empty"
+
+
+def test_the_readme_gallery_and_the_web_index_share_one_picture_per_section():
+    """The README card image and the index thumbnail must be the same file."""
+    shown: dict[str, str] = {}
+    for line in (ROOT / "README.md").read_text(encoding="utf-8").splitlines():
+        anchor = re.search(r"#(family-[a-z0-9-]+)", line)
+        image = re.search(r'src="docs/images/([^"]+)"', line)
+        if anchor and image:
+            shown[anchor.group(1)] = image.group(1)
+    expected = {_anchor(label): name for label, name in collection.SECTION_PREVIEWS.items()}
+    assert shown == expected
+

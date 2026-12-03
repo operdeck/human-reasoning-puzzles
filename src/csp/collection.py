@@ -51,6 +51,35 @@ FAMILY_LABELS = {
 }
 FIRST_CATEGORY = "demo"
 
+# One card picture per family section: the README gallery shows it and the web
+# index uses the same file as its section thumbnail, so the two cannot drift.
+# `--export` copies the file from `docs/images` into the site and marks the
+# section's first entry, which both the app and the prerendered pages use as the
+# section's preview. Values are the files the README links to; a section without
+# a card keeps the first puzzle's unsolved picture.
+SECTION_PREVIEWS = {
+    "Queens": "queens_3_7x7-solution.png",
+    "Sudoku": "sudoku_16_4x4_kropki_consecutive_thermometers.png",
+    "Star Battle": "starbattle_2_8x8-solution.png",
+    "Logic grid": "logicgrid_1_3x3-solution.png",
+    "Tents and Trees": "tents_3_4x4-solution.png",
+    "Akari": "akari_1_6x6-solution.png",
+    "Towers": "towers_2_5x5-solution.png",
+    "Mosaic": "mosaic_2_5x5-solution.png",
+    "Dominosa": "dominosa_2_6x7-solution.png",
+    "Rectangles": "rectangles_3_9x9-solution.png",
+    "Magnets": "magnets_3_6x6-solution.png",
+    "Undead": "undead_5_5x5-solution.png",
+    "Pattern": "pattern_2_8x8-solution.png",
+    "Map": "map_3_9x9-solution.png",
+    "Thermometers": "thermometers_2_5x5-solution.png",
+    "Kakuro": "kakuro_2_5x5-solution.png",
+    "Hidato": "hidato_2_5x5-solution.png",
+    "Killer Sudoku": "killer_2_6x6-solution.png",
+    "Rooms": "rooms_2_5x7-solution.png",
+    "Bridges": "bridges_2_7x7.png",
+}
+
 
 @dataclass(frozen=True)
 class Listed:
