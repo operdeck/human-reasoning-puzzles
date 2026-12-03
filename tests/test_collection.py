@@ -77,13 +77,34 @@ def test_every_section_preview_is_a_family_label_with_a_generated_picture():
         assert picture.stat().st_size > 0, f"{label} preview {name} is empty"
 
 
+def _readme_cards() -> list[tuple[str, str, str]]:
+    """(anchor, href, line) for every README family card that shows a picture."""
+    cards = []
+    for line in (ROOT / "README.md").read_text(encoding="utf-8").splitlines():
+        link = re.search(r'href="([^"#]*#(family-[a-z0-9-]+))"', line)
+        if link and 'src="docs/images/' in line:
+            cards.append((link.group(2), link.group(1), line))
+    return cards
+
+
 def test_the_readme_gallery_and_the_web_index_share_one_picture_per_section():
     """The README card image and the index thumbnail must be the same file."""
     shown: dict[str, str] = {}
-    for line in (ROOT / "README.md").read_text(encoding="utf-8").splitlines():
-        anchor = re.search(r"#(family-[a-z0-9-]+)", line)
-        image = re.search(r'src="docs/images/([^"]+)"', line)
-        if anchor and image:
-            shown[anchor.group(1)] = image.group(1)
+    for anchor, _href, line in _readme_cards():
+        picture = re.search(r'src="docs/images/([^"]+)"', line)
+        assert picture is not None, anchor
+        shown[anchor] = picture.group(1)
     expected = {_anchor(label): name for label, name in collection.SECTION_PREVIEWS.items()}
     assert shown == expected
+
+
+def test_every_readme_card_picture_links_to_its_family_section():
+    """Clicking a gallery picture goes to the same link as the family name."""
+    for anchor, href, line in _readme_cards():
+        pictures = re.findall(r'src="docs/images/([^"]+)"', line)
+        assert pictures, anchor
+        for name in pictures:
+            linked = f'<a href="{href}"><img src="docs/images/{name}"'
+            assert linked in line, f"{anchor}: {name} does not link to {href}"
+        wrapped = len(re.findall(rf'<a href="{re.escape(href)}"><img ', line))
+        assert wrapped == line.count("<img "), f"{anchor}: an unlinked picture"
