@@ -177,6 +177,7 @@ ALLOWED = {
     "picture": {
         "murdoku",
         "bridges",
+        "hitori",
         "sudoku",
         "calcudoku",
         "futoshiki",
