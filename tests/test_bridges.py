@@ -8,6 +8,7 @@ from csp import cli, fresh
 from csp.bridges import compile_puzzle, crosses, pair_name, parse, render
 from csp.bruteforce.bridges import solutions
 from csp.core import DEFAULT_RULES, Solver
+from csp.puzzlefile import detect
 
 SQUARE = "Family: bridges\nSize: 3\nIslands:\n2 . 2\n. . .\n2 . 2\n"
 
@@ -40,7 +41,13 @@ def test_crossings_exclude_parallel_segments_and_shared_endpoints():
     assert not crosses(((1, 0), (1, 4)), ((2, 0), (2, 4)))
 
 
-def test_connectivity_excludes_the_two_disconnected_double_bridge_solutions():
+def test_the_other_name_for_bridges_parses_and_solves_the_same():
+    """`hashiwokakero` is the same family under the name the guide uses."""
+    alias = SQUARE.replace("Family: bridges", "Family: hashiwokakero")
+    assert detect(alias) == "bridges"
+    assert parse(alias).islands == parse(SQUARE).islands
+    assert solutions(alias, limit=2) == solutions(SQUARE, limit=2)
+
     puzzle = parse(SQUARE)
     found = solutions(SQUARE, limit=10)
     assert found == [{pair_name(pair): 1 for pair in puzzle.pairs}]

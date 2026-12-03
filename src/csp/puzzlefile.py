@@ -91,6 +91,7 @@ FAMILY_KINDS = {
     "numbrix": "hidato",
     "thermometers": "thermometers",
     "bridges": "bridges",
+    "hashiwokakero": "bridges",
     "picross": "pattern",
 }
 

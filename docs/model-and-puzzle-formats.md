@@ -88,7 +88,8 @@ Islands:
 2 . . . 2
 ```
 
-`Size: N` denotes a square; `Size: HEIGHT WIDTH` a rectangle. Each grid token
+`Size: N` denotes a square; `Size: HEIGHT WIDTH` a rectangle. `Family:` is
+`bridges` or the alias `hashiwokakero`, the puzzle's other name. Each grid token
 is `.` (water) or an island number from 1 to 8. At least two islands are needed.
 Optional `Title:`, `Language:` and `Intro:` follow the shared presentation format.
 
