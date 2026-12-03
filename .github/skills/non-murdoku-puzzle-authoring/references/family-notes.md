@@ -20,18 +20,21 @@ done.
 
 ## Bridges
 
-`fresh bridges` grows a connected network with one or two non-crossing bridges
-per neighbouring island pair, derives the island numbers, and checks uniqueness
-independently. `--open-share` controls extra network links, not clue removal.
-Use sweeps to select a range of techniques, with distinct island layouts and
-seeds. Local counts, `cut`, patterns, chains and `closure` can all be reached
-without the `what_if` fallback.
+`fresh bridges` grows a spanning tree of islands with one or two non-crossing
+bridges per neighbouring island pair, derives the island numbers, and checks
+uniqueness independently. `--open-share` lowers the island density, not clue
+removal. Use sweeps to select a range of techniques, with distinct island
+layouts and seeds. Local counts, `cut`, patterns, chains and `closure` can all be
+reached without the `what_if` fallback.
 
 Two counted Boolean units represent a pair's multiplicity. State their ordering
 explicitly: a second bridge requires a first. A neighbour numbered one cannot
 take a double bridge. These generic count and exclusion constraints expose
 obvious deductions without introducing weighted or puzzle-specific core rules.
-The connected graph uses only the first unit; loops are allowed.
+The connected graph uses only the first unit; one extra `COUNT` allows exactly
+`islands - 1` used pairs, so the network is a spanning tree and loops are
+forbidden. `fresh bridges` grows a spanning tree directly and `--open-share`
+lowers the island density instead of adding extra links.
 
 ## Hitori
 

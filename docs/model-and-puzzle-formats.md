@@ -70,7 +70,7 @@ for player-facing ratings.
 | Pattern | Cell | Boolean filled/empty; one relation per row and column comparing its runs to the clue. |
 | Map | Region | Four colours per region; `AT_MOST_ONE` per border and colour. |
 | Thermometers | Cell | Boolean filled/empty; a filled-prefix relation per thermometer and a `COUNT` per row and column. |
-| Bridges | Neighbouring island pair | Multiplicity 0, 1 or 2; hidden reified bridge units feed island `COUNT` totals, first units cannot cross, and a connectivity graph joins all islands. |
+| Bridges | Neighbouring island pair | Multiplicity 0, 1 or 2; hidden reified bridge units feed island `COUNT` totals, first units cannot cross, a connectivity graph joins all islands, and one pair count forbids loops. |
 | Hitori | Cell | Boolean shaded/open; a `COUNT` per repeated number in a line, `AT_MOST_ONE` per adjacent pair, and one graph over the open cells. |
 | Kakuro | White cell | Digits 1 to 9; one relation per run: distinct digits that add up to the clue. |
 | Hidato / Numbrix | Number | One variable per number, whose values are the open cells; exactly one cell per number and one number per cell; consecutive numbers are a two-variable adjacency relation (corners count for Hidato only). |
@@ -97,16 +97,18 @@ Optional `Title:`, `Language:` and `Intro:` follow the shared presentation forma
 Join islands with straight horizontal or vertical bridges to the nearest island
 in that direction. There are zero, one or two bridges per pair; double bridges
 count twice towards both island numbers. Bridges cannot cross or pass through
-an intermediate island, and **all islands must form one connected network**.
-Loops are allowed: Bridges does not impose the no-loop rule.
+an intermediate island, and **all islands must form one connected network with no
+closed loop**: a finished network is a spanning tree of the islands.
 
 Visible solver variables name pairs, such as `r1c1-r1c5`, and hold 0, 1 or 2.
 Two hidden Boolean indicators per pair mean at least one and at least two;
 their true counts sum to the multiplicity without needing weighted primitives.
 An explicit exclusion states that the second requires the first; a count
 forbids a second bridge when either endpoint is numbered one.
-The first indicator controls the connectivity edge and crossing exclusions.
-The independent search validates island totals, crossing and connectivity.
+The first indicator controls the connectivity edge and crossing exclusions; one
+more `COUNT` requires exactly one fewer used pair than there are islands, which
+turns the connected network into a tree and forbids loops. The independent search
+validates island totals, crossings, connectivity and that same pair count.
 
 ## Hitori
 
