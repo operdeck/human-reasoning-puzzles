@@ -473,7 +473,9 @@ the site and marks the section's first entry with `preview`, and the app and the
 prerendered pages fall back to the entry's unsolved `static` picture only when a
 section has no card. Most cards are solved pictures, which is why the index reads
 as colourful as the README; a test parses the README gallery to keep the two in
-step, so never draw a one-off thumbnail. Show one preview per `section`, including
+step, so never draw a one-off thumbnail. A card's picture links to the same
+`#family-…` anchor as its title, so a reader who taps the image reaches the
+family's puzzle list. Show one preview per `section`, including
 each Murdoku series, not one image per puzzle or one for all Murdoku. Keep the
 table-like rows compact: thumbnail first, then puzzle links in one or two
 columns. Preserve `collection.arrange` sections and numbering, including separate

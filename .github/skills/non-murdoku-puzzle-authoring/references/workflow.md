@@ -115,7 +115,9 @@ Read this for the full non-Murdoku generate, rate, name and audit workflow.
    `section` (declared once in `csp.collection.SECTION_PREVIEWS` and copied by
    `--export`), alongside one or two compact link columns, not an image per
    puzzle. Add or change a card by updating that mapping and the README row
-   together: a test parses the gallery and fails if they disagree.
+   together: a test parses the gallery and fails if they disagree. A card's
+   picture is a link to the same section anchor as its title, so tapping the
+   image opens the family's puzzle list.
    It shares the booklet's numbering and sections (including separate Binairo
    and Tango groups), not a separate manual gallery.
    Then audit the whole collection:

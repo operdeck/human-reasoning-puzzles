@@ -73,7 +73,8 @@ repository topics, site verification and sitemap submission.
   (`#family-` plus the section label in lowercase words, e.g.
   `#family-tents-and-trees`), in both the prerendered and the live index. The
   router opens the index at such a hash instead of treating it as a puzzle id;
-  the README gallery links to these anchors.
+  the README gallery links to these anchors from both the family name and its
+  picture.
 - **Section cards:** each family section's thumbnail is the same picture as its
   README gallery card, not the unsolved static board. `collection.SECTION_PREVIEWS`
   names the `docs/images` file once; `--export` copies it into the site and marks
