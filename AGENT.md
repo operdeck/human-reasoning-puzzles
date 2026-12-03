@@ -164,8 +164,11 @@ The repo is **public** (`origin` = `github.com/operdeck/human-reasoning-puzzles`
   Calcudokus are.
 - **README pictures and solutions are generated**, never hand-edited: redraw
   `docs/images/*.png` with `--png` (rasterised from the SVG renderer) and re-run `--explain` whenever drawing or
-  wording changes, and keep the README in step. In the README, "Prrrdoku"
-  appears only as the example file names, not as a general term.
+  wording changes, and keep the README in step. The home-screen illustration is
+  not a separate mockup: the README shows `web/public/apple-touch-icon.png`, the
+  icon the site actually installs, so one file serves the app and the README. In
+  the README, "Prrrdoku" appears only as the example file names, not as a general
+  term.
 
 ## Working alongside the owner
 
