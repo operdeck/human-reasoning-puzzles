@@ -22,15 +22,30 @@ def test_applescript_serves_the_built_player_and_stops_it_on_quit():
     assert 'quoted form of (sitePath & "/index.html")' in source
     assert "npm run export" in source
     assert "npm run build" in source
+    assert 'property appPort : "8791"' in source
+    assert 'property siteRoot : "human-reasoning-puzzles"' in source
+    assert 'property serveRoot : "/tmp/human-reasoning-puzzles-site"' in source
+    assert "on pickPort" in source
+    assert "nc -z -G 1 -w 1 127.0.0.1" in source
+    assert ".venv/bin/python -m http.server" not in source
+    assert 'set venvPython to repoPath & "/.venv/bin/python"' in source
+    assert 'exec " & quoted form of venvPython & " -m http.server' in source
     assert "python3 -m http.server" in source
     assert "--bind 127.0.0.1" in source
-    assert "--directory" in source
     assert "& echo $!" in source
+    assert 'do shell script "mkdir -p "' in source
+    assert 'ln -sfn "' in source
+    assert 'quoted form of (serveRoot & "/" & siteRoot)' in source
+    assert "quoted form of serveRoot" in source
+    assert "curl -fsS --max-time 1" in source
+    assert "on siteURL" in source
+    assert 'return "http://127.0.0.1:" & appPort & "/" & siteRoot & "/"' in source
+    assert source.count("quoted form of siteURL()") == 3
+    assert "on reopen" in source
     assert "on quit" in source
     assert 'do shell script "kill " & serverPID' in source
     assert "HRP_APP_PORT" in source
     assert "HRP_APP_HEADLESS" in source
-    assert "open location" in source
 
 
 def test_default_app_path_lives_in_the_user_applications_folder():

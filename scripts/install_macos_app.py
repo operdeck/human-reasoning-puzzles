@@ -4,7 +4,9 @@ The bundle uses an AppleScript stub instead of a raw shell executable: macOS
 expects a GUI app to finish launching, which a long-running shell script never
 does, so a script-only bundle bounces in the Dock forever. The stub starts a
 local static server for the built web player in the background, finishes
-launching, and stops the server when the app is quit.
+launching, and stops the server when the app is quit. It serves the site under
+its published `/human-reasoning-puzzles/` base path, because the prerendered base
+tag, the manifest and the offline service worker all use that absolute root.
 
 Run `npm run export && npm run build` in `web/` first (or pass `--build`), so
 `web/dist` holds the player with its exported puzzles.
@@ -25,7 +27,12 @@ APP_NAME = "Human Reasoning Puzzles"
 DEFAULT_APP_PATH = Path.home() / "Applications" / f"{APP_NAME}.app"
 BUNDLE_IDENTIFIER = "com.operdeck.humanreasoningpuzzles"
 LOG_PATH = "/tmp/human-reasoning-puzzles.log"
-DEFAULT_PORT = "8765"
+DEFAULT_PORT = "8791"
+# Prerendered pages carry `<base href="/human-reasoning-puzzles/">` and the
+# manifest and service worker use the same absolute root, so the local server
+# must expose the built site under that path instead of at `/`.
+SITE_ROOT = "human-reasoning-puzzles"
+SERVE_ROOT = "/tmp/human-reasoning-puzzles-site"
 ICONSET_SIZES = (16, 32, 128, 256, 512)
 CREAM = (248, 243, 231, 255)
 ORANGE = (224, 122, 56, 255)
@@ -102,33 +109,86 @@ def build_icns(source_png: Path, output: Path) -> None:
 def applescript_source(repo: Path) -> str:
     """Return the stub that serves `web/dist` in the background and stops it on quit."""
     return f'''property serverPID : missing value
+property appPort : "{DEFAULT_PORT}"
+property siteRoot : "{SITE_ROOT}"
+property serveRoot : "{SERVE_ROOT}"
+
+on pickPort(startPort)
+  set basePort to startPort as integer
+  repeat with step from 0 to 20
+    set candidate to (basePort + step) as string
+    try
+      do shell script "nc -z -G 1 -w 1 127.0.0.1 " & candidate & " > /dev/null 2>&1"
+      -- a service answers on this port; try the next one
+    on error
+      return candidate
+    end try
+  end repeat
+  return ""
+end pickPort
+
+on siteURL()
+  return "http://127.0.0.1:" & appPort & "/" & siteRoot & "/"
+end siteURL
 
 on run
   set repoPath to "{repo}"
   set sitePath to repoPath & "/web/dist"
   set logPath to "{LOG_PATH}"
-  set portNumber to "{DEFAULT_PORT}"
   set testPort to system attribute "HRP_APP_PORT"
-  if testPort is not "" then set portNumber to testPort
+  if testPort is not "" then set appPort to testPort
   set headless to system attribute "HRP_APP_HEADLESS"
+  set chosenPort to pickPort(appPort)
+  if chosenPort is "" then
+    display alert "{APP_NAME}" message "No free local port near " & appPort & ". Set HRP_APP_PORT to another port and try again."
+    return
+  end if
+  set appPort to chosenPort
   try
     do shell script "test -f " & quoted form of (sitePath & "/index.html")
   on error
     display alert "{APP_NAME}" message "The web player is not built yet. Run this once in the repository:" & return & return & "cd web" & return & "npm ci" & return & "npm run export" & return & "npm run build" & return & return & "Or rebuild this app with --build."
     return
   end try
-  set launchCommand to "cd " & quoted form of repoPath & " && export PATH=$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH && (python3 -m http.server " & portNumber & " --bind 127.0.0.1 --directory " & quoted form of sitePath & " >> " & quoted form of logPath & " 2>&1 & echo $!)"
+  try
+    do shell script "mkdir -p " & quoted form of serveRoot & " && ln -sfn " & quoted form of sitePath & " " & quoted form of (serveRoot & "/" & siteRoot)
+  on error errMsg
+    display alert "{APP_NAME}" message "Could not prepare the local player: " & errMsg
+    return
+  end try
+  set venvPython to repoPath & "/.venv/bin/python"
+  -- The backgrounded job must be the subshell that execs the server, so `$!` is
+  -- the server's own PID. A leading `cd ... && export ... &&` would background a
+  -- wrapper shell instead, and quitting would kill that shell and orphan the server.
+  set launchCommand to "( export PATH=$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH; if [ -x " & quoted form of venvPython & " ]; then exec " & quoted form of venvPython & " -m http.server " & appPort & " --bind 127.0.0.1 --directory " & quoted form of serveRoot & "; else exec python3 -m http.server " & appPort & " --bind 127.0.0.1 --directory " & quoted form of serveRoot & "; fi ) >> " & quoted form of logPath & " 2>&1 & echo $!"
   try
     set serverPID to (do shell script launchCommand) as integer
   on error errMsg
     display alert "{APP_NAME}" message "Could not start the local player: " & errMsg
     return
   end try
+  set ready to false
+  repeat 50 times
+    try
+      do shell script "curl -fsS --max-time 1 " & quoted form of siteURL() & " > /dev/null 2>&1"
+      set ready to true
+      exit repeat
+    on error
+      delay 0.2
+    end try
+  end repeat
+  if not ready then
+    display alert "{APP_NAME}" message "The local player did not answer on port " & appPort & ". See " & logPath & "."
+    return
+  end if
   if headless is "" then
-    delay 0.5
-    open location "http://127.0.0.1:" & portNumber & "/"
+    do shell script "(open " & quoted form of siteURL() & " > /dev/null 2>&1 &)"
   end if
 end run
+
+on reopen
+  do shell script "(open " & quoted form of siteURL() & " > /dev/null 2>&1 &)"
+end reopen
 
 on quit
   if serverPID is not missing value then
@@ -156,7 +216,9 @@ def build_app(app_path: Path, repo: Path, *, force: bool = False) -> None:
         script_path = temp / "launcher.applescript"
         script_path.write_text(applescript_source(repo), encoding="utf-8")
         subprocess.run(
-            ["osacompile", "-o", str(app_path), str(script_path)], check=True, capture_output=True
+            ["osacompile", "-s", "-o", str(app_path), str(script_path)],
+            check=True,
+            capture_output=True,
         )
 
         icon_png = temp / "icon.png"
