@@ -158,6 +158,15 @@ plays offline after the first load: the build writes the manifest, the icons and
 a service worker that precaches the app shell, the assets and every puzzle
 bundle. See [Installable app](docs/web-interface.md#installable-app-pwa).
 
+On a Mac, `scripts/install_macos_app.py` builds a Dock app with its own icon that
+serves the local player and stops it when you quit:
+
+```bash
+uv run python scripts/install_macos_app.py --build --force
+```
+
+See [macOS app shortcut](docs/macos-app.md).
+
 ## Also from this maker
 
 [Chrono Groove](https://github.com/operdeck/ChronoGroove) is a free classical

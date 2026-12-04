@@ -61,6 +61,7 @@ def test_calcudoku_examples_have_no_single_cell_cages(path):
         "docs/cli.md",
         "docs/murdoku-grammar.md",
         "docs/web-interface.md",
+        "docs/macos-app.md",
         "docs/discoverability.md",
     ),
 )
