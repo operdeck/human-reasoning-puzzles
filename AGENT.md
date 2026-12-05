@@ -308,7 +308,15 @@ keeps the raw grade). After changing `web/`, run `npx tsc --noEmit` and
 iPhone home-screen app and plays offline: `prerender.mjs` writes the manifest,
 the PWA head tags and a generated `sw.js` (precaching the shell, assets and every
 puzzle bundle), the icons live in `web/public/`, and `prerender.test.ts` checks
-the tags, the manifest, the worker and the icon files. `--docx [FILE]` (or a quoted glob) writes
+the tags, the manifest, the worker and the icon files. On macOS,
+`scripts/install_macos_app.py` builds `~/Applications/Human Reasoning Puzzles.app`
+as a stay-open AppleScript applet that picks a free local port, serves the built
+`web/dist` under its published `/human-reasoning-puzzles/` base path (the
+prerendered base tag and the service worker need it; at `/` the page is blank) on
+`127.0.0.1`, and kills the server on quit (see
+`docs/macos-app.md`); a script-only executable would bounce in the Dock forever
+because it never finishes launching, and a non-stay-open applet quits at once and
+kills its own server. `--docx [FILE]` (or a quoted glob) writes
 an editable Word booklet, puzzles first and then solutions, one page each, from
 `docx_export`; `--nosolution` writes just the puzzle pages for proof-reading or
 for a puzzle the rules do not close. New Murdoku puzzles
