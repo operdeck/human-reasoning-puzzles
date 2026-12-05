@@ -898,4 +898,136 @@ describe("room assignment", () => {
     expect(root.querySelector(".assign-chips")?.textContent).toContain("Be");
   });
 });
+describe("links board", () => {
+  // A lattice whose clue cells tile the board, plus one line target between two
+  // lattice points; the points are drawn as `node` targets, as the exporter does.
+  const BOARD = `<svg viewBox="0 0 100 100"><g class="cells">
+    <rect class="cell" id="r1c1" x="0" y="0" width="50" height="50"/>
+    <rect class="cell" id="r1c2" x="50" y="0" width="50" height="50"/>
+    <rect class="node" id="p1c1" x="-5" y="-5" width="10" height="10"/>
+    <rect class="node" id="p1c2" x="45" y="-5" width="10" height="10"/>
+  </g></svg>`;
+
+  function bundle(overrides: Partial<Bundle> = {}): Bundle {
+    return {
+      schema: 5,
+      id: "lattice-play",
+      family: "lattice",
+      title: "One line",
+      grade: "single",
+      deductive: true,
+      static: "lattice-play.svg",
+      license: "",
+      language: "en",
+      size: [2, 2],
+      playable: true,
+      palette: [{ id: "1", label: "Line", symbol: "─" }],
+      placement: { blocked: [] },
+      givens: {},
+      solution: { h1c1: "1" },
+      rules: [],
+      clues: [],
+      key: [],
+      question: "",
+      links: {
+        nodes: [{ id: "p1c1" }, { id: "p1c2" }],
+        segments: [{
+          id: "h1c1",
+          endpoints: ["p1c1", "p1c2"],
+          values: ["0", "1"],
+          drawings: { "1": '<svg viewBox="0 0 100 100"><line x1="0" y1="0" x2="50" y2="0"/></svg>' },
+          target: [0, 0, 50, 0],
+          hitWidth: 20,
+          conflicts: [],
+        }],
+        instructions: "Tap a grid line to draw it.",
+      },
+      ...overrides,
+    };
+  }
+
+  function mount(overrides: Partial<Bundle> = {}): HTMLElement {
+    const root = document.createElement("main");
+    document.body.append(root);
+    new PuzzleView(bundle(overrides), BOARD).render(root);
+    return root;
+  }
+
+  function press(root: HTMLElement, key: string): void {
+    const board = root.querySelector<HTMLElement>(".board");
+    if (!board) throw new Error("no board");
+    board.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    document.body.replaceChildren();
+  });
+
+  it("reaches a line through the clue cells that cover the board", () => {
+    const root = mount();
+    const clue = root.querySelector<SVGRectElement>("#r1c1")!;
+    // Decoration, not a target: otherwise every tap on a line hits a clue cell.
+    expect(clue.getAttribute("pointer-events")).toBe("none");
+    expect(clue.hasAttribute("tabindex")).toBe(false);
+    expect(clue.hasAttribute("role")).toBe(false);
+
+    const target = root.querySelector<SVGRectElement>('[data-segment="h1c1"]')!;
+    expect(target.getAttribute("tabindex")).toBe("0");
+
+    target.dispatchEvent(new Event("click", { bubbles: true }));
+    expect(target.getAttribute("aria-pressed")).toBe("true");
+    expect(JSON.parse(localStorage.getItem("hrp:v1:lattice-play") ?? "{}").placed).toEqual({ h1c1: "1" });
+
+    target.dispatchEvent(new Event("click", { bubbles: true }));
+    expect(target.getAttribute("aria-pressed")).toBe("false");
+    expect(JSON.parse(localStorage.getItem("hrp:v1:lattice-play") ?? "{}").placed).toEqual({});
+  });
+
+  it("never rings a clue cell as a selected node", () => {
+    const root = mount();
+    root.querySelector<SVGRectElement>("#r1c1")!
+      .dispatchEvent(new Event("click", { bubbles: true }));
+    expect(root.querySelector(".overlay .node-selected")).toBeNull();
+  });
+
+  it("draws and erases the focused line from the keyboard", () => {
+    const root = mount();
+    const target = root.querySelector<SVGRectElement>('[data-segment="h1c1"]')!;
+    target.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(root.querySelector(".overlay .segment-selected")).not.toBeNull();
+
+    press(root, "1");
+    expect(target.getAttribute("aria-pressed")).toBe("true");
+    press(root, "0");
+    expect(target.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("keeps node cells selectable on a node-and-corridor board", () => {
+    const root = mount({
+      family: "islands",
+      links: {
+        nodes: [{ id: "r1c1", total: 2 }, { id: "r1c2", total: 1 }],
+        segments: [{
+          id: "r1c1-r1c2",
+          endpoints: ["r1c1", "r1c2"],
+          values: ["0", "1"],
+          drawings: { "1": '<svg viewBox="0 0 100 100"><line x1="0" y1="0" x2="100" y2="0"/></svg>' },
+          target: [25, 25, 75, 25],
+          hitWidth: 20,
+          conflicts: [],
+        }],
+      },
+    });
+    const island = root.querySelector<SVGRectElement>("#r1c1")!;
+    expect(island.hasAttribute("pointer-events")).toBe(false);
+    expect(island.getAttribute("tabindex")).toBe("0");
+    expect(island.getAttribute("aria-label")).toBe("r1c1: 2");
+
+    island.dispatchEvent(new Event("click", { bubbles: true }));
+    expect(root.querySelector(".overlay .node-selected")).not.toBeNull();
+  });
+});
+
+
 
