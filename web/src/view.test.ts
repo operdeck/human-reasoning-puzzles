@@ -898,6 +898,7 @@ describe("room assignment", () => {
     expect(root.querySelector(".assign-chips")?.textContent).toContain("Be");
   });
 });
+
 describe("links board", () => {
   // A lattice whose clue cells tile the board, plus one line target between two
   // lattice points; the points are drawn as `node` targets, as the exporter does.
@@ -1028,6 +1029,3 @@ describe("links board", () => {
     expect(root.querySelector(".overlay .node-selected")).not.toBeNull();
   });
 });
-
-
-
