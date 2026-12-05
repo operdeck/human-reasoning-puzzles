@@ -214,6 +214,7 @@ export class PuzzleView {
   private cursor: CellId | null = null;
   private selectedNode: CellId | null = null;
   private segmentTargets = new Map<string, SVGElement>();
+  private linkNodes = new Set<CellId>();
   private assignTargets = new Map<string, { rect: SVGRectElement; target: AssignTarget }>();
   private assignChips: SVGGElement | null = null;
   private assignTrayButtons = new Map<string, HTMLButtonElement>();
@@ -1000,7 +1001,15 @@ export class PuzzleView {
         targets.append(target);
       }
       svg.insertBefore(targets, cells);
+      this.linkNodes = new Set(this.bundle.links.nodes.map((node) => node.id));
       for (const [id, rect] of this.cells) {
+        // A lattice's clue cells are decoration, not targets: they cover the
+        // whole board, so letting them take taps would hide the line targets
+        // underneath and only select a cell.
+        if (!this.linkNodes.has(id)) {
+          rect.setAttribute("pointer-events", "none");
+          continue;
+        }
         rect.setAttribute("tabindex", "0");
         rect.setAttribute("role", "button");
         const total = this.bundle.links.nodes.find((node) => node.id === id)?.total;
@@ -1500,7 +1509,8 @@ export class PuzzleView {
       }
     }
     const node = this.selectedNode ?? this.cursor;
-    if (node && this.boxes.has(node)) {
+    // Only a real node gets the ring: a lattice's clue cells are not nodes.
+    if (node && this.linkNodes.has(node) && this.boxes.has(node)) {
       const { x, y, w, h } = this.boxes.get(node)!;
       parts.push(svgEl("ellipse", {
         class: "node-selected", cx: x + w / 2, cy: y + h / 2,

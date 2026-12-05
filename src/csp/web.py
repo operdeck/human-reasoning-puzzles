@@ -858,7 +858,8 @@ def _slitherlink(text: str, solution: Mapping[str, Any], picture: str) -> dict[s
             "values": ["0", "1"],
             "drawings": {"1": drawing(first, second)},
             "target": [*point(*first), *point(*second)],
-            "hitWidth": scale * 0.3,
+            # A strip around the line, wide enough to tap on a phone.
+            "hitWidth": scale * 0.4,
             "conflicts": [],
         }
         for name, first, second in puzzle.edges()
