@@ -89,6 +89,16 @@ repository topics, site verification and sitemap submission.
   links to these anchors from both the family name and its picture. A choice
   made on the wheel writes the same hash with `replaceState`, so the address can
   be shared without adding a history entry per turn.
+- **Family rules:** every family section states its rules once, under its preview and
+  its puzzle links: the “How to play” block above the difficulty glossary. The
+  text is family-level, not per puzzle, because a bundle's `rules` list gains that
+  puzzle's own givens (fleet sizes, mine counts, Kropki dots, jigsaw boxes). It
+  lives in `src/csp/web.py`: `SECTION_RULES` per section label, reusing the
+  wording in `story.py` so the player, the booklet and the index agree, and one
+  `MURDOKU_ABOUT` description for the whole Murdoku family, whose rules are
+  written per case. `--export` puts it on the section's first index entry, like
+  the card picture; a section without an entry shows no block, and
+  `tests/test_web.py` fails when a published section has no description.
 - **Section cards:** each family section's thumbnail is the same picture as its
   README gallery card, not the unsolved static board. `collection.SECTION_PREVIEWS`
   names the `docs/images` file once; `--export` copies it into the site and marks
@@ -141,7 +151,8 @@ followed by `npx vite preview` shows the prerendered pages and the manifest.
 `--export DIR` writes an interactive `<stem>.svg` and `<stem>.json` per puzzle,
 plus `index.json`. The index carries `schema`, `license` and entries with
 `id`, `number`, `section`, `title`, `family`, `familyLabel`, `size`, `grade`,
-`deductive` and `playable`;
+`deductive` and `playable`; a section's first entry also carries `preview` (its
+card picture) and `rules` (the family's rules, described above).
 `collection.arrange` supplies the booklet's numbering and sections.
 
 Bundles include:

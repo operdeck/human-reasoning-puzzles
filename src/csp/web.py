@@ -40,7 +40,9 @@ from .murdoku_lower import object_count_scope
 from .picture import murdoku_key_symbols
 from .puzzlefile import display_family, language_of, load_presentation
 from .story import (
+    FAMILY_RULES,
     PEER_RULE_LABELS,
+    SUDOKU_RULES,
     Places,
     Wording,
     attribute_list,
@@ -897,12 +899,96 @@ def _domain(model: Model, var: str) -> list[Any]:
     return list(model.constraints[model.domain_of(var)].literals)
 
 
-def index_entry(data: Mapping[str, Any], *, preview: str | None = None) -> dict[str, Any]:
+MURDOKU_ABOUT = [
+    "Murdoku is a murder-mystery logic puzzle: place every character on the floor plan so "
+    "that nobody shares a row or column, then use the clues to work out who stood where — "
+    "who was next to which object, which room held whom, or how many people share an area.",
+    "Every case here has one solution and can be solved by reasoning alone; when the case "
+    "asks for the murderer, it is the person left alone with the victim.",
+]
+
+# What each index section says under its puzzles. These are the family's rules, not a
+# puzzle's: the bundles' own `rules` list gains that puzzle's extra givens (fleet
+# lengths, mine counts, Kropki dots, jigsaw boxes), which would read as if they
+# belonged to the whole family. Wording comes from `story` so the player, the
+# booklet and the index cannot drift apart.
+SECTION_RULES: dict[str, list[str]] = {
+    "Akari": [FAMILY_RULES["akari"]],
+    "Arrow Sudoku": [SUDOKU_RULES["en"]["base"], SUDOKU_RULES["en"]["arrow"]],
+    "Battleships": [
+        "Place every ship as a straight horizontal or vertical run of cells, one per length "
+        "the puzzle gives; different ships never touch, not even diagonally.",
+        "The numbers give the ship cells in each row and column, and waves mark water.",
+    ],
+    "Binairo": [FAMILY_RULES["binairo"]],
+    "Bridges": [FAMILY_RULES["bridges"]],
+    "Calcudoku": [FAMILY_RULES["calcudoku"]],
+    "Dominosa": [FAMILY_RULES["dominosa"]],
+    "Even/Odd Sudoku": [SUDOKU_RULES["en"]["base"], SUDOKU_RULES["en"]["parity"]],
+    "Futoshiki": [FAMILY_RULES["futoshiki"]],
+    "Hidato": [FAMILY_RULES["hidato"]],
+    "Hitori": [FAMILY_RULES["hitori"]],
+    "Kakurasu": [FAMILY_RULES["kakurasu"]],
+    "Kakuro": [FAMILY_RULES["kakuro"]],
+    "Killer Sudoku": [SUDOKU_RULES["en"]["base"], SUDOKU_RULES["en"]["killer"]],
+    "Logic grid": [FAMILY_RULES["logicgrid"]],
+    "Magnets": [FAMILY_RULES["magnets"]],
+    "Map": [FAMILY_RULES["map"]],
+    "Minesweeper": [FAMILY_RULES["minesweeper"]],
+    "Mosaic": [FAMILY_RULES["mosaic"]],
+    "Numbrix": [FAMILY_RULES["numbrix"]],
+    "Pattern": [FAMILY_RULES["pattern"]],
+    "Queens": [
+        "Place one queen in every row, column and region; queens may not touch, "
+        "not even diagonally."
+    ],
+    "Rectangles": [FAMILY_RULES["rectangles"]],
+    "Rooms": [FAMILY_RULES["rooms"]],
+    "Sandwich Sudoku": [
+        SUDOKU_RULES["en"]["base"],
+        "A number outside the grid belongs to the row or column beside it: add the digits "
+        "between the 1 and the highest digit of that line, in whichever order they appear, "
+        "counting neither of them. A clue of 0 means those two digits are adjacent.",
+    ],
+    "Skyscraper Sudoku": [SUDOKU_RULES["en"]["base"], SUDOKU_RULES["en"]["skyscraper"]],
+    "Slitherlink": [FAMILY_RULES["slitherlink"]],
+    "Star Battle": [
+        "Place stars so each row, column and region holds the same number; stars may not "
+        "touch, not even diagonally."
+    ],
+    "Sudoku": [FAMILY_RULES["sudoku"]],
+    "Suguru": [FAMILY_RULES["suguru"]],
+    "Tango": [FAMILY_RULES["tango"]],
+    "Tents and Trees": [FAMILY_RULES["tents"]],
+    "Thermometers": [FAMILY_RULES["thermometers"]],
+    "Towers": [FAMILY_RULES["towers"]],
+    "Undead": [FAMILY_RULES["undead"]],
+}
+
+
+def section_rules(section: str, family: str) -> list[str]:
+    """The family rules an index section shows under its puzzles.
+
+    Murdoku gets one description for the whole family, because its rules are written
+    per case; every other family names its rules once, in `SECTION_RULES`.
+    """
+    if family == "murdoku":
+        return list(MURDOKU_ABOUT)
+    return list(SECTION_RULES.get(section, ()))
+
+
+def index_entry(
+    data: Mapping[str, Any],
+    *,
+    preview: str | None = None,
+    rules: Iterable[str] | None = None,
+) -> dict[str, Any]:
     """The landing page's preview and metadata for one bundle.
 
     `preview` is the section's card picture, which the README gallery shows too;
-    only a section's first entry carries it, and the renderers fall back to the
-    bundle's own static picture when it is absent.
+    `rules` is the section's family rules, not this puzzle's own. Only a section's
+    first entry carries either, and renderers fall back to the bundle's own static
+    picture or to nothing when they are absent.
     """
     keys = (
         "id",
@@ -920,6 +1006,8 @@ def index_entry(data: Mapping[str, Any], *, preview: str | None = None) -> dict[
     entry = {key: data[key] for key in keys}
     if preview is not None:
         entry["preview"] = preview
+    if rules is not None:
+        entry["rules"] = list(rules)
     if "unsupported" in data:
         entry["unsupported"] = data["unsupported"]
     return entry

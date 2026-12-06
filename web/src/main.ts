@@ -25,6 +25,8 @@ interface IndexEntry {
   deductive: boolean;
   static: string;
   preview?: string;
+  /** The section's family rules, on its first entry only; never this puzzle's own. */
+  rules?: string[];
   playable: boolean;
   unsupported?: string;
 }
@@ -39,6 +41,8 @@ interface FamilySection {
   label: string;
   anchor: string;
   entries: IndexEntry[];
+  /** The family's rules, stated once for the whole section. */
+  rules?: string[];
 }
 
 const base = new URL("puzzles/", document.baseURI);
@@ -113,6 +117,17 @@ function familySection(section: FamilySection): HTMLElement {
       el("h2", { textContent: section.label }),
       el("ul", { className: "puzzle-list" }, ...section.entries.map(puzzleItem)),
     ),
+    ...(section.rules?.length ? [familyRules(section.rules)] : []),
+  );
+}
+
+/** How to play this kind of puzzle, from the section's own rules rather than a puzzle's. */
+function familyRules(rules: readonly string[]): HTMLElement {
+  return el(
+    "section",
+    { className: "family-rules" },
+    el("h3", { textContent: "How to play" }),
+    el("ul", {}, ...rules.map((rule) => el("li", { textContent: rule }))),
   );
 }
 
@@ -211,7 +226,9 @@ async function showIndex(current: () => boolean): Promise<void> {
   familyWheel = undefined;
   document.title = "Human reasoning puzzles";
   // The export is in reading order, as in the booklet; the wheel makes families of it.
-  const sections = familySections(index.puzzles);
+  const sections: FamilySection[] = familySections(index.puzzles).map(
+    ({ label, anchor, entries }) => ({ label, anchor, entries, rules: entries[0].rules }),
+  );
   const wanted = sectionFromHash();
   const showing = Math.max(0, sections.findIndex((section) => section.anchor === wanted));
   const panel = el("div", { className: "family-panel" });

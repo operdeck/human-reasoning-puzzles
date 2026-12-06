@@ -10,7 +10,7 @@ pytest.importorskip("fontTools")
 
 from csp import cli, collection, icons, murdoku, story, svg, web
 from csp.murdoku_expression_file import load_expression_board
-from csp.puzzlefile import load_presentation
+from csp.puzzlefile import display_family, load_presentation
 from tests.examples import EXAMPLES, example, played_examples
 
 pytestmark = pytest.mark.solutions
@@ -82,6 +82,41 @@ def test_each_section_thumbnail_is_the_readme_card_picture(exported):
         assert copied.read_bytes() == (EXAMPLES.parent / "docs" / "images" / name).read_bytes()
     copied = {path.name for path in exported.glob("*.png")}
     assert copied == set(collection.SECTION_PREVIEWS.values())
+
+
+def test_each_section_carries_its_family_rules_once(exported):
+    """The index states the family's rules on a section's first entry, never a puzzle's."""
+    index = json.loads((exported / "index.json").read_text())
+    first: dict[str, dict] = {}
+    for entry in index["puzzles"]:
+        first.setdefault(entry["section"], entry)
+    for section, entry in first.items():
+        assert entry.get("rules"), section
+        assert all(line and line == line.strip() for line in entry["rules"]), section
+    for entry in index["puzzles"]:
+        if entry is not first[entry["section"]]:
+            assert "rules" not in entry, entry["id"]
+    for section, entry in first.items():
+        expected = web.MURDOKU_ABOUT if entry["family"] == "murdoku" else web.SECTION_RULES[section]
+        assert entry["rules"] == expected, section
+    # A variant names its own rule, and a puzzle's givens stay out of the family's.
+    assert "arrow" in " ".join(first["Arrow Sudoku"]["rules"]).lower()
+    assert "arrow" not in " ".join(first["Sudoku"]["rules"]).lower()
+    assert not any("ship lengths" in line for line in first["Battleships"]["rules"])
+
+
+def test_every_published_section_has_family_rules():
+    """A new family must add its description to `web.SECTION_RULES`, or it ships silent."""
+    texts = {path: path.read_text() for path in played_examples()}
+    kinds = {path: cli.detect(text) for path, text in texts.items()}
+    names = {path: display_family(texts[path], kinds[path]) for path in texts}
+    sections = {item.section for item in collection.arrange(kinds, names)}
+    murdoku_sections = {
+        item.section for item in collection.arrange(kinds, names) if item.kind == "murdoku"
+    }
+    assert murdoku_sections, "the collection should still hold Murdoku cases"
+    for section in sections - murdoku_sections:
+        assert section in web.SECTION_RULES, section
 
 
 @pytest.mark.parametrize(

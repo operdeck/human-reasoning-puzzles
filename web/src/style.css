@@ -271,6 +271,31 @@ footer .credit {
   margin-left: 0;
 }
 
+/* The selected family's own rules, under its preview and its puzzle links. */
+.family-rules {
+  grid-column: 1 / -1;
+  padding: 0.6rem 0.9rem;
+  background: var(--soft);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.family-rules h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+}
+
+.family-rules ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.family-rules li + li {
+  margin-top: 0.3rem;
+}
+
 @media (max-width: 600px) {
   .family {
     grid-template-columns: minmax(0, 1fr);

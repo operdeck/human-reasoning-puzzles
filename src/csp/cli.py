@@ -814,6 +814,7 @@ def _export(files: list[Path], out: Path, *, expressions: bool = False) -> int:
     images = _readme_images(files)
     previews = _section_previews(listing, images)
     sections: set[str] = set()
+    described: set[str] = set()
     for listed in listing:
         file, kind, text = listed.path, listed.kind, texts[listed.path]
         preview = previews.get(listed.section) if listed.section not in sections else None
@@ -855,7 +856,12 @@ def _export(files: list[Path], out: Path, *, expressions: bool = False) -> int:
         if preview is not None and images is not None:
             (out / preview).write_bytes((images / preview).read_bytes())
             sections.add(listed.section)
-        index.append(web.index_entry(data, preview=preview))
+        # The section's family rules go on its first entry, like its card picture.
+        rules = None
+        if listed.section not in described:
+            described.add(listed.section)
+            rules = web.section_rules(listed.section, data["family"]) or None
+        index.append(web.index_entry(data, preview=preview, rules=rules))
     (out / "index.json").write_text(
         json.dumps(
             {"schema": web.SCHEMA, "license": web.LICENSE, "puzzles": index},

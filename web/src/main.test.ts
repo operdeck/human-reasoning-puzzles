@@ -23,6 +23,7 @@ const puzzles = [
     size: [4, 4],
     grade: "relations",
     static: "first-case.svg",
+    rules: ["Place every suspect so nobody shares a row or column."],
     playable: true,
   },
   {
@@ -158,6 +159,27 @@ describe("puzzle index", () => {
     await vi.waitFor(() => expect(scrolled).toHaveBeenCalled());
     expect(scrolled.mock.contexts[0]).toBe(document.getElementById("puzzle-families"));
     expect(renderPuzzle).not.toHaveBeenCalled();
+  });
+
+  it("states the selected family's rules under its puzzles, before the glossary", async () => {
+    await openIndex();
+    const rules = document.querySelector<HTMLElement>(".family .family-rules")!;
+    expect(rules.querySelector("h3")?.textContent).toBe("How to play");
+    expect([...rules.querySelectorAll("li")].map((node) => node.textContent))
+      .toEqual(["Place every suspect so nobody shares a row or column."]);
+    const listing = document.querySelector(".family-puzzles")!;
+    expect(
+      listing.compareDocumentPosition(rules) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const glossary = document.querySelector("details.glossary")!;
+    expect(
+      rules.compareDocumentPosition(glossary) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // A family without a description shows none.
+    familyLink("Next").click();
+    await settle();
+    expect(document.querySelector(".family h2")?.textContent).toBe("Logic grid");
+    expect(document.querySelector(".family-rules")).toBeNull();
   });
 
   it("opens a glossary of the grade labels under the family list", async () => {
