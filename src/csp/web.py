@@ -21,6 +21,7 @@ from . import (
     akari,
     bridges,
     dominosa,
+    feedback,
     hidato,
     icons,
     mapcolour,
@@ -59,8 +60,9 @@ from .story import (
 )
 
 SCHEMA = (
-    5  # 5 added the generic `assign` block; 4 added `solutionSteps`; 3 replaced
-    # `conditions` with the board `key`; 2 added `deductive`
+    6  # 6 added the generic `feedback` block; 5 added the generic `assign` block;
+    # 4 added `solutionSteps`; 3 replaced `conditions` with the board `key`;
+    # 2 added `deductive`
 )
 LICENSE = (
     "\u00a9 Otto Perdeck. All rights reserved. You may play these puzzles on this site; "
@@ -245,6 +247,25 @@ def peers(
     ]
 
 
+def _feedback_block(text: str, kind: str) -> dict[str, Any]:
+    """What Auto-mark shows and Warnings says, in the player's own vocabulary.
+
+    Every playable family carries the block, even when both lists are empty: a
+    family that offers no marks or no reasons says so here rather than by
+    leaving the toggles off its board.
+    """
+    block: dict[str, Any] = {
+        "rules": feedback.rules(kind, text),
+        "strikes": feedback.strikes(kind, text),
+    }
+    if feedback.omit_used(kind):
+        block["paletteOmitUsed"] = True
+    values = feedback.values(kind, text)
+    if values:
+        block["values"] = values
+    return block
+
+
 def bundle(
     text: str,
     kind: str,
@@ -351,6 +372,7 @@ def _murdoku(
             "blocked": sorted(str(sq) for sq in board.blocked),
         },
         "autoMark": {"default": True, "mark": "cross", "onPlace": LINES},
+        "feedback": {"rules": [{"kind": "once", "scopes": ["row", "col"]}]},
         "givens": {},
         "solution": dict(sorted(placed.items())),
         "cellDetails": _murdoku_cell_details(board, text, count_details=count_details),
@@ -646,13 +668,22 @@ def _family(
                 "key": phrase(text, "doc.key"),
             },
         }
-        return out | _rooms(text, solution, picture)
+        return (
+            out
+            | _rooms(text, solution, picture)
+            | {
+                "autoMark": {"default": False, "mark": "cross", "onPlace": []},
+                "feedback": _feedback_block(text, kind),
+            }
+        )
     if kind in UNSUPPORTED:
         return out | {"playable": False, "unsupported": UNSUPPORTED[kind]}
     if kind == "slitherlink":
-        return out | _slitherlink(text, solution, picture)
+        return (
+            out | _slitherlink(text, solution, picture) | {"feedback": _feedback_block(text, kind)}
+        )
     if kind == "bridges":
-        return out | _bridges(text, solution, picture)
+        return out | _bridges(text, solution, picture) | {"feedback": _feedback_block(text, kind)}
     if kind == "minesweeper":
         total_mines = minesweeper.parse(text).total_mines
         if total_mines is not None:
@@ -739,6 +770,7 @@ def _family(
             "mark": mark,
             "onPlace": scopes,
         },
+        "feedback": _feedback_block(text, kind),
         "givens": dict(sorted(givens.items())),
         "solution": dict(sorted(placed.items())),
     }
@@ -800,6 +832,7 @@ def _bridges(text: str, solution: Mapping[str, Any], picture: str) -> dict[str, 
             Item("2", "Dubbele brug" if nl else "Double bridge", "bridge_double", 2).to_json(),
         ],
         "placement": {"blocked": []},
+        "autoMark": {"default": False, "mark": "cross", "onPlace": []},
         "givens": {},
         "solution": {
             bridges.pair_name(pair): str(solution[bridges.pair_name(pair)])
@@ -874,6 +907,7 @@ def _slitherlink(text: str, solution: Mapping[str, Any], picture: str) -> dict[s
         "playable": True,
         "palette": [Item("1", "Lijn" if nl else "Line", None, 1, "─", swatch.to_svg()).to_json()],
         "placement": {"blocked": []},
+        "autoMark": {"default": False, "mark": "cross", "onPlace": []},
         "givens": {},
         "solution": {name: "1" for name, _first, _second in puzzle.edges() if solution.get(name)},
         "links": {

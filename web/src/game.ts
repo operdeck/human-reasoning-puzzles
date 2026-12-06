@@ -121,6 +121,8 @@ export interface Bundle {
   solutionSteps?: { paragraphs: string[]; complete: boolean };
   links?: Links;
   assign?: Assign;
+  /** Auto-mark and Warnings metadata: family-agnostic rules and candidate strikes. */
+  feedback?: import("./feedback").Feedback;
 }
 
 export interface State {
@@ -335,13 +337,17 @@ export function autoMarks(bundle: Bundle, state: State): Set<CellId> {
  * The palette items the board already holds, so the palette can cross them out
  * like an auto-marked cell.
  *
- * Only when auto-mark is switched on — the same toggle that greys the cells a
- * piece rules out — and only for items that appear at most once per board. A
- * mine or a star may be placed many times, so its button is never crossed.
+ * An item that may sit on the board only once is crossed out whenever Auto-mark
+ * is on — the same toggle that greys the cells a piece rules out. A mine or a
+ * star may be placed many times, so its button is never crossed. A family whose
+ * palette holds one of each value (Hidato, Numbrix) hides the values it starts
+ * with whatever the toggle says: that is a layout rule, not feedback.
  */
 export function usedItems(bundle: Bundle, state: State): Set<string> {
   if (bundle.assign) return new Set();
-  if (!state.auto || !bundle.autoMark || bundle.placement?.perItem !== 1) return new Set();
+  if (!bundle.feedback?.paletteOmitUsed) {
+    if (!state.auto || !bundle.autoMark || bundle.placement?.perItem !== 1) return new Set();
+  }
   return new Set(Object.values(occupied(bundle, state)));
 }
 

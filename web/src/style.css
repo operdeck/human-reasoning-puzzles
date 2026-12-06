@@ -660,7 +660,7 @@ footer .credit {
   font-weight: 600;
 }
 
-/* Warnings: a plain list beside the board, each line a specific reason. */
+/** Warnings: a plain list beside the board, each line a specific reason. */
 .feedback {
   margin: 0.35rem 0;
   padding-left: 1.1rem;
@@ -671,6 +671,67 @@ footer .credit {
 
 .feedback[hidden] {
   display: none;
+}
+
+/* Progress totals that have no clue cell of their own, listed under the board. */
+.meter-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin: 0.35rem 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.meter-strip[hidden] {
+  display: none;
+}
+
+.meter-strip .meter {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.meter-strip .meter.at {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.meter-strip .meter.over {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+/* A badge in the board's overlay: colour plus a glyph (✓ at target, ! over). */
+.overlay .meter rect {
+  fill: #fff;
+  stroke: var(--line);
+  stroke-width: 1;
+  opacity: 0.92;
+}
+
+.overlay .meter text {
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.overlay .meter.at rect {
+  stroke: var(--good);
+}
+
+.overlay .meter.at text {
+  fill: var(--good);
+}
+
+.overlay .meter.over rect {
+  stroke: var(--bad);
+}
+
+.overlay .meter.over text {
+  fill: var(--bad);
 }
 
 .mine-counter {

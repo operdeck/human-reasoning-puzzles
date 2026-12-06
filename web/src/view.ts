@@ -31,7 +31,13 @@ import {
 import { puzzleLink, type PuzzleNavigationEntry } from "./navigation";
 import { creditLine } from "./credit";
 import { GRADES, gradeLabel } from "./grades.mjs";
-import { warningReasons } from "./feedback";
+import {
+  candidateStrikes,
+  feedbackMarks,
+  feedbackMeters,
+  warningReasons,
+  type Meter,
+} from "./feedback";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CROSS = "__cross__";
@@ -229,6 +235,7 @@ export class PuzzleView {
   private mineCount = el("p", { className: "mine-counter" });
   private verdict = el("p", { className: "verdict" });
   private feedback = el("ul", { className: "feedback" });
+  private meterStrip = el("ul", { className: "meter-strip" });
   private undoButton = el("button", { type: "button", textContent: "Undo" });
   private redoButton = el("button", { type: "button", textContent: "Redo" });
   private autoBox = el("input", { type: "checkbox", name: "auto-mark" });
@@ -363,17 +370,19 @@ export class PuzzleView {
     const play = el("section", { className: "play" }, board);
     if (b.assign) {
       if (b.assign.instructions) play.append(el("p", { className: "note" }, b.assign.instructions));
-      play.append(this.assignTray(), this.controls(), this.verdict, this.feedback);
+      play.append(this.assignTray(), this.controls(), this.verdict, this.feedback, this.meterStrip);
     } else if (b.links?.instructions) {
       play.append(el("p", { className: "note" }, b.links.instructions));
-      play.append(this.paletteBar(), this.mineCount, this.controls(), this.verdict, this.feedback);
+      play.append(
+        this.paletteBar(), this.mineCount, this.controls(), this.verdict, this.feedback, this.meterStrip,
+      );
     } else if (b.playable && b.clueEntries) {
       // Figure cards select figures, so only the cross joins the controls.
       const controls = this.controls();
       controls.prepend(this.paletteBar());
-      play.append(controls, this.verdict, this.feedback);
+      play.append(controls, this.verdict, this.feedback, this.meterStrip);
     } else if (b.playable) {
-      play.append(this.paletteBar(), this.mineCount, this.controls(), this.verdict, this.feedback);
+      play.append(this.paletteBar(), this.mineCount, this.controls(), this.verdict, this.feedback, this.meterStrip);
     } else {
       play.append(el("p", { className: "note", textContent: b.unsupported ?? "Not playable yet." }));
     }
@@ -1406,21 +1415,28 @@ export class PuzzleView {
       return;
     }
     const marks = autoMarks(this.bundle, state);
+    const ruleMarks = feedbackMarks(this.bundle, state);
     const parts: SVGElement[] = [];
     if (this.bundle.autoMark?.mark === "light") {
       const lit = state.auto ? new Set([...marks, ...Object.keys(occupied(this.bundle, state))]) : [];
       for (const cell of lit) parts.push(this.light(cell));
     } else {
-      for (const cell of marks) {
+      for (const cell of new Set([...marks, ...ruleMarks])) {
         if (!state.crosses.includes(cell) && !(cell in state.placed)) parts.push(this.cross(cell, "auto"));
       }
     }
     const struck = struckNotes(this.bundle, state);
+    const ruledOut = candidateStrikes(this.bundle, state);
+    for (const [cell, items] of ruledOut) {
+      if (!struck.has(cell)) struck.set(cell, new Set());
+      for (const item of items) struck.get(cell)!.add(item);
+    }
     for (const [cell, items] of Object.entries(state.notes)) {
       if (!(cell in state.placed)) parts.push(this.notes(cell, items, struck.get(cell)));
     }
     for (const cell of state.crosses) parts.push(this.cross(cell, "manual"));
     for (const [cell, item] of Object.entries(state.placed)) parts.push(this.piece(cell, item));
+    parts.push(...this.meterBadges(feedbackMeters(this.bundle, state)));
     if (this.cursor && this.boxes.has(this.cursor)) {
       const { x, y, w, h } = this.boxes.get(this.cursor)!;
       const inset = Math.max(2, w * 0.04);
@@ -1469,12 +1485,54 @@ export class PuzzleView {
         rx: w * 0.35, ry: h * 0.35, fill: "none", stroke: "#168caa", "stroke-width": w * 0.04,
       }));
     }
+    parts.push(...this.meterBadges(feedbackMeters(this.bundle, this.state)));
     this.overlay.replaceChildren(...parts);
   }
 
   private light(cell: CellId): SVGElement {
     const { x, y, w, h } = this.boxes.get(cell)!;
     return svgEl("rect", { class: "lit", x, y, width: w, height: h });
+  }
+
+  /**
+   * Progress badges for the clues Auto-mark covers, plus the ones that belong
+   * under the board. A badge carries a glyph as well as a colour, so at-target
+   * and over-target never depend on seeing green or red.
+   */
+  private meterBadges(meters: Meter[]): SVGElement[] {
+    const badges: SVGElement[] = [];
+    const strip: HTMLElement[] = [];
+    for (const meter of meters) {
+      if (meter.at !== undefined && this.boxes.has(meter.at)) badges.push(this.meterBadge(meter));
+      else strip.push(el("li", { className: `meter ${meter.state}` }, `${meter.label} ${meter.text}`));
+    }
+    this.meterStrip.replaceChildren(...strip);
+    this.meterStrip.hidden = strip.length === 0;
+    return badges;
+  }
+
+  private meterBadge(meter: Meter): SVGElement {
+    const { x, y, w, h } = this.boxes.get(meter.at!)!;
+    const glyph = meter.state === "at" ? "✓" : meter.state === "over" ? "!" : "";
+    const text = `${glyph}${meter.text}`;
+    const height = Math.min(w, h) * 0.32;
+    const width = Math.min(w * 0.92, height * (1.4 + text.length * 0.55));
+    const left = x + w - width - height * 0.08;
+    const top = y + height * 0.08;
+    const group = svgEl("g", { class: `meter ${meter.state}` });
+    group.append(
+      svgEl("rect", { x: left, y: top, width, height, rx: height * 0.3 }),
+    );
+    const label = svgEl("text", {
+      x: left + width / 2,
+      y: top + height * 0.74,
+      "font-size": height * 0.66,
+    });
+    label.textContent = text;
+    const title = svgEl("title");
+    title.textContent = `${meter.label} ${meter.text}`.trim();
+    group.append(label, title);
+    return group;
   }
 
   /** Pencil marks in a small grid, each digit in its own spot; ruled-out ones are hidden. */

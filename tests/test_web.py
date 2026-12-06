@@ -1018,3 +1018,51 @@ def test_no_puzzle_lists_the_same_rule_twice(exported):
             continue
         rules = json.loads(path.read_text())["rules"]
         assert len(rules) == len(dict.fromkeys(rules)), path.stem
+
+
+FEEDBACK_KINDS = {
+    "count",
+    "sum",
+    "total",
+    "pairs",
+    "visibility",
+    "sandwich",
+    "arrow",
+    "parity",
+    "runs",
+    "sight",
+    "order",
+    "sequence",
+    "repeat",
+    "adjacent",
+    "distinct",
+    "lines",
+    "inequality",
+    "once",
+    "area",
+    "cage",
+}
+
+
+def test_every_playable_family_declares_auto_mark_and_feedback(exported):
+    """Issue #293: the toggles stand everywhere, so every family declares its own."""
+    families = set()
+    for path in sorted(exported.glob("*.json")):
+        if path.name == "index.json":
+            continue
+        bundle = json.loads(path.read_text())
+        if not bundle["playable"]:
+            assert "feedback" not in bundle, path.stem
+            continue
+        families.add(bundle["family"])
+        assert set(bundle["autoMark"]) >= {"default", "mark", "onPlace"}, path.stem
+        block = bundle["feedback"]
+        assert isinstance(block["rules"], list), path.stem
+        for rule in block["rules"]:
+            assert rule["kind"] in FEEDBACK_KINDS, (path.stem, rule["kind"])
+            for cell in rule.get("cells", []):
+                assert re.fullmatch(r"[rp]\d+c\d+", cell), (path.stem, cell)
+            if "at" in rule:
+                assert re.fullmatch(r"[rp]\d+c\d+", rule["at"]), (path.stem, rule["at"])
+    assert "logicgrid" not in families
+    assert len(families) == 27
