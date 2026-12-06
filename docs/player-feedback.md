@@ -65,7 +65,7 @@ nothing.
 
 | Family | Auto-mark | Warnings |
 |---|---|---|
-| Akari | Lights every lit cell; bulbs that see each other are crossed | Two bulbs in sight of each other; a numbered wall with too many bulbs, with a badge showing the count |
+| Akari | Lights every cell a bulb reaches | Two bulbs in sight of each other; a numbered wall with more bulbs than it allows, with its count as a badge |
 | Battleships | Row and column ship totals | A row or column over its total |
 | Binairo, Tango | Line balance against half the line | Three equal symbols in a row; a finished line that is unbalanced; two identical finished lines; Tango's sign conflicts |
 | Bridges | Island totals, from the links board | A crossing; an island over its total (under is progress) |
