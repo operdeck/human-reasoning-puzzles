@@ -145,9 +145,12 @@ list of supported puzzle families.
 
 `web/` is a TypeScript + Vite player for every example, published to
 [GitHub Pages](https://operdeck.github.io/human-reasoning-puzzles/) by
-`.github/workflows/pages.yml` on pushes to `main`. Python is the single source of
-truth; the player reads `--export` bundles. See [Web interface](docs/web-interface.md)
-for setup, controls, notes, warnings and ground rules.
+`.github/workflows/pages.yml` on pushes to `main`. The site opens with a roulette
+wheel of puzzle families: spin it for a random family, drag it to browse, or tap
+a family's slice, and only that family's puzzles show below. Python is the single
+source of truth; the player reads `--export` bundles. See
+[Web interface](docs/web-interface.md) for setup, controls, notes, warnings and
+ground rules.
 
 <img align="right" src="web/public/apple-touch-icon.png" width="100"
 alt="Home-screen icon of the puzzle player">
