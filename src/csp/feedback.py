@@ -308,7 +308,7 @@ def _calcudoku(text: str) -> list[dict[str, Any]]:
     say = words(text)
     rules = []
     for cage in puzzle.cages:
-        label = f"{say['cage']} {cage.label}"
+        label = f"{say['cage']} {cage.display_label}"
         first = cage.cells[0]
         if cage.operator == "+":
             rules.append(total(label, cage.cells, cage.target, op="sum", at=first))

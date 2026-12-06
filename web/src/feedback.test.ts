@@ -409,14 +409,37 @@ describe("rectangle areas and cages", () => {
     expect(warningReasons(bundle, extra)).toEqual(["4 r1c1: 3 of 2 — over."]);
   });
 
-  it("checks a subtraction cage only once it is complete", () => {
+  it("checks a subtraction cage only once it is complete, naming both digits", () => {
     const bundle = ruled([
-      { kind: "cage", label: "Cage 1-", cells: ["r1c1", "r1c2"], target: 1, op: "-" },
+      { kind: "cage", label: "Cage 1−", cells: ["r1c1", "r1c2"], target: 1, op: "-" },
     ]);
     const half = place(bundle, start(bundle), "r1c1", "2");
     expect(warningReasons(bundle, half)).toEqual([]);
+    // A difference is not a value one cell "should have been": no badge either.
+    expect(feedbackMeters(bundle, half)).toEqual([]);
     const done = place(bundle, half, "r1c2", "2");
-    expect(warningReasons(bundle, done)).toEqual(["Cage 1-: 0 instead of 1."]);
+    expect(warningReasons(bundle, done)).toEqual(["Cage 1−: 2 and 2 do not differ by 1."]);
+    expect(feedbackMeters(bundle, done)).toEqual([]);
+  });
+
+  it("names the cell of a stated single-cell cage", () => {
+    const bundle = ruled([
+      { kind: "cage", label: "Cage 4", cells: ["r1c1"], target: 4, op: "exact" },
+    ]);
+    const state = place(bundle, start(bundle), "r1c1", "2");
+    expect(warningReasons(bundle, state)).toEqual(["Cage 4: r1c1 holds 2, not 4."]);
+    expect(warningReasons(bundle, place(bundle, start(bundle), "r1c1", "4"))).toEqual([]);
+  });
+
+  it("explains a division cage with the two digits, not with a hint", () => {
+    const bundle = ruled([
+      { kind: "cage", label: "Cage 2÷", cells: ["r1c1", "r1c2"], target: 2, op: "/" },
+    ]);
+    const twice = place(bundle, place(bundle, start(bundle), "r1c1", "1"), "r1c2", "1");
+    expect(warningReasons(bundle, twice)).toEqual(["Cage 2÷: 1 and 1 do not divide to 2."]);
+    expect(feedbackMeters(bundle, twice)).toEqual([]);
+    const fits = place(bundle, place(bundle, start(bundle), "r1c1", "1"), "r1c2", "2");
+    expect(warningReasons(bundle, fits)).toEqual([]);
   });
 });
 

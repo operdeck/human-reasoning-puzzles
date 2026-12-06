@@ -739,10 +739,35 @@ function cageRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): 
   else if (rule.op === "-") total = Math.abs((seen[0] ?? 0) - (seen[1] ?? 0));
   else if (rule.op === "/") total = Math.max(...seen) / Math.min(...seen);
   else total = seen.reduce((sum, value) => sum + value, 0);
-  meter({ ...rule, meter: true }, cells, total, target, sink);
-  if (state.warnings && total !== target) {
-    sink.warnings.push(wrongReason(sink, rule.label ?? "", total, target));
+  if (!state.warnings || total === target) return;
+  // Name the cells' own values: a quotient or a difference is not a value a
+  // single cell "should have been", and saying so would read as hint.
+  const [first, second] = seen;
+  if (rule.op === "exact") {
+    sink.warnings.push(
+      sentence(
+        sink,
+        `${rule.label}: ${cells[0]} holds ${first}, not ${target}.`,
+        `${rule.label}: ${cells[0]} heeft ${first}, niet ${target}.`,
+      ),
+    );
+    return;
   }
+  if (rule.op === "-" || rule.op === "/") {
+    sink.warnings.push(
+      sentence(
+        sink,
+        rule.op === "-"
+          ? `${rule.label}: ${first} and ${second} do not differ by ${target}.`
+          : `${rule.label}: ${first} and ${second} do not divide to ${target}.`,
+        rule.op === "-"
+          ? `${rule.label}: ${first} en ${second} verschillen niet met ${target}.`
+          : `${rule.label}: ${first} en ${second} delen niet tot ${target}.`,
+      ),
+    );
+    return;
+  }
+  sink.warnings.push(wrongReason(sink, rule.label ?? "", total, target));
 }
 
 /**

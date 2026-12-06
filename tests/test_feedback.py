@@ -62,8 +62,11 @@ def test_calcudoku_keeps_monotone_cages_and_waits_for_the_rest() -> None:
     sums = [rule for rule in puzzle if rule["kind"] == "sum"]
     cages = [rule for rule in puzzle if rule["kind"] == "cage"]
     assert sums and all(rule["op"] in ("sum", "product") and rule.get("meter") for rule in sums)
-    # Subtraction, division and a single stated cell are not monotone: no meter.
+    # Subtraction, division and a single stated cell are not monotone: no meter,
+    # and their label carries the printed sign rather than the file's ASCII one.
     assert all(rule["op"] in ("-", "/", "exact") for rule in cages)
+    assert all("meter" not in rule for rule in cages)
+    assert any(rule["label"].endswith("÷") for rule in rules("calcudoku_3_6x6.txt", "calcudoku"))
 
 
 def test_dominosa_counts_finished_pairs_only() -> None:
