@@ -22,6 +22,15 @@ implicit negative.
 
 Warnings may describe the same conflict as a mark; neither changes legality.
 
+A badge must never cover a clue the puzzle prints. It sits in a corner of an
+anchor cell, so a family whose clue lives in that corner — a cage sum, a Kakuro
+run, an area number — either anchors the badge on a cell with no ink or declares
+no counter at all. Calcudoku does the latter: its cages state reasons in the
+warnings list and Auto-mark shows only the peer overlay, because a counter over a
+cage repeats what the cage already says and hides it. Re-check the same risk
+wherever a clue is printed inside the grid (Kakuro, Killer Sudoku, Rectangles,
+Minesweeper, Mosaic, Slitherlink).
+
 ## Where a family's behaviour lives
 
 `src/csp/feedback.py` turns each puzzle file into a `feedback` block of
@@ -69,7 +78,7 @@ nothing.
 | Battleships | Row and column ship totals | A row or column over its total |
 | Binairo, Tango | Line balance against half the line | Three equal symbols in a row; a finished line that is unbalanced; two identical finished lines; Tango's sign conflicts |
 | Bridges | Island totals, from the links board | A crossing; an island over its total (under is progress) |
-| Calcudoku | Peer-based candidate overlay; sum and product cages only | Peer duplicates; a finished cage that is wrong; a sum or product already over its target |
+| Calcudoku | Peer-based candidate overlay only; no counters, because a badge would sit on the cage clue | Peer duplicates; a finished cage that is wrong; a sum already over its target |
 | Dominosa | Finished pairs out of the total | The same domino pair placed twice |
 | Futoshiki | Peer overlay; candidates an inequality neighbour rules out | Peer duplicates; two placed values that break an inequality |
 | Hidato, Numbrix | None; the palette hides values already used or given | A repeated number; consecutive values that do not touch (Hidato also diagonally, Numbrix orthogonally only) |

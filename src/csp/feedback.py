@@ -302,6 +302,12 @@ def _binairo(text: str) -> list[dict[str, Any]]:
 
 
 def _calcudoku(text: str) -> list[dict[str, Any]]:
+    """Cages only ever state a reason; Auto-mark draws nothing on this board.
+
+    A badge sits in the corner of the cage's first cell, which is exactly where
+    the puzzle prints the cage clue, and a counter over a cage tells a player
+    little they cannot read off the cage itself.
+    """
     from . import calcudoku
 
     puzzle = calcudoku.parse(text)
@@ -311,9 +317,9 @@ def _calcudoku(text: str) -> list[dict[str, Any]]:
         label = f"{say['cage']} {cage.display_label}"
         first = cage.cells[0]
         if cage.operator == "+":
-            rules.append(total(label, cage.cells, cage.target, op="sum", at=first))
+            rules.append(total(label, cage.cells, cage.target, op="sum", at=first, meter=False))
         elif cage.operator == "x":
-            rules.append(total(label, cage.cells, cage.target, op="product", at=first))
+            rules.append(total(label, cage.cells, cage.target, op="product", at=first, meter=False))
         else:
             # Subtraction and division are not monotone: report only a finished cage.
             rules.append(

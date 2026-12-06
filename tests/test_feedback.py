@@ -57,15 +57,16 @@ def test_binairo_reports_balance_three_in_a_row_and_duplicate_lines() -> None:
     assert all(len(rule["lines"]) == 8 for rule in duplicates)
 
 
-def test_calcudoku_keeps_monotone_cages_and_waits_for_the_rest() -> None:
+def test_calcudoku_states_reasons_without_drawing_over_its_cages() -> None:
     puzzle = rules("calcudoku_1_4x4.txt", "calcudoku")
     sums = [rule for rule in puzzle if rule["kind"] == "sum"]
     cages = [rule for rule in puzzle if rule["kind"] == "cage"]
-    assert sums and all(rule["op"] in ("sum", "product") and rule.get("meter") for rule in sums)
-    # Subtraction, division and a single stated cell are not monotone: no meter,
-    # and their label carries the printed sign rather than the file's ASCII one.
+    assert sums and all(rule["op"] in ("sum", "product") for rule in sums)
+    # Subtraction, division and a single stated cell are not monotone: no meter.
     assert all(rule["op"] in ("-", "/", "exact") for rule in cages)
-    assert all("meter" not in rule for rule in cages)
+    # No rule meters at all: a badge sits where the cage clue is printed.
+    assert all("meter" not in rule for rule in puzzle)
+    # The labels carry the printed sign rather than the file's ASCII operator.
     assert any(rule["label"].endswith("÷") for rule in rules("calcudoku_3_6x6.txt", "calcudoku"))
 
 

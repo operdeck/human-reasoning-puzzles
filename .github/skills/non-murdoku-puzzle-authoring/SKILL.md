@@ -106,6 +106,10 @@ family-agnostic and only evaluates the exported rule vocabulary.
 - Auto-mark is visual: progress badges, exclusion crosses, candidate strikes. It
   must vanish completely when the toggle is off and never write into the
   player's notes or crosses.
+- A badge must never sit on a printed clue. It is drawn in a corner of an anchor
+  cell, so anchor it on a cell with no ink, or declare no counter at all when the
+  clue owns that cell (Calcudoku does this: a cage's counter would hide the cage
+  number). Re-check any family whose clue is printed inside the grid.
 - Warnings is text: one specific reason per direct conflict in what is on the
   board now. It never blocks a move, never infers a forced value and never reads
   the solution, the solver or a completion search.
