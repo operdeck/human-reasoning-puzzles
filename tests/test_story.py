@@ -155,6 +155,7 @@ ALLOWED = {
     "web": {
         "akari",
         "bridges",
+        "feedback",
         "murdoku_expression_file",
         "murdoku_expression_words",
         "murdoku_lower",
