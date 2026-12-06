@@ -1613,7 +1613,8 @@ def family_rules(text: str, kind: str) -> list[str]:
             "Verbind genummerde eilanden met hun dichtstbijzijnde horizontale of verticale "
             "buren. Tussen twee eilanden liggen hoogstens twee bruggen; elk getal geeft het "
             "totale aantal bruggen bij dat eiland. Bruggen kruisen elkaar niet en lopen niet "
-            "door andere eilanden. Alle eilanden vormen samen één verbonden netwerk."
+            "door andere eilanden. Alle eilanden vormen samen één verbonden netwerk, en dat "
+            "netwerk bevat geen gesloten lus."
         ]
     if kind == "starbattle":
         star_battle = starbattle.parse(text)
@@ -1714,7 +1715,8 @@ def family_rules(text: str, kind: str) -> list[str]:
 FAMILY_RULES = {
     "bridges": "Connect numbered islands to their nearest horizontal or vertical neighbours. "
     "At most two bridges join a pair; each island's number counts its incident bridges. "
-    "Bridges never cross or pass through other islands. All islands form one connected network.",
+    "Bridges never cross or pass through other islands. All islands form one connected "
+    "network, and that network may not contain a closed loop.",
     "sudoku": "Fill the grid so every row, column and box contains each digit once.",
     "calcudoku": "Fill the grid so no digit repeats in a row or column, and each cage's "
     "digits combine to its target with its operation.",

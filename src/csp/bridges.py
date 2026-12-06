@@ -7,8 +7,9 @@
     . . . . .
     2 . . . 2
 
-Every island belongs to one connected network. Only the nearest island in
-each orthogonal direction can be joined; island numbers count individual bridges.
+Every island belongs to one connected network, and that network has no closed
+loop. Only the nearest island in each orthogonal direction can be joined; island
+numbers count individual bridges.
 """
 
 from collections.abc import Mapping, Sequence

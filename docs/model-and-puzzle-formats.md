@@ -101,6 +101,16 @@ count twice towards both island numbers. Bridges cannot cross or pass through
 an intermediate island, and **all islands must form one connected network with no
 closed loop**: a finished network is a spanning tree of the islands.
 
+The no-loop rule is this engine's own addition, not part of the classic puzzle.
+Nikoli, Wikipedia, Krazydad and puzzle-bridges.com ask only that all islands form
+one connected group, and a connected network with a cycle is a legal answer
+there — `bridges_4_9x9` and `bridges_5_13x13` each have two such answers. The
+tree requirement is what makes each published board's answer unique, so every
+player-facing rules text states it (`story.FAMILY_RULES`); never publish a
+Bridges board whose tree is unique only because a looping answer was left out
+silently. If the canonical rules are wanted instead, uniqueness has to be
+checked over all connected networks and the affected boards regenerated.
+
 Visible solver variables name pairs, such as `r1c1-r1c5`, and hold 0, 1 or 2.
 Two hidden Boolean indicators per pair mean at least one and at least two;
 their true counts sum to the multiplicity without needing weighted primitives.
