@@ -1067,7 +1067,7 @@ def test_every_playable_family_declares_auto_mark_and_feedback(exported):
                     path.stem,
                     cell,
                 )
-            if "at" in rule:
+            if rule.get("at") is not None:
                 assert re.fullmatch(r"[rp]\d+c\d+", rule["at"]), (path.stem, rule["at"])
     assert "logicgrid" not in families
     assert len(families) == 27

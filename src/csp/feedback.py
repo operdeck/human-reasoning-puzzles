@@ -181,8 +181,16 @@ def total(
 
 
 def plain(kind: str, label: str, **fields: Any) -> dict[str, Any]:
-    """Any other rule: the shared player knows every kind in this module."""
-    return {"kind": kind, "label": label, **fields}
+    """Any other rule: the shared player knows every kind in this module.
+
+    A field left at `None` is omitted, so a clue without an anchor cell simply
+    carries no `at` rather than a null.
+    """
+    return {
+        "kind": kind,
+        "label": label,
+        **{key: value for key, value in fields.items() if value is not None},
+    }
 
 
 def _akari(text: str) -> list[dict[str, Any]]:

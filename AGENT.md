@@ -297,21 +297,20 @@ bundle and interactive board per puzzle, plus `index.json`, for the web player i
 `web/` (see `src/csp/web.py`; it fails when any puzzle cannot be exported). Each
 bundle and index entry records `deductive`, whether the ladder closes the puzzle
 without its `what_if` fallback, so the player can flag the beyond-deduction
-frontier. The player in `web/`
-stays family-agnostic: palettes, scopes, rules and wording come from the bundle,
-so new family knowledge belongs in `web.py`, not in TypeScript. Auto-mark and
-Warnings are exported too, as a family-agnostic `feedback` block of rules over
-cells, palette items and targets (`csp/feedback.py`, evaluated in
-`web/src/feedback.ts`): every playable family declares its own behaviour
-explicitly, even "none", and `docs/player-feedback.md` keeps the family table
-and the rule vocabulary in step. Warnings never block a move, both layers read
-only visible rules and current entries — never the solution, the solver,
-completion search, pencil notes or crosses — and a non-monotone clue stays
-silent until its whole scope is filled. Keep the exported vocabulary generic:
-no family name may appear in TypeScript. On a `links`
-board only the nodes the bundle names are click targets; every other cell is
-decoration with `pointer-events` off, so a lattice's clue cells cannot swallow a
-tap meant for the line between them. The index shows a
+frontier. The player in `web/` stays family-agnostic: palettes, scopes, rules and
+wording come from the bundle, so new family knowledge belongs in `web.py`, not in
+TypeScript. Auto-mark and Warnings are exported too, as a family-agnostic
+`feedback` block of rules over cells, palette items and targets
+(`csp/feedback.py`, evaluated in `web/src/feedback.ts`): every playable family
+declares its own behaviour explicitly, even "none", and
+`docs/player-feedback.md` keeps the family table and the rule vocabulary in step.
+Warnings never block a move, both layers read only visible rules and current
+entries — never the solution, the solver, completion search, pencil notes or
+crosses — and a non-monotone clue stays silent until its whole scope is filled.
+Keep the exported vocabulary generic: no family name may appear in TypeScript. On
+a `links` board only the nodes the bundle names are click targets; every other
+cell is decoration with `pointer-events` off, so a lattice's clue cells cannot
+swallow a tap meant for the line between them. The index shows a
 player-facing label for each solver grade instead of the internal rule name;
 labels, definitions and the glossary copy live in `web/src/grades.mjs`, shared
 with `prerender.mjs`, so a new ladder rung needs an entry there (the export
