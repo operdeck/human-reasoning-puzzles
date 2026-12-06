@@ -1,4 +1,4 @@
-# Original Bridges; seed 1 (rebuilt for the no-loop rule); medium/cut
+# Original Bridges; seed 1; medium/cut
 Family: bridges
 Size: 7
 Title: Island hopping

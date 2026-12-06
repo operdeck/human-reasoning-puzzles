@@ -7,8 +7,10 @@
     . . . . .
     2 . . . 2
 
-Every island belongs to one connected network. Only the nearest island in
-each orthogonal direction can be joined; island numbers count individual bridges.
+Every island belongs to one connected network. Loops are allowed, so a finished
+network is any connected graph, not necessarily a tree. Only the nearest island
+in each orthogonal direction can be joined; island numbers count individual
+bridges.
 """
 
 from collections.abc import Mapping, Sequence
@@ -106,7 +108,7 @@ def parse(text: str) -> Puzzle:
 
 
 def compile_puzzle(text: str) -> tuple[Model, Puzzle]:
-    """Pair multiplicities, reified bridge units, island counts, connectivity and no loop."""
+    """Pair multiplicities, reified bridge units, island counts and connectivity."""
     puzzle = parse(text)
     if len(puzzle.pairs) < len(puzzle.islands) - 1:
         raise ValueError(
@@ -182,13 +184,6 @@ def compile_puzzle(text: str) -> tuple[Model, Puzzle]:
         {cell_name(island): None for island in puzzle.islands},
         [(cell_name(pair[0]), cell_name(pair[1]), units[pair][0]) for pair in puzzle.pairs],
         family="all islands form one connected network",
-    )
-    model.constrain(
-        "the network has no closed loop",
-        Kind.COUNT,
-        [units[pair][0] for pair in puzzle.pairs],
-        allowed_counts=(len(puzzle.islands) - 1,),
-        family="the bridges form one network without loops",
     )
     return model, puzzle
 

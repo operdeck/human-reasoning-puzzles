@@ -13,7 +13,7 @@ from csp.puzzlefile import detect
 SQUARE = "Family: bridges\nSize: 3\nIslands:\n2 . 2\n. . .\n2 . 2\n"
 # An L of three islands whose only network is a path: a legal answer.
 TREE = "Family: bridges\nSize: 3\nIslands:\n2 . 1\n. . .\n1 . .\n"
-# Six islands with exactly two loop-free answers.
+# Six islands with exactly two answers.
 TWO_ANSWERS = "Family: bridges\nSize: 3 5\nIslands:\n1 . 1 . 2\n. . . . .\n2 . 3 . 3\n"
 
 
@@ -66,22 +66,19 @@ def test_compiler_counts_both_bridge_units_and_requires_a_connected_network():
     ]
     assert len(counts) == len(puzzle.islands)
     assert sorted(len(constraint.literals) for constraint in counts) == [2, 2, 4]
-    tree = [
-        constraint
-        for constraint in model.constraints
-        if constraint.family == "the bridges form one network without loops"
-    ]
-    assert len(tree) == 1
-    assert tree[0].allowed_counts == frozenset({len(puzzle.islands) - 1})
+    assert [graph.family for graph in model.graphs] == ["all islands form one connected network"]
     answer = Solver(model).solve()
     assert answer.solved and answer.assignment == solutions(TREE)[0]
 
 
-def test_a_connected_network_with_a_loop_is_not_an_answer():
-    """The corner square can only be joined as a four-cycle, which is refused."""
-    assert solutions(SQUARE, limit=10) == []
+def test_a_connected_network_may_close_a_loop():
+    """The corner square can only be joined as a four-cycle, which is an answer."""
+    puzzle = parse(SQUARE)
+    answer = {pair_name(pair): 1 for pair in puzzle.pairs}
+    assert solutions(SQUARE, limit=10) == [answer]
     model, _puzzle = compile_puzzle(SQUARE)
-    assert not Solver(model).solve().solved
+    result = Solver(model).solve()
+    assert result.solved and result.assignment == answer
 
 
 def test_one_island_capacity_forces_a_single_bridge_without_graph_rules():
@@ -113,7 +110,7 @@ def test_search_distinguishes_multiple_impossible_and_limited_results():
     assert len(solutions(TWO_ANSWERS, limit=10)) == 2
     assert len(solutions(TWO_ANSWERS, limit=1)) == 1
     assert solutions(TWO_ANSWERS, limit=0) == []
-    assert solutions(SQUARE, limit=10) == []
+    assert len(solutions(SQUARE, limit=10)) == 1
     assert solutions(SQUARE.replace("2 . 2", "1 . 1"), limit=10) == []
 
 
@@ -145,7 +142,7 @@ def test_brute_force_matches_exhaustive_degree_and_connectivity_oracle():
                 if expanded == reached:
                     break
                 reached = expanded
-            if reached == set(islands) and sum(1 for value in values if value) == len(islands) - 1:
+            if reached == set(islands):
                 expected.append(dict(zip(map(pair_name, endpoints), values, strict=True)))
         assert sorted(solutions(text, limit=100), key=repr) == sorted(expected, key=repr)
 
