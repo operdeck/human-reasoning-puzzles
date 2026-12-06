@@ -95,6 +95,32 @@ Full workflow, options and traps: [workflow notes](references/workflow.md).
 8. For Murdoku, stop and use `.github/skills/murdoku-puzzle-generator/`; never
    change Murdoku examples, skills, tools or behavior here.
 
+## Player feedback for a new family
+
+The web player offers both assist toggles on every playable board, so a new
+family must declare what they do — including "nothing". Add a builder to
+`BUILDERS` in `src/csp/feedback.py` and describe the family's row in
+[docs/player-feedback.md](../../../docs/player-feedback.md); TypeScript stays
+family-agnostic and only evaluates the exported rule vocabulary.
+
+- Auto-mark is visual: progress badges, exclusion crosses, candidate strikes. It
+  must vanish completely when the toggle is off and never write into the
+  player's notes or crosses.
+- Warnings is text: one specific reason per direct conflict in what is on the
+  board now. It never blocks a move, never infers a forced value and never reads
+  the solution, the solver or a completion search.
+- A monotone count may show its running total against the target. Any clue whose
+  meaning is not monotone (a run's digits, a sandwich, a sightline, runs,
+  visibility) must stay silent until its whole scope has entries: a blank cell is
+  unknown, not an empty one.
+- Pencil notes and crosses are scribbles. No rule, warning or Check may read
+  them, and no "is this scope complete?" decision may count them.
+- A palette that holds one of each value hides the values already given or
+  placed whatever the toggles say; that is a layout rule, not feedback.
+- Cover the family in `tests/test_feedback.py` (what it declares) and the rule
+  kinds in `web/src/feedback.test.ts` (both toggle states, full-scope handling,
+  non-blocking warnings).
+
 ## Feeding lessons back
 
 When authoring uncovers a general pitfall or missing capability, improve the repo

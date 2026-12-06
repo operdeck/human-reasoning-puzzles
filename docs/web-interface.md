@@ -25,18 +25,31 @@ repository topics, site verification and sitemap submission.
 - **Backdrops:** decoration only, never part of the solution. They are omitted on
   phones and on booklet pages too full for them; desktop boards, booklet pictures
   and landing previews keep them.
-- **Controls:** click or tap a cell, or use the arrow keys and Space or the piece's
-  number key. Right-click, long-press or the Cross tool crosses a square;
-  Ctrl+Z undoes.
-- **Auto-mark:** crosses ruled-out squares and used palette buttons (in Akari it
-  lights what a bulb sees). Items a board may hold more than once (mines, stars)
-  keep their button.
+- **Controls:** every playable board has Undo, Redo, Clear and Check, and no
+  Hint or Show solution button: a hint button turns the board into a completion
+  search, and the worked solution is the read-only *Solution steps* tab.
+  Click or tap a cell, or use the arrow keys and Space or the piece's number
+  key. Right-click, long-press or the Cross tool crosses a square; Ctrl+Z undoes.
+  Clear removes the player's pieces, notes and crosses and keeps the givens and
+  both assist preferences.
+- **Auto-mark:** an independent toggle on every playable board. It crosses
+  ruled-out squares and used palette buttons (in Akari it lights what a bulb
+  sees) and shows a small progress badge on each clue it covers: the current
+  total against the target, green with ✓ at the target, red with ! over it, grey
+  below. Colour is never the only cue. Items a board may hold more than once
+  (mines, stars) keep their button. Everything Auto-mark draws disappears when
+  the toggle is off; the pencil overlay is a separate layer that never edits a
+  scribble.
 - **Notes:** digit puzzles only, key N. Auto-mark hides notes ruled out by a
-  placed peer.
-- **Warnings:** independent of auto-mark, on by default, saved per puzzle.
-  Mistakes stay editable; conflicting placements show the other cell and the
-  exported rule when available, without consulting the solution. Clearing
-  the board preserves the setting.
+  placed peer, and by an exported candidate strike (a placed inequality
+  neighbour, a neighbouring region's colour).
+- **Warnings:** independent of auto-mark, on by default, saved per puzzle. Every
+  reason is stated in a live status list beside the board, in the puzzle's
+  language: two equal pieces in a group, a bridge crossing another, a line or a
+  window over its target, a finished clue whose total is wrong. Feedback reads
+  the visible rules and the entries on the board only, never the stored
+  solution, the solver or a completion search, and it never blocks a move.
+  Clearing the board preserves the setting.
 - **Progress** is saved in the browser.
 - **Solution steps:** the last tab of the side panel holds the worked solution, the
   same text as `--explain` and the booklet, behind a spoiler warning. The panel
@@ -54,10 +67,13 @@ repository topics, site verification and sitemap submission.
 - **Rooms:** choose a person in the tray and tap a room, or tap a room and then
   a person. Number keys pick a person, Tab or the arrow keys move between rooms,
   Delete removes an occupant, right-click or long-press unassigns and Ctrl+Z
-  undoes. Each room shows one slot per capacity unit; with warnings on a full
-  room is greyed as a drop target. Hint and Show solution work as for links.
-- **Family boundary:** family knowledge lives in `src/csp/web.py`, not in
-  TypeScript. After changing `web/`, run `npx tsc --noEmit` and `npm test`.
+  undoes. Each room shows one slot per capacity unit. A full or over-full room
+  is stated in the warnings list and never blocks the placement: not every room
+  has to be filled.
+- **Family boundary:** family knowledge lives in `src/csp/web.py` and
+  `src/csp/feedback.py`, not in TypeScript. After changing `web/`, run
+  `npx tsc --noEmit` and `npm test`. [Player feedback](player-feedback.md) lists
+  what each family declares and the rule vocabulary it uses.
 - **Grades:** puzzle entries show a player-facing label instead of the solver's
   internal rule name (`single`, `relations`, …), and a “Difficulty ratings”
   glossary under the family the wheel landed on defines each label and the
@@ -170,6 +186,15 @@ Bundles include:
 - `autoMark`, `regions`, `peers` and `notes`: generic interaction metadata.
   Peer groups derive from model constraints and may include a localized rule
   `description` for warnings; they do not depend on the solution.
+- `feedback`: what Auto-mark shows and Warnings says, as family-agnostic rules
+  over cells, palette items and targets (`src/csp/feedback.py`, evaluated in
+  `web/src/feedback.ts`). Every playable family carries the block, even with an
+  empty rule list, so the two toggles stand everywhere and a family with
+  nothing to offer says so. `strikes` lists candidate values a placed neighbour
+  rules out, `values` holds numbers printed on the board that are not palette
+  items (Hitori), and `paletteOmitUsed` hides values a one-of-each palette has
+  already used — a layout rule, not feedback. See
+  [Player feedback](player-feedback.md).
 - `rules`, `clues`, `key`, `question`, `reveal`, `headings`, `attributes`,
   `roles`, `language` and `license`: the player-facing text.
 - `solutionSteps`: worked-solution paragraphs with limited Markdown emphasis,
@@ -184,10 +209,10 @@ in `web/src/game.ts`.
 Bridges exports a generic `links` interaction: numbered `nodes` and `segments`
 with endpoints, allowed values, SVG drawings, hit targets and mutually exclusive
 segments. Click a corridor to cycle zero, one and two bridges; the controls also
-offer explicit single/double choices. Progress, undo, checking and hints refer
-to segment ids rather than water cells. The TypeScript player reads that
-metadata without implementing Bridges rules. Number totals and crossing
-feedback use the player's links, not the stored solution.
+offer explicit single/double choices. Progress, undo, checking and whole-board
+clearing refer to segment ids rather than water cells. The TypeScript player
+reads that metadata without implementing Bridges rules. Number totals and
+crossing feedback use the player's links, not the stored solution.
 
 Rooms exports a generic `assign` interaction: `items` are people, `targets` are
 rooms with a capacity, a plan `box`, plan `cells`, colour, properties and one

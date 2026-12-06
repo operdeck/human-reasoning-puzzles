@@ -1033,3 +1033,119 @@ describe("links board", () => {
     expect(root.querySelector(".overlay .node-selected")).not.toBeNull();
   });
 });
+
+describe("assist controls", () => {
+  const BOARD = `<svg viewBox="0 0 100 100"><g class="cells">
+    <rect class="cell" id="r1c1" x="0" y="0" width="50" height="50"/>
+    <rect class="cell" id="r1c2" x="50" y="0" width="50" height="50"/>
+    <rect class="cell" id="r2c1" x="0" y="50" width="50" height="50"/>
+    <rect class="cell" id="r2c2" x="50" y="50" width="50" height="50"/>
+  </g></svg>`;
+
+  function bundle(overrides: Partial<Bundle> = {}): Bundle {
+    return {
+      schema: 6,
+      id: "assists",
+      family: "not-a-hardcoded-family",
+      title: "Assisted board",
+      grade: "single",
+      deductive: true,
+      static: "assists.svg",
+      license: "",
+      language: "en",
+      size: [2, 2],
+      playable: true,
+      palette: [{ id: "1", label: "One", symbol: "1" }],
+      placement: { blocked: [] },
+      givens: { r2c2: "1" },
+      solution: { r1c1: "1" },
+      rules: [],
+      clues: [],
+      key: [],
+      question: "",
+      ...overrides,
+    };
+  }
+
+  function mount(data: Bundle): HTMLElement {
+    const root = document.createElement("main");
+    document.body.append(root);
+    new PuzzleView(data, BOARD).render(root);
+    return root;
+  }
+
+  function toggle(root: HTMLElement, name: string, checked: boolean): void {
+    const box = root.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+    box.checked = checked;
+    box.dispatchEvent(new Event("change"));
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    document.body.replaceChildren();
+  });
+
+  it("stands on a board that declares nothing, and changes nothing", () => {
+    const root = mount(bundle());
+    expect(root.querySelector('input[name="auto-mark"]')).not.toBeNull();
+    expect(root.querySelector('input[name="warnings"]')).not.toBeNull();
+    toggle(root, "auto-mark", true);
+    toggle(root, "warnings", true);
+    expect(root.querySelectorAll(".overlay .meter")).toHaveLength(0);
+    expect(root.querySelector(".feedback")?.textContent).toBe("");
+    expect(root.querySelector(".meter-strip")?.textContent).toBe("");
+  });
+
+  it("shows a badge only while Auto-mark is on and a reason only while Warnings is on", () => {
+    const data = bundle({
+      feedback: {
+        rules: [
+          {
+            kind: "count", cells: ["r1c1", "r1c2"], allowed: [1], label: "Row 1",
+            items: ["1"], meter: true, target: 1, at: "r1c1",
+          },
+        ],
+      },
+    });
+    const root = mount(data);
+    const board = root.querySelector<HTMLElement>(".board")!;
+    [...root.querySelectorAll<HTMLButtonElement>(".palette button")]
+      .find((button) => button.textContent?.includes("One"))!
+      .click();
+    for (const key of ["ArrowRight", " ", "ArrowRight", " "]) {
+      board.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    }
+    expect(root.querySelector(".feedback")?.textContent).toContain("Row 1: 2 of 1 — over.");
+    // The badge is part of the Auto-mark layer, so it needs that toggle.
+    expect(root.querySelectorAll(".overlay .meter")).toHaveLength(0);
+    toggle(root, "auto-mark", true);
+    expect(root.querySelectorAll(".overlay .meter")).toHaveLength(1);
+    expect(root.querySelector(".overlay .meter.over")).not.toBeNull();
+    toggle(root, "warnings", false);
+    expect(root.querySelector(".feedback")?.textContent).toBe("");
+    expect(root.querySelectorAll(".overlay .meter")).toHaveLength(1);
+  });
+
+  it("keeps both preferences and the givens when the board is cleared", () => {
+    const root = mount(bundle());
+    toggle(root, "auto-mark", true);
+    toggle(root, "warnings", false);
+    [...root.querySelectorAll<HTMLButtonElement>(".controls button")]
+      .find((button) => button.textContent === "Clear")!
+      .click();
+    const saved = JSON.parse(localStorage.getItem("hrp:v1:assists")!);
+    expect(saved.auto).toBe(true);
+    expect(saved.warnings).toBe(false);
+    expect(saved.placed).toEqual({});
+    expect(root.querySelector<HTMLInputElement>('input[name="auto-mark"]')!.checked).toBe(true);
+    expect(root.querySelector<HTMLInputElement>('input[name="warnings"]')!.checked).toBe(false);
+    // A given is the puzzle's, not the player's, so Clear can never remove it.
+    const board = root.querySelector<HTMLElement>(".board")!;
+    board.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    board.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    board.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    board.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    expect(JSON.parse(localStorage.getItem("hrp:v1:assists")!).placed).toEqual({});
+  });
+});
+

@@ -368,21 +368,22 @@ export class PuzzleView {
       board.append(this.tooltip, this.cellStatus);
     }
     const play = el("section", { className: "play" }, board);
+    // Warnings and progress sit directly under the board: the player sees a
+    // reason without scrolling past the palette, on a phone too.
+    const assist = [this.feedback, this.meterStrip];
     if (b.assign) {
       if (b.assign.instructions) play.append(el("p", { className: "note" }, b.assign.instructions));
-      play.append(this.assignTray(), this.controls(), this.verdict, this.feedback, this.meterStrip);
+      play.append(...assist, this.assignTray(), this.controls(), this.verdict);
     } else if (b.links?.instructions) {
       play.append(el("p", { className: "note" }, b.links.instructions));
-      play.append(
-        this.paletteBar(), this.mineCount, this.controls(), this.verdict, this.feedback, this.meterStrip,
-      );
+      play.append(...assist, this.paletteBar(), this.mineCount, this.controls(), this.verdict);
     } else if (b.playable && b.clueEntries) {
       // Figure cards select figures, so only the cross joins the controls.
       const controls = this.controls();
       controls.prepend(this.paletteBar());
-      play.append(controls, this.verdict, this.feedback, this.meterStrip);
+      play.append(...assist, controls, this.verdict);
     } else if (b.playable) {
-      play.append(this.paletteBar(), this.mineCount, this.controls(), this.verdict, this.feedback, this.meterStrip);
+      play.append(...assist, this.paletteBar(), this.mineCount, this.controls(), this.verdict);
     } else {
       play.append(el("p", { className: "note", textContent: b.unsupported ?? "Not playable yet." }));
     }
