@@ -152,7 +152,7 @@ describe("segment player", () => {
     expect(root.querySelector("[data-decks='2']")).not.toBeNull();
   });
 
-  it("supports keyboard counts and erase, hint, solution, check and clear", () => {
+  it("supports keyboard counts and erase, check and clear", () => {
     const root = mount();
     const target = root.querySelector<SVGElement>(`[data-segment="${HORIZONTAL}"]`)!;
     target.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
@@ -160,9 +160,12 @@ describe("segment player", () => {
     expect(root.querySelector("[data-decks='2']")).not.toBeNull();
     target.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
     expect(root.querySelector(".segment-piece")).toBeNull();
-    button(root, "Hint");
-    expect(root.querySelector("[data-decks='2']")).not.toBeNull();
-    button(root, "Show solution");
+    // No Hint and no Show solution: only Clear and Check sit beside the board.
+    const labels = [...root.querySelectorAll(".controls button")].map((button) => button.textContent);
+    expect(labels).toEqual(["Undo", "Redo", "Clear", "Check"]);
+    target.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true }));
+    click(root, `[data-segment="${SIDE}"]`);
     button(root, "Check");
     expect(root.querySelector(".verdict")?.textContent).toContain("Solved!");
     button(root, "Clear");
@@ -171,11 +174,14 @@ describe("segment player", () => {
     expect(root.querySelectorAll(".segment-piece")).toHaveLength(2);
   });
 
-  it("reports local crossings, not an oracle disagreement", () => {
+  it("reports local crossings in the warnings status, not an oracle disagreement", () => {
     const root = mount();
     click(root, `[data-segment="${HORIZONTAL}"]`);
     click(root, `[data-segment="${VERTICAL}"]`);
-    expect(root.querySelector(".verdict")?.textContent).toBe(`Connection crosses ${HORIZONTAL}.`);
+    expect(root.querySelector(".feedback")?.textContent).toBe(
+      `Connection ${HORIZONTAL} crosses ${VERTICAL}.`,
+    );
+    expect(root.querySelector(".verdict")?.textContent).toBe("");
   });
 
   it("gets keyboard counts from exported allowed values, not a puzzle-family rule", () => {

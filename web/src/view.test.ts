@@ -847,7 +847,7 @@ describe("room assignment", () => {
     expect(root.querySelector(".verdict")?.textContent).toContain("Solved!");
   });
 
-  it("refuses a full room with warnings on and overflows with them off", () => {
+  it("warns about a full room but still accepts the placement", () => {
     const root = mount({
       assign: {
         ...bundle().assign!,
@@ -860,16 +860,17 @@ describe("room assignment", () => {
     const tray = root.querySelector<HTMLElement>(".assign-tray")!;
     tray.querySelector<HTMLButtonElement>('[data-item="Ada"]')!.click();
     root.querySelector<SVGElement>('[data-room="b"]')!.dispatchEvent(new Event("click", { bubbles: true }));
+    expect(root.querySelector(".feedback")?.textContent).toContain("full");
     tray.querySelector<HTMLButtonElement>('[data-item="Ben"]')!.click();
     root.querySelector<SVGElement>('[data-room="b"]')!.dispatchEvent(new Event("click", { bubbles: true }));
-    expect(root.querySelector(".verdict")?.textContent).toContain("full");
-    expect(root.querySelectorAll(".assign-chip")).toHaveLength(1);
+    // The placement is accepted; the reason is stated beside the board.
+    expect(root.querySelectorAll(".assign-chip")).toHaveLength(2);
+    expect(root.querySelector(".feedback")?.textContent).toContain("full");
 
-    const warnings = root.querySelector<HTMLInputElement>(".assist-controls input")!;
+    const warnings = root.querySelector<HTMLInputElement>('input[name="warnings"]')!;
     warnings.checked = false;
     warnings.dispatchEvent(new Event("change"));
-    root.querySelector<SVGElement>('[data-room="b"]')!.dispatchEvent(new Event("click", { bubbles: true }));
-    expect(root.querySelectorAll(".assign-chip.overflow")).toHaveLength(1);
+    expect(root.querySelector(".feedback")?.textContent).toBe("");
   });
 
   it("supports room selection, number keys, delete and undo", () => {
@@ -887,15 +888,18 @@ describe("room assignment", () => {
     expect(root.querySelector(".assign-chips")?.textContent).toContain("Ad");
   });
 
-  it("offers a hint and the full solution", () => {
+  it("keeps Clear, Check, Auto-mark and Warnings, and no Hint or Show solution", () => {
     const root = mount();
-    root.querySelector<HTMLButtonElement>(".controls button:nth-child(5)")!.click();
-    expect(root.querySelector(".assign-chips")?.textContent).toContain("Ad");
-    const solution = [...root.querySelectorAll<HTMLButtonElement>(".controls button")]
-      .find((button) => button.textContent === "Show solution")!;
-    solution.click();
-    expect(root.querySelector(".assign-chips")?.textContent).toContain("Ad");
-    expect(root.querySelector(".assign-chips")?.textContent).toContain("Be");
+    const labels = [...root.querySelectorAll(".controls button")].map((button) => button.textContent);
+    expect(labels).toEqual(["Undo", "Redo", "Clear", "Check"]);
+    const assists = [...root.querySelectorAll(".assist-controls label")].map((label) => label.textContent);
+    expect(assists).toEqual([" Auto-mark", " Warnings"]);
+    expect(
+      [...root.querySelectorAll(".controls button, .assist-controls button")]
+        .some((button) => ["Hint", "Show solution", "Toon oplossing"].includes(button.textContent ?? "")),
+    ).toBe(false);
+    // The worked solution stays available, read-only, behind its spoiler.
+    expect(root.querySelector('[data-tab="solution"]')?.textContent).toContain("Solution steps");
   });
 });
 

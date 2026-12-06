@@ -660,6 +660,19 @@ footer .credit {
   font-weight: 600;
 }
 
+/* Warnings: a plain list beside the board, each line a specific reason. */
+.feedback {
+  margin: 0.35rem 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--bad);
+}
+
+.feedback[hidden] {
+  display: none;
+}
+
 .mine-counter {
   min-height: 1.4em;
   margin: 0.35rem 0;
@@ -1075,10 +1088,6 @@ dt .icon svg {
   fill: rgba(41, 128, 185, 0.16);
   stroke: var(--accent);
   stroke-width: 4;
-}
-
-.assign-target.full {
-  fill: rgba(0, 0, 0, 0.04);
 }
 
 .assign-target.over {

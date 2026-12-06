@@ -1,7 +1,6 @@
 import {
   assignPerson,
   autoMarks,
-  capacityConflict,
   check,
   clearCell,
   emptyState,
@@ -10,7 +9,6 @@ import {
   occupied,
   parseCell,
   place,
-  placementConflict,
   restore,
   roomOccupants,
   setCross,
@@ -20,7 +18,6 @@ import {
   cellId,
   usedItems,
   cycleSegment,
-  segmentConflict,
   setSegment,
   type AssignTarget,
   type Bundle,
@@ -34,6 +31,7 @@ import {
 import { puzzleLink, type PuzzleNavigationEntry } from "./navigation";
 import { creditLine } from "./credit";
 import { GRADES, gradeLabel } from "./grades.mjs";
+import { warningReasons } from "./feedback";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CROSS = "__cross__";
@@ -230,10 +228,11 @@ export class PuzzleView {
   private paletteButtons = new Map<string, HTMLButtonElement>();
   private mineCount = el("p", { className: "mine-counter" });
   private verdict = el("p", { className: "verdict" });
+  private feedback = el("ul", { className: "feedback" });
   private undoButton = el("button", { type: "button", textContent: "Undo" });
   private redoButton = el("button", { type: "button", textContent: "Redo" });
-  private autoBox = el("input", { type: "checkbox" });
-  private warningsBox = el("input", { type: "checkbox" });
+  private autoBox = el("input", { type: "checkbox", name: "auto-mark" });
+  private warningsBox = el("input", { type: "checkbox", name: "warnings" });
   private notesMode = false;
   private notesButton = el("button", { type: "button", className: "tool notes-toggle" });
   private clueBoxes: { box: HTMLInputElement; index: number }[] = [];
@@ -255,6 +254,10 @@ export class PuzzleView {
     }
     this.verdict.setAttribute("aria-live", "polite");
     this.mineCount.setAttribute("aria-live", "polite");
+    // Warnings are a live status beside the board: the player hears each reason
+    // as it appears, without the list ever covering the board.
+    this.feedback.setAttribute("role", "status");
+    this.feedback.setAttribute("aria-live", "polite");
   }
 
   private get state(): State {
@@ -324,14 +327,15 @@ export class PuzzleView {
       ),
     );
     const assists = el("div", { className: "assist-controls" });
-    if (b.playable && b.autoMark && (b.autoMark.onPlace.length > 0 || (b.notes && b.peers?.length))) {
+    // Both toggles stand on every playable board, whatever the family offers: a
+    // family with no marks or no reasons declares that in its bundle, and the
+    // toggle then changes nothing. Clear keeps both preferences.
+    if (b.playable) {
       this.autoBox.checked = this.state.auto;
       this.autoBox.addEventListener("change", () =>
         this.commit({ ...this.state, auto: this.autoBox.checked }),
       );
       assists.append(el("label", { className: "auto" }, this.autoBox, " Auto-mark"));
-    }
-    if (b.playable && (b.peers?.length || b.links || b.assign)) {
       this.warningsBox.checked = this.state.warnings;
       this.warningsBox.addEventListener("change", () =>
         this.commit({ ...this.state, warnings: this.warningsBox.checked }),
@@ -359,17 +363,17 @@ export class PuzzleView {
     const play = el("section", { className: "play" }, board);
     if (b.assign) {
       if (b.assign.instructions) play.append(el("p", { className: "note" }, b.assign.instructions));
-      play.append(this.assignTray(), this.controls(), this.verdict);
+      play.append(this.assignTray(), this.controls(), this.verdict, this.feedback);
     } else if (b.links?.instructions) {
       play.append(el("p", { className: "note" }, b.links.instructions));
-      play.append(this.paletteBar(), this.mineCount, this.controls(), this.verdict);
+      play.append(this.paletteBar(), this.mineCount, this.controls(), this.verdict, this.feedback);
     } else if (b.playable && b.clueEntries) {
       // Figure cards select figures, so only the cross joins the controls.
       const controls = this.controls();
       controls.prepend(this.paletteBar());
-      play.append(controls, this.verdict);
+      play.append(controls, this.verdict, this.feedback);
     } else if (b.playable) {
-      play.append(this.paletteBar(), this.mineCount, this.controls(), this.verdict);
+      play.append(this.paletteBar(), this.mineCount, this.controls(), this.verdict, this.feedback);
     } else {
       play.append(el("p", { className: "note", textContent: b.unsupported ?? "Not playable yet." }));
     }
@@ -685,38 +689,17 @@ export class PuzzleView {
     clear.addEventListener("click", () => this.clearBoard());
     const checkButton = el("button", { type: "button", textContent: "Check", className: "primary" });
     checkButton.addEventListener("click", () => this.showVerdict());
-    const controls = el("div", { className: "controls" }, this.undoButton, this.redoButton, clear, checkButton);
-    if (this.bundle.links) {
-      const nl = this.bundle.language === "nl";
-      const hint = el("button", { type: "button", textContent: nl ? "Hint" : "Hint" });
-      hint.addEventListener("click", () => {
-        const solution = this.bundle.solution ?? {};
-        const segment = this.bundle.links!.segments.find((edge) =>
-          (this.state.placed[edge.id] ?? "0") !== (solution[edge.id] ?? "0"));
-        if (segment) this.commit(setSegment(this.bundle, this.state, segment.id, solution[segment.id] ?? "0"));
-      });
-      const solution = el("button", { type: "button", textContent: nl ? "Toon oplossing" : "Show solution" });
-      solution.addEventListener("click", () => this.commit({
-        ...this.state, placed: { ...this.bundle.solution }, crosses: [], notes: {},
-      }));
-      controls.append(hint, solution);
-    }
-    if (this.bundle.assign) {
-      const nl = this.bundle.language === "nl";
-      const hint = el("button", { type: "button", textContent: nl ? "Hint" : "Hint" });
-      hint.addEventListener("click", () => {
-        const solution = this.bundle.solution ?? {};
-        const item = this.bundle.assign!.items.find((candidate) =>
-          this.state.placed[candidate.id] !== solution[candidate.id]);
-        if (item && solution[item.id]) this.commit(assignPerson(this.bundle, this.state, item.id, solution[item.id]));
-      });
-      const solution = el("button", { type: "button", textContent: nl ? "Toon oplossing" : "Show solution" });
-      solution.addEventListener("click", () => this.commit({
-        ...this.state, placed: { ...this.bundle.solution }, crosses: [], notes: {},
-      }));
-      controls.append(hint, solution);
-    }
-    return controls;
+    // Clear and Check only: a Hint or a Show solution button would turn the board
+    // into a completion search, and the worked solution is the read-only
+    // "Solution steps" tab instead.
+    return el("div", { className: "controls" }, this.undoButton, this.redoButton, clear, checkButton);
+  }
+
+  /** The reasons Warnings states beside the board; nothing when the toggle is off. */
+  private showFeedback(): void {
+    const reasons = warningReasons(this.bundle, this.state);
+    this.feedback.replaceChildren(...reasons.map((reason) => el("li", {}, this.prose(reason))));
+    this.feedback.hidden = reasons.length === 0;
   }
 
   private clearBoard(): void {
@@ -875,28 +858,11 @@ export class PuzzleView {
     const assign = this.bundle.assign;
     const target = assign?.targets.find((candidate) => candidate.id === room);
     if (!assign || !target) return;
-    const same = this.state.placed[person] === room;
-    const occupants = roomOccupants(this.bundle, this.state, room);
-    if (!same && this.state.warnings && occupants.length >= target.capacity) {
-      const nl = this.bundle.language === "nl";
-      this.verdict.className = "verdict wrong";
-      this.verdict.textContent = nl
-        ? `${target.label} is vol (${occupants.length}/${target.capacity}).`
-        : `${target.label} is full (${occupants.length}/${target.capacity}).`;
-      return;
-    }
+    // Capacity never blocks a placement: Warnings says the room is full or holds
+    // too many people, and the player may still put someone there.
     this.selectedItem = null;
     this.selectedRoom = null;
-    const next = assignPerson(this.bundle, this.state, person, room);
-    this.commit(next);
-    const conflict = capacityConflict(this.bundle, next, room);
-    if (conflict) {
-      const nl = this.bundle.language === "nl";
-      this.verdict.className = "verdict wrong";
-      this.verdict.textContent = nl
-        ? `${target.label} heeft te veel mensen (${conflict.count}/${conflict.capacity}).`
-        : `${target.label} holds too many people (${conflict.count}/${conflict.capacity}).`;
-    }
+    this.commit(assignPerson(this.bundle, this.state, person, room));
   }
 
   private unassignRoom(room: string): void {
@@ -1037,17 +1003,9 @@ export class PuzzleView {
   private editSegment(id: string, value?: string): void {
     const next = value === undefined ? cycleSegment(this.bundle, this.state, id)
       : setSegment(this.bundle, this.state, id, value);
-    const conflict = segmentConflict(this.bundle, next, id);
     this.cursor = id;
     this.selectedNode = null;
     this.commit(next);
-    if (conflict) {
-      const nl = this.bundle.language === "nl";
-      this.verdict.className = "verdict wrong";
-      this.verdict.textContent = conflict.kind === "crossing"
-        ? (nl ? `Verbinding kruist ${conflict.at}.` : `Connection crosses ${conflict.at}.`)
-        : (nl ? `Te veel verbindingen bij ${conflict.at}.` : `Too many connections at ${conflict.at}.`);
-    }
   }
 
   private selectNode(id: CellId): void {
@@ -1289,17 +1247,9 @@ export class PuzzleView {
       this.selectTool(occupied(this.bundle, this.state)[cell]);
       return;
     }
-    const next = this.tool === CROSS ? setCross(this.bundle, this.state, cell)
+    this.commit(this.tool === CROSS ? setCross(this.bundle, this.state, cell)
       : this.notesMode ? toggleNote(this.bundle, this.state, cell, this.tool)
-      : place(this.bundle, this.state, cell, this.tool);
-    const conflict = next !== this.state && this.tool !== CROSS
-      && (this.notesMode ? next.notes[cell]?.includes(this.tool) : next.placed[cell] === this.tool)
-      ? placementConflict(this.bundle, next, cell, this.tool) : null;
-    this.commit(next);
-    if (conflict) {
-      this.verdict.className = "verdict wrong";
-      this.verdict.textContent = conflictText(this.tool, conflict.cell, this.bundle.language, conflict.description);
-    }
+      : place(this.bundle, this.state, cell, this.tool));
   }
 
   private key(event: KeyboardEvent): void {
@@ -1357,7 +1307,8 @@ export class PuzzleView {
     for (const [room, { rect, target }] of this.assignTargets) {
       const occupants = roomOccupants(this.bundle, state, room);
       rect.classList.toggle("selected", this.selectedRoom === room);
-      rect.classList.toggle("full", state.warnings && occupants.length >= target.capacity);
+      // A room over capacity is marked, never blocked; a room merely full is not,
+      // because not every room has to be filled.
       rect.classList.toggle("over", occupants.length > target.capacity);
       const who = occupants
         .map((person) => assign.items.find((item) => item.id === person)?.label ?? person)
@@ -1407,6 +1358,7 @@ export class PuzzleView {
   }
 
   private redraw(): void {
+    this.showFeedback();
     if (this.bundle.assign) {
       this.redrawAssign();
       return;
