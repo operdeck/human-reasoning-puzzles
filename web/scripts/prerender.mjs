@@ -288,7 +288,8 @@ function familyCaveat(entries) {
 function familyRulesHtml(entries) {
   const rules = entries[0].rules ?? [];
   const caveat = familyCaveat(entries);
-  if (!rules.length && caveat === undefined) return "";
+  const murdoku = entries[0].family === "murdoku";
+  if (!rules.length && caveat === undefined && !murdoku) return "";
   const parts = [];
   if (caveat !== undefined) {
     parts.push(
@@ -300,6 +301,7 @@ function familyRulesHtml(entries) {
       `<h3>How to play</h3><ul>${rules.map((rule) => `<li>${esc(rule)}</li>`).join("")}</ul>`,
     );
   }
+  if (murdoku) parts.push(`<p class="credit">${MURDOKU_CREDIT}</p>`);
   return `<div class="family-rules">${parts.join("")}</div>`;
 }
 
@@ -317,6 +319,7 @@ img{max-width:100%;height:auto}.meta{color:#666;font-size:.9em}.credit{color:#55
 .family{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:1rem;margin:1rem 0}.family-thumbnail{width:100%;height:11rem;object-fit:contain}
 .family-rules{grid-column:1/-1;padding:.5rem .9rem;background:#f5f5f2;border-left:4px solid #2456a6;border-radius:0 6px 6px 0;font-size:.9em}.family-rules h3{margin:0 0 .25rem;font-size:1em}.family-rules ul{margin:0;padding-left:1.1rem}.family-rules li+li{margin-top:.25rem}
 .family-caveat{margin:0 0 .4rem;color:#666}.family-caveat strong{color:#b3261e}
+.family-rules .credit{margin:.45rem 0 0;font-size:.85em}
 .glossary{margin:1rem 0;padding:.6rem 1rem;border:1px solid #ddd;border-radius:6px;background:#fff}.glossary summary{cursor:pointer;font-weight:600}.glossary p{font-size:.9em}.glossary dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.3rem 1rem;margin:.6rem 0;font-size:.9em}.glossary dt{font-weight:600}.glossary dd{margin:0}
 @media(max-width:600px){.family{grid-template-columns:minmax(0,1fr)}.glossary dl{grid-template-columns:minmax(0,1fr);gap:.15rem}.glossary dd{margin-bottom:.5rem}}</style>`;
 
@@ -378,8 +381,7 @@ export function renderPages({ index, built, site = DEFAULT_SITE, lastmod = build
       <header><h1>${SITE_NAME}</h1>
       <p>Logic puzzles that can be solved by reasoning alone, as a person would: ${esc(families.slice(0, 12).join(", "))} and more.
       Start with the <a href="murdoku/">Murdoku murder mysteries</a>, or browse the full list below.
-      The solver behind them is <a href="${REPO}">open source</a>.</p>
-      <p class="credit">${MURDOKU_CREDIT}</p></header>
+      The solver behind them is <a href="${REPO}">open source</a>.</p></header>
       ${glossaryHtml()}
       ${sectionsHtml(puzzles, "")}
     </main>`;

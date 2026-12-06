@@ -103,7 +103,10 @@ repository topics, site verification and sitemap submission.
   “Not playable online yet.” and the `unsupported` reason from the bundle, then
   still states the rules; the per-puzzle badge covers a section where only some
   puzzles play. `web.py`'s `UNSUPPORTED` text is that reason, so keep it a full
-  sentence: the index shows it verbatim.
+  sentence: the index shows it verbatim. A Murdoku block also ends with the
+  inventor's credit (`credit.ts` in the app, `MURDOKU_CREDIT` in `prerender.mjs`),
+  so the line appears only while a Murdoku family is on show, never in the site
+  header.
 - **Section cards:** each family section's thumbnail is the same picture as its
   README gallery card, not the unsolved static board. `collection.SECTION_PREVIEWS`
   names the `docs/images` file once; `--export` copies it into the site and marks

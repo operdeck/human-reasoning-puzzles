@@ -103,8 +103,8 @@ footer .credit {
   gap: 0.35rem 1.1rem;
 }
 
-/* Credit to Murdoku's inventor, kept in the header above the puzzle list. */
-.site-header .credit {
+/* The credit to Murdoku's inventor, inside the Murdoku family's own rules block. */
+.family-rules .credit {
   margin: 0.5rem 0 0;
   font-size: 0.85rem;
   color: var(--muted);

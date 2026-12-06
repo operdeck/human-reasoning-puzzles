@@ -281,6 +281,11 @@ describe("renderPages", () => {
     for (const file of ["index.html", "murdoku/index.html", "p/first-case/index.html"]) {
       expect(pageFor(files, file)).toContain(`<p class="credit">${MURDOKU_CREDIT}</p>`);
     }
+    // The home page carries it inside the Murdoku section, not in its header.
+    const home = pageFor(files, "index.html");
+    expect(home).not.toContain(`</p>\n      <p class="credit">`);
+    expect(home).toContain(`<div class="family-rules"><h3>How to play</h3><ul><li>Place`);
+    expect(home).toContain(`</ul><p class="credit">${MURDOKU_CREDIT}</p></div>`);
     expect(pageFor(files, "p/sudoku_1/index.html")).not.toContain("Manuel Garand");
   });
 

@@ -92,8 +92,7 @@ function glossary(): HTMLElement {
 /** One family section: its card picture, its heading and its puzzles, as the wheel picks it. */
 function familySection(section: FamilySection): HTMLElement {
   const representative = section.entries[0];
-  const caveat = unplayableCaveat(section);
-  const rules = section.rules ?? [];
+  const rules = familyRules(section);
   const preview = el("img", {
     className: "family-thumbnail",
     src: new URL(representative.preview ?? representative.static, base).href,
@@ -119,7 +118,7 @@ function familySection(section: FamilySection): HTMLElement {
       el("h2", { textContent: section.label }),
       el("ul", { className: "puzzle-list" }, ...section.entries.map(puzzleItem)),
     ),
-    ...(rules.length || caveat !== undefined ? [familyRules(rules, caveat)] : []),
+    ...(rules ? [rules] : []),
   );
 }
 
@@ -130,8 +129,16 @@ function unplayableCaveat(section: FamilySection): string | undefined {
   return unplayable[0].unsupported ?? "";
 }
 
-/** How to play this kind of puzzle, from the section's own rules rather than a puzzle's. */
-function familyRules(rules: readonly string[], caveat: string | undefined): HTMLElement {
+/**
+ * How to play this kind of puzzle, from the section's own rules rather than a
+ * puzzle's, plus anything the family itself needs: a "not playable yet" caveat,
+ * or the credit its inventor is due.
+ */
+function familyRules(section: FamilySection): HTMLElement | undefined {
+  const rules = section.rules ?? [];
+  const caveat = unplayableCaveat(section);
+  const murdoku = section.entries[0].family === "murdoku";
+  if (!rules.length && caveat === undefined && !murdoku) return undefined;
   const block = el("section", { className: "family-rules" });
   if (caveat !== undefined) {
     block.append(el(
@@ -147,6 +154,7 @@ function familyRules(rules: readonly string[], caveat: string | undefined): HTML
       el("ul", {}, ...rules.map((rule) => el("li", { textContent: rule }))),
     );
   }
+  if (murdoku) block.append(creditLine());
   return block;
 }
 
@@ -277,7 +285,6 @@ async function showIndex(current: () => boolean): Promise<void> {
           "Logic puzzles that can be solved by reasoning alone, as a person would. " +
           "Spin the wheel for a family and pick a puzzle to play in the browser.",
       }),
-      creditLine(),
       el(
         "div",
         { className: "site-links" },

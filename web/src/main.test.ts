@@ -120,15 +120,21 @@ describe("puzzle index", () => {
     expect(github?.rel).toBe("noreferrer");
   });
 
-  it("credits the inventor of Murdoku in the landing page header", async () => {
+  it("credits the inventor of Murdoku in the Murdoku family, not in the header", async () => {
     await openIndex();
-    const credit = document.querySelector(".site-header .credit");
-    expect(credit?.textContent).toBe("Murdoku was invented by Manuel Garand.");
-    const inventor = credit?.querySelector<HTMLAnchorElement>("a");
+    expect(document.querySelector(".site-header .credit")).toBeNull();
+    const credit = document.querySelector(".family-rules .credit")!;
+    expect(credit.textContent).toBe("Murdoku was invented by Manuel Garand.");
+    const inventor = credit.querySelector<HTMLAnchorElement>("a");
     expect(inventor?.textContent).toBe("Manuel Garand");
     expect(inventor?.getAttribute("href")).toBe("https://murdoku.com");
     expect(inventor?.target).toBe("_blank");
     expect(inventor?.rel).toBe("noreferrer");
+    // Only a Murdoku family carries the credit.
+    familyLink("Next").click();
+    await settle();
+    expect(document.querySelector(".family h2")?.textContent).toBe("Logic grid");
+    expect(document.querySelector(".family-rules .credit")).toBeNull();
   });
 
   it("flags a puzzle the deduction ladder cannot close on its own", async () => {
@@ -195,9 +201,10 @@ describe("puzzle index", () => {
   });
 
   it("leaves a family without rules and without caveat unadorned", async () => {
+    const bare = { ...puzzles[1], rules: undefined, playable: true, unsupported: undefined };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
       license: "All rights reserved.",
-      puzzles: [{ ...puzzles[0], rules: undefined, static: "first-case.svg" }],
+      puzzles: [bare],
     }))));
     await import("./main");
     await vi.waitFor(() => expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(1));
