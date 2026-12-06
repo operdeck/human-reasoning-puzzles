@@ -497,6 +497,30 @@ columns. Preserve `collection.arrange` sections and numbering, including separat
 Binairo and Tango groups. Check narrow/desktop layouts and puzzle-link
 navigation.
 
+The live index opens with a roulette wheel, `web/src/wheel.ts`, instead of the
+whole list: one slice per section, a spin that lands on a random family (never
+the one already showing), and drag and fling to browse by hand. The family list
+is walked in reading order, wrapping around, from two places at once: the ‹ ›
+buttons under the wheel and the previous/next links beside the GitHub link in the
+header. The header links are real `#family-…` links so they can still be opened
+in a new tab, while a plain click turns the wheel. Only the chosen family shows
+beneath it, with its card picture, its puzzles and its rules, and the address
+keeps that choice (`#family-…`) so a spin can be shared without a history entry.
+Those rules are the family's, stated once in `web.SECTION_RULES` and, for all of
+Murdoku, in `web.MURDOKU_ABOUT`; a bundle's own `rules` list carries a puzzle's
+extra givens and must never stand in for the family, and `tests/test_web.py`
+fails when a published section has no description. A family the site cannot host
+yet (today only Logic grid, whose `web.UNSUPPORTED` reason says why) leads its
+block with "Not playable online yet." before the rules; a section with only some
+puzzles playable keeps the per-puzzle "not yet supported" badge instead. The
+prerendered home page
+keeps every section as static HTML for crawlers and readers without JavaScript,
+so the full-inventory rule applies to that page and to the export, not to the
+wheel's one-family-at-a-time view. A family's slice caption drops the "Murdoku · "
+prefix it shares with twelve others; keep the full label in the tooltip, the
+status line and the section heading. Respect `prefers-reduced-motion` by landing
+at once, and check the wheel at narrow and desktop widths.
+
 ## Current rule coverage, measured
 
 Numbers from actual runs, not estimates:

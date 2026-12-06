@@ -3,7 +3,6 @@
 **Play free logic puzzles online, and build your own with an explainable Python constraint solver.**
 
 [![Play the puzzles](https://img.shields.io/badge/%E2%96%B6%20Play%20the%20puzzles-online-2ea44f?style=for-the-badge)](https://operdeck.github.io/human-reasoning-puzzles/)
-[![Play Murdoku online](https://img.shields.io/badge/%F0%9F%94%8E%20Play%20Murdoku-murder%20mysteries-8957e5?style=for-the-badge)](https://operdeck.github.io/human-reasoning-puzzles/murdoku/)
 
 **On iPhone:** open the site in Safari, tap Share and choose *Add to Home Screen*; it opens without Safari bars.
 
@@ -145,9 +144,12 @@ list of supported puzzle families.
 
 `web/` is a TypeScript + Vite player for every example, published to
 [GitHub Pages](https://operdeck.github.io/human-reasoning-puzzles/) by
-`.github/workflows/pages.yml` on pushes to `main`. Python is the single source of
-truth; the player reads `--export` bundles. See [Web interface](docs/web-interface.md)
-for setup, controls, notes, warnings and ground rules.
+`.github/workflows/pages.yml` on pushes to `main`. The site opens with a roulette
+wheel of puzzle families: spin it for a random family, drag it to browse, or tap
+a family's slice, and only that family's puzzles show below. Python is the single
+source of truth; the player reads `--export` bundles. See
+[Web interface](docs/web-interface.md) for setup, controls, notes, warnings and
+ground rules.
 
 <img align="right" src="web/public/apple-touch-icon.png" width="100"
 alt="Home-screen icon of the puzzle player">

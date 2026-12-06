@@ -60,28 +60,61 @@ repository topics, site verification and sitemap submission.
   TypeScript. After changing `web/`, run `npx tsc --noEmit` and `npm test`.
 - **Grades:** puzzle entries show a player-facing label instead of the solver's
   internal rule name (`single`, `relations`, …), and a “Difficulty ratings”
-  glossary beside the list defines each label and the “beyond deduction”
-  badge. Each puzzle page centers its family or series above the title and
-  shows the same difficulty label in small letters below it, before the
-  assistance checkboxes on their own row. Labels, definitions and glossary
-  copy live in `web/src/grades.mjs`,
+  glossary under the family the wheel landed on defines each label and the
+  “beyond deduction” badge. Each puzzle page centers its family or series above
+  the title and shows the same difficulty label in small letters below it,
+  before the assistance checkboxes on their own row. Labels, definitions and
+  glossary copy live in `web/src/grades.mjs`,
   which `scripts/prerender.mjs` imports as well, so the static pages, the puzzle
   descriptions and the player agree; `index.json` keeps the raw grade for
   tooling. A new rung on the solver's ladder needs an entry there, and an
   unknown grade stays visible under its raw name.
+- **Family roulette:** the index opens with a wheel of puzzle families
+  (`web/src/wheel.ts`), one slice per section, and shows only the family the
+  wheel came to rest on, below it. *Spin the wheel* lands on a random family and
+  never repeats the one showing; dragging or flicking the wheel browses it by
+  hand, naming the family sliding past. Two steppers walk the family list in
+  reading order and wrap around: the ‹ › buttons under the wheel and the
+  previous/next links beside the GitHub link in the header, which are real
+  `#family-…` links while a plain click turns the wheel. A slice's caption is its
+  family without a shared “Murdoku · ” prefix, the full name stays in the
+  tooltip, and captions are cut to the room a slice has. The turn is a CSS
+  transform on the rotor, so `prefers-reduced-motion` lands at once. The
+  prerendered home page still lists every family for crawlers and for readers
+  without JavaScript; the wheel is the way in, not the only way.
 - **Family anchors:** every index section has an id from `web/src/sections.mjs`
   (`#family-` plus the section label in lowercase words, e.g.
-  `#family-tents-and-trees`), in both the prerendered and the live index. The
-  router opens the index at such a hash instead of treating it as a puzzle id;
-  the README gallery links to these anchors from both the family name and its
-  picture.
+  `#family-tents-and-trees`). The router treats such a hash as "select this
+  family" rather than a puzzle id: the wheel opens on it, and the README gallery
+  links to these anchors from both the family name and its picture. A choice
+  made on the wheel writes the same hash with `replaceState`, so the address can
+  be shared without adding a history entry per turn.
+- **Family rules:** every family section states its rules once, under its preview and
+  its puzzle links: the “How to play” block above the difficulty glossary. The
+  text is family-level, not per puzzle, because a bundle's `rules` list gains that
+  puzzle's own givens (fleet sizes, mine counts, Kropki dots, jigsaw boxes). It
+  lives in `src/csp/web.py`: `SECTION_RULES` per section label, reusing the
+  wording in `story.py` so the player, the booklet and the index agree, and one
+  `MURDOKU_ABOUT` description for the whole Murdoku family, whose rules are
+  written per case. `--export` puts it on the section's first index entry, like
+  the card picture; a section without an entry shows no block, and
+  `tests/test_web.py` fails when a published section has no description.
+  A family with no browser player (today only Logic grid) leads its block with
+  “Not playable online yet.” and the `unsupported` reason from the bundle, then
+  still states the rules; the per-puzzle badge covers a section where only some
+  puzzles play. `web.py`'s `UNSUPPORTED` text is that reason, so keep it a full
+  sentence: the index shows it verbatim. A Murdoku block also ends with the
+  inventor's credit (`credit.ts` in the app, `MURDOKU_CREDIT` in `prerender.mjs`),
+  so the line appears only while a Murdoku family is on show, never in the site
+  header.
 - **Section cards:** each family section's thumbnail is the same picture as its
   README gallery card, not the unsolved static board. `collection.SECTION_PREVIEWS`
   names the `docs/images` file once; `--export` copies it into the site and marks
   the section's first index entry with `preview`, and both the app and the
   prerendered pages still fall back to the entry's `static` SVG when a section has
-  no card (the Murdoku series and the Sudoku variants have none). Adding a card
-  means updating that mapping and the README row together; a test parses the
+  no card (the Murdoku series and the Sudoku variants have none). The wheel shows
+  one section's card at a time; the prerendered home page shows them all. Adding a
+  card means updating that mapping and the README row together; a test parses the
   gallery and fails when they disagree. Most cards are solved pictures, so a
   preview gives that one puzzle away by design.
 
@@ -126,7 +159,8 @@ followed by `npx vite preview` shows the prerendered pages and the manifest.
 `--export DIR` writes an interactive `<stem>.svg` and `<stem>.json` per puzzle,
 plus `index.json`. The index carries `schema`, `license` and entries with
 `id`, `number`, `section`, `title`, `family`, `familyLabel`, `size`, `grade`,
-`deductive` and `playable`;
+`deductive` and `playable`; a section's first entry also carries `preview` (its
+card picture) and `rules` (the family's rules, described above).
 `collection.arrange` supplies the booklet's numbering and sections.
 
 Bundles include:

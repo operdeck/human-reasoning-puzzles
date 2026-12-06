@@ -69,27 +69,152 @@ footer .credit {
   margin-bottom: 0.25rem;
 }
 
-.site-header .repo-link {
+.site-header .site-links {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
   margin: 0.5rem 0 0;
 }
 
-.site-header .repo-link a {
+.site-header .repo-link {
+  margin: 0;
+}
+
+.site-header .repo-link a,
+.site-header .family-nav a {
   color: var(--muted);
   font-size: 0.85rem;
   text-decoration: none;
 }
 
 .site-header .repo-link a:hover,
-.site-header .repo-link a:focus-visible {
+.site-header .repo-link a:focus-visible,
+.site-header .family-nav a:hover,
+.site-header .family-nav a:focus-visible {
   color: var(--accent);
   text-decoration: underline;
 }
 
-/* Credit to Murdoku's inventor, kept in the header above the puzzle list. */
-.site-header .credit {
+/* The family links walk the list in reading order, so they sit side by side. */
+.site-header .family-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+}
+
+/* The credit to Murdoku's inventor, inside the Murdoku family's own rules block. */
+.family-rules .credit {
   margin: 0.5rem 0 0;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+/* --- family roulette ---------------------------------------------------- */
+
+.wheel-stage {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  margin: 1rem 0;
+  padding: 1.1rem 1rem 1rem;
+  background: radial-gradient(circle at 50% 0, var(--paper), var(--soft));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.wheel-svg {
+  width: min(22rem, 84vw);
+  height: auto;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 12%));
+}
+
+.wheel-stage.grabbing .wheel-svg {
+  cursor: grabbing;
+}
+
+.wheel-svg .wheel-rotor {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.wheel-svg .wheel-slice {
+  stroke: var(--paper);
+  stroke-width: 0.5;
+}
+
+.wheel-svg .wheel-label {
+  fill: #2b2b2b;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.wheel-svg .wheel-ring {
+  fill: none;
+  stroke: #c9c3b6;
+  stroke-width: 3;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.wheel-svg .wheel-hub {
+  fill: var(--paper);
+  stroke: #c9c3b6;
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.wheel-svg .wheel-pointer {
+  fill: var(--bad);
+  pointer-events: none;
+}
+
+.wheel-status {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.wheel-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.wheel-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wheel-controls .wheel-step {
+  min-width: 2.5rem;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.wheel-controls .wheel-spin {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-svg .wheel-rotor {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .wheel-stage {
+    padding: 0.9rem 0.6rem;
+  }
 }
 
 .family {
@@ -144,6 +269,41 @@ footer .credit {
 
 .puzzle-list .badge {
   margin-left: 0;
+}
+
+/* The selected family's own rules, under its preview and its puzzle links. */
+.family-rules {
+  grid-column: 1 / -1;
+  padding: 0.6rem 0.9rem;
+  background: var(--soft);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.family-rules h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+}
+
+/* A family the site cannot host yet: say so before the rules, not instead of them. */
+.family-caveat {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+
+.family-caveat strong {
+  color: var(--bad);
+}
+
+.family-rules ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.family-rules li + li {
+  margin-top: 0.3rem;
 }
 
 @media (max-width: 600px) {

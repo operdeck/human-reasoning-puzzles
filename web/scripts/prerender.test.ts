@@ -34,6 +34,7 @@ const murdoku = {
   section: "Murdoku · Demo",
   size: [4, 4],
   grade: "single",
+  rules: ["Place every suspect so nobody shares a row or column & keep to the clues."],
 };
 
 const sudoku = {
@@ -44,6 +45,7 @@ const sudoku = {
   section: "Sudoku",
   size: [9, 9],
   grade: "relations",
+  rules: ["Fill the grid so every row, column and box contains each digit once."],
 };
 
 const index = { license: "All rights reserved.", puzzles: [murdoku, sudoku] };
@@ -198,6 +200,59 @@ describe("renderPages", () => {
     expect(page).toContain(`<a href="${REPO}">human reasoning puzzles</a>`);
   });
 
+  it("states each section's family rules once, under its puzzles", () => {
+    const files = renderPages({
+      index: { ...index, puzzles: [murdoku, { ...murdoku, id: "second-case" }, sudoku] },
+      built: shell,
+    });
+    const home = pageFor(files, "index.html");
+    expect(home.match(/class="family-rules"/g)).toHaveLength(2);
+    expect(home.match(/<h3>How to play<\/h3>/g)).toHaveLength(2);
+    expect(home).toContain(
+      "<li>Place every suspect so nobody shares a row or column &amp; keep to the clues.</li>",
+    );
+    expect(home).toContain(
+      "<li>Fill the grid so every row, column and box contains each digit once.</li>",
+    );
+    // The landing page for Murdoku carries the rules of each series it lists.
+    expect(pageFor(files, "murdoku/index.html").match(/class="family-rules"/g)).toHaveLength(1);
+    // A puzzle page speaks for one puzzle, never for the family.
+    expect(pageFor(files, "p/sudoku_1/index.html")).not.toContain('class="family-rules"');
+  });
+
+  it("caveats a section whose puzzles have no browser player yet", () => {
+    const unplayable = {
+      ...sudoku,
+      id: "logicgrid_1",
+      title: "Logic grid",
+      family: "logicgrid",
+      familyLabel: "Logic grid",
+      section: "Logic grid",
+      playable: false,
+      unsupported: "The logic grid needs its own matrix view.",
+      rules: ["Use the clues to match every item of each category."],
+    };
+    const files = renderPages({ index: { ...index, puzzles: [unplayable] }, built: shell });
+    const home = pageFor(files, "index.html");
+    expect(home).toContain(
+      '<p class="family-caveat"><strong>Not playable online yet.</strong> ' +
+        "The logic grid needs its own matrix view.</p>",
+    );
+    expect(home).toContain("<h3>How to play</h3>");
+    // A section with one playable puzzle speaks through that puzzle's badge instead.
+    const mixed = renderPages({
+      index: { ...index, puzzles: [{ ...unplayable, playable: true }] },
+      built: shell,
+    });
+    expect(pageFor(mixed, "index.html")).not.toContain('class="family-caveat"');
+  });
+
+  it("leaves a section without rules unadorned", () => {
+    const { rules: _rules, ...bare } = sudoku;
+    const files = renderPages({ index: { ...index, puzzles: [bare] }, built: shell });
+    expect(pageFor(files, "index.html")).not.toContain('class="family-rules"');
+  });
+
   it("keeps one illustrated preview per section on both landing pages", () => {
     const files = renderPages({
       index: {
@@ -226,6 +281,11 @@ describe("renderPages", () => {
     for (const file of ["index.html", "murdoku/index.html", "p/first-case/index.html"]) {
       expect(pageFor(files, file)).toContain(`<p class="credit">${MURDOKU_CREDIT}</p>`);
     }
+    // The home page carries it inside the Murdoku section, not in its header.
+    const home = pageFor(files, "index.html");
+    expect(home).not.toContain(`</p>\n      <p class="credit">`);
+    expect(home).toContain(`<div class="family-rules"><h3>How to play</h3><ul><li>Place`);
+    expect(home).toContain(`</ul><p class="credit">${MURDOKU_CREDIT}</p></div>`);
     expect(pageFor(files, "p/sudoku_1/index.html")).not.toContain("Manuel Garand");
   });
 
