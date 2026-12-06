@@ -36,8 +36,9 @@ const puzzles = [
     size: [3, 3],
     grade: "single",
     static: "logicgrid_1.svg",
+    rules: ["Use the clues to match every item of each category with exactly one other."],
     playable: false,
-    unsupported: "This puzzle is not playable yet.",
+    unsupported: "The logic grid needs its own matrix view.",
   },
 ];
 
@@ -175,10 +176,31 @@ describe("puzzle index", () => {
     expect(
       rules.compareDocumentPosition(glossary) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    // A family without a description shows none.
+  });
+
+  it("caveats a family that cannot be played in the browser yet", async () => {
+    await openIndex();
+    // Murdoku has a player, so its rules stand alone.
+    expect(document.querySelector(".family-caveat")).toBeNull();
     familyLink("Next").click();
     await settle();
-    expect(document.querySelector(".family h2")?.textContent).toBe("Logic grid");
+    const caveat = document.querySelector<HTMLElement>(".family-rules .family-caveat")!;
+    expect(caveat.querySelector("strong")?.textContent).toBe("Not playable online yet.");
+    expect(caveat.textContent).toBe(
+      "Not playable online yet. The logic grid needs its own matrix view.",
+    );
+    // The rules still show: a reader can learn the family before a player exists.
+    expect(document.querySelector(".family-rules h3")?.textContent).toBe("How to play");
+    expect(document.querySelectorAll(".family-rules li")).toHaveLength(1);
+  });
+
+  it("leaves a family without rules and without caveat unadorned", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      license: "All rights reserved.",
+      puzzles: [{ ...puzzles[0], rules: undefined, static: "first-case.svg" }],
+    }))));
+    await import("./main");
+    await vi.waitFor(() => expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(1));
     expect(document.querySelector(".family-rules")).toBeNull();
   });
 

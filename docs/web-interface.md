@@ -99,6 +99,11 @@ repository topics, site verification and sitemap submission.
   written per case. `--export` puts it on the section's first index entry, like
   the card picture; a section without an entry shows no block, and
   `tests/test_web.py` fails when a published section has no description.
+  A family with no browser player (today only Logic grid) leads its block with
+  “Not playable online yet.” and the `unsupported` reason from the bundle, then
+  still states the rules; the per-puzzle badge covers a section where only some
+  puzzles play. `web.py`'s `UNSUPPORTED` text is that reason, so keep it a full
+  sentence: the index shows it verbatim.
 - **Section cards:** each family section's thumbnail is the same picture as its
   README gallery card, not the unsolved static board. `collection.SECTION_PREVIEWS`
   names the `docs/images` file once; `--export` copies it into the site and marks

@@ -69,7 +69,7 @@ LICENSE = (
 CELL = re.compile(r'<rect id="r(\d+)c(\d+)" class="cell"')
 DIGITS = frozenset({"sudoku", "calcudoku", "futoshiki", "suguru", "towers", "kakuro"})
 UNSUPPORTED = {
-    "logicgrid": "The logic grid needs its own matrix view; not playable yet.",
+    "logicgrid": "The logic grid needs its own matrix view.",
 }
 
 

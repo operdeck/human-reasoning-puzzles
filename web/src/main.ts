@@ -92,6 +92,8 @@ function glossary(): HTMLElement {
 /** One family section: its card picture, its heading and its puzzles, as the wheel picks it. */
 function familySection(section: FamilySection): HTMLElement {
   const representative = section.entries[0];
+  const caveat = unplayableCaveat(section);
+  const rules = section.rules ?? [];
   const preview = el("img", {
     className: "family-thumbnail",
     src: new URL(representative.preview ?? representative.static, base).href,
@@ -117,18 +119,35 @@ function familySection(section: FamilySection): HTMLElement {
       el("h2", { textContent: section.label }),
       el("ul", { className: "puzzle-list" }, ...section.entries.map(puzzleItem)),
     ),
-    ...(section.rules?.length ? [familyRules(section.rules)] : []),
+    ...(rules.length || caveat !== undefined ? [familyRules(rules, caveat)] : []),
   );
 }
 
+/** Why none of this family's puzzles can be played in the browser yet, if none can. */
+function unplayableCaveat(section: FamilySection): string | undefined {
+  const unplayable = section.entries.filter((entry) => entry.playable === false);
+  if (!unplayable.length || unplayable.length < section.entries.length) return undefined;
+  return unplayable[0].unsupported ?? "";
+}
+
 /** How to play this kind of puzzle, from the section's own rules rather than a puzzle's. */
-function familyRules(rules: readonly string[]): HTMLElement {
-  return el(
-    "section",
-    { className: "family-rules" },
-    el("h3", { textContent: "How to play" }),
-    el("ul", {}, ...rules.map((rule) => el("li", { textContent: rule }))),
-  );
+function familyRules(rules: readonly string[], caveat: string | undefined): HTMLElement {
+  const block = el("section", { className: "family-rules" });
+  if (caveat !== undefined) {
+    block.append(el(
+      "p",
+      { className: "family-caveat" },
+      el("strong", { textContent: "Not playable online yet." }),
+      ...(caveat ? [` ${caveat}`] : []),
+    ));
+  }
+  if (rules.length) {
+    block.append(
+      el("h3", { textContent: "How to play" }),
+      el("ul", {}, ...rules.map((rule) => el("li", { textContent: rule }))),
+    );
+  }
+  return block;
 }
 
 /** One puzzle in a family list: its link, size and grade, and its caveat badges. */

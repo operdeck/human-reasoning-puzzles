@@ -287,6 +287,16 @@ footer .credit {
   font-size: 0.95rem;
 }
 
+/* A family the site cannot host yet: say so before the rules, not instead of them. */
+.family-caveat {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+
+.family-caveat strong {
+  color: var(--bad);
+}
+
 .family-rules ul {
   margin: 0;
   padding-left: 1.1rem;

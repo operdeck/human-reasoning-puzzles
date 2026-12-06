@@ -220,6 +220,33 @@ describe("renderPages", () => {
     expect(pageFor(files, "p/sudoku_1/index.html")).not.toContain('class="family-rules"');
   });
 
+  it("caveats a section whose puzzles have no browser player yet", () => {
+    const unplayable = {
+      ...sudoku,
+      id: "logicgrid_1",
+      title: "Logic grid",
+      family: "logicgrid",
+      familyLabel: "Logic grid",
+      section: "Logic grid",
+      playable: false,
+      unsupported: "The logic grid needs its own matrix view.",
+      rules: ["Use the clues to match every item of each category."],
+    };
+    const files = renderPages({ index: { ...index, puzzles: [unplayable] }, built: shell });
+    const home = pageFor(files, "index.html");
+    expect(home).toContain(
+      '<p class="family-caveat"><strong>Not playable online yet.</strong> ' +
+        "The logic grid needs its own matrix view.</p>",
+    );
+    expect(home).toContain("<h3>How to play</h3>");
+    // A section with one playable puzzle speaks through that puzzle's badge instead.
+    const mixed = renderPages({
+      index: { ...index, puzzles: [{ ...unplayable, playable: true }] },
+      built: shell,
+    });
+    expect(pageFor(mixed, "index.html")).not.toContain('class="family-caveat"');
+  });
+
   it("leaves a section without rules unadorned", () => {
     const { rules: _rules, ...bare } = sudoku;
     const files = renderPages({ index: { ...index, puzzles: [bare] }, built: shell });

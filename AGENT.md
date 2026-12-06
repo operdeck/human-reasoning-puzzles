@@ -509,7 +509,11 @@ keeps that choice (`#family-…`) so a spin can be shared without a history entr
 Those rules are the family's, stated once in `web.SECTION_RULES` and, for all of
 Murdoku, in `web.MURDOKU_ABOUT`; a bundle's own `rules` list carries a puzzle's
 extra givens and must never stand in for the family, and `tests/test_web.py`
-fails when a published section has no description. The prerendered home page
+fails when a published section has no description. A family the site cannot host
+yet (today only Logic grid, whose `web.UNSUPPORTED` reason says why) leads its
+block with "Not playable online yet." before the rules; a section with only some
+puzzles playable keeps the per-puzzle "not yet supported" badge instead. The
+prerendered home page
 keeps every section as static HTML for crawlers and readers without JavaScript,
 so the full-inventory rule applies to that page and to the export, not to the
 wheel's one-family-at-a-time view. A family's slice caption drops the "Murdoku · "
