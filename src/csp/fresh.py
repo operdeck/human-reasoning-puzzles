@@ -2034,8 +2034,10 @@ def fresh_bridges(
 ) -> str | None:
     """Grow a non-crossing spanning tree of islands and derive its island numbers.
 
-    The network has no loops, as Hashiwokakero requires. `open_share` lowers the
-    island density, so a larger value asks for a sparser board.
+    A tree is a legal answer, but the rules also allow loops, so the board is kept
+    only when the independent search finds no second connected network.
+    `open_share` lowers the island density, so a larger value asks for a sparser
+    board.
     """
     if not 5 <= size <= 25:
         raise ValueError("fresh Bridges boards are 5 to 25 cells wide")

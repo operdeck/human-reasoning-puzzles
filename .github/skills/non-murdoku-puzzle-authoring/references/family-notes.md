@@ -22,19 +22,20 @@ done.
 
 `fresh bridges` grows a spanning tree of islands with one or two non-crossing
 bridges per neighbouring island pair, derives the island numbers, and checks
-uniqueness independently. `--open-share` lowers the island density, not clue
-removal. Use sweeps to select a range of techniques, with distinct island
-layouts and seeds. Local counts, `cut`, patterns, chains and `closure` can all be
-reached without the `what_if` fallback.
+uniqueness independently over all connected networks. `--open-share` lowers the
+island density, not clue removal. A tree is a legal answer, but the rules also
+allow loops, so uniqueness must count looped networks: a board that looks unique
+among trees often has a second, looping answer. Use sweeps to select a range of
+techniques, with distinct island layouts and seeds. Local counts, `cut`,
+patterns, chains and `closure` can all be reached without the `what_if`
+fallback, and at 13×13 or larger the sparser boards yield them more often.
 
 Two counted Boolean units represent a pair's multiplicity. State their ordering
 explicitly: a second bridge requires a first. A neighbour numbered one cannot
 take a double bridge. These generic count and exclusion constraints expose
 obvious deductions without introducing weighted or puzzle-specific core rules.
-The connected graph uses only the first unit; one extra `COUNT` allows exactly
-`islands - 1` used pairs, so the network is a spanning tree and loops are
-forbidden. `fresh bridges` grows a spanning tree directly and `--open-share`
-lowers the island density instead of adding extra links.
+The connected graph uses only the first unit, and nothing bounds how many pairs
+are used, so a loop is a legal answer.
 
 ## Hitori
 

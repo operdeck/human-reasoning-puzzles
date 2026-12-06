@@ -1,14 +1,14 @@
-# Original Bridges; seed 1 (rebuilt for the no-loop rule); hard/chains
+# Original Bridges; seed 15; hard/chains
 Family: bridges
 Size: 9
 Title: Farther shores
 Islands:
-2 . . . . . 2 . 4
+. . 2 . . . 3 . .
 . . . . . . . . .
-6 . 4 . . . 4 . 5
+3 . . . 2 . . . .
 . . . . . . . . .
-. . 4 . . . 4 . 1
+2 . 3 . . . 4 . 3
 . . . . . . . . .
-. . 3 . . . . . 1
+2 . . . . . . . 5
 . . . . . . . . .
-4 . 6 . . . 4 . 2
+. . 2 . 3 . 3 . 3
