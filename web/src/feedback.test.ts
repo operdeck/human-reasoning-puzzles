@@ -178,21 +178,26 @@ describe("count rules", () => {
 
 describe("sum and total rules", () => {
   it("adds weighted cells and only calls a running total too much when it is", () => {
-    const bundle = ruled([
-      {
-        kind: "sum", cells: ["r1c1", "r1c2"], weights: [1, 2], target: 3, op: "sum",
-        label: "Row 1", meter: true, at: "r1c1",
-      },
-    ]);
+    const rule = {
+      kind: "sum", cells: ["r1c1", "r1c2"], weights: [1, 2], target: 3, op: "sum",
+      label: "Row 1", meter: true, at: "r1c1",
+    };
+    const bundle = ruled([rule]);
     const one = place(bundle, start(bundle), "r1c2", "1");
-    // Weight 2: still below the target, so progress only.
+    // A marked cell contributes its own weight, so this is 2 of 3: progress only.
     expect(warningReasons(bundle, one)).toEqual([]);
     expect(feedbackMeters(bundle, one)[0].text).toBe("2/3");
     const done = place(bundle, one, "r1c1", "1");
     expect(warningReasons(bundle, done)).toEqual([]);
     expect(feedbackMeters(bundle, done)[0].state).toBe("at");
-    const over = place(bundle, start(bundle), "r1c2", "2");
-    expect(warningReasons(bundle, over)).toEqual(["Row 1: 4 of 3 — over."]);
+    const tight = ruled([{ ...rule, target: 2 }]);
+    const over = place(tight, start(tight), "r1c2", "1");
+    const full = place(tight, over, "r1c1", "1");
+    expect(warningReasons(tight, full)).toEqual(["Row 1: 3 instead of 2."]);
+    // A running sum of marked cells may already be too much before the line is full.
+    const half = ruled([{ ...rule, target: 1 }]);
+    const tooMuch = place(half, start(half), "r1c2", "1");
+    expect(warningReasons(half, tooMuch)).toEqual(["Row 1: 2 of 1 — over."]);
   });
 
   it("keeps a product and a repeated digit for a cage", () => {

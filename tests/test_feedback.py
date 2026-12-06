@@ -51,8 +51,10 @@ def test_binairo_reports_balance_three_in_a_row_and_duplicate_lines() -> None:
     assert all(rule["allowed"] == [4] for rule in meters)
     assert len(windows) == 96  # six overlapping windows of three per line
     assert all(rule["allowed"] == [1, 2] for rule in windows)
-    (duplicate,) = of_kind("binairo_1_8x8.txt", "binairo", "lines")
-    assert len(duplicate["lines"]) == 16
+    duplicates = of_kind("binairo_1_8x8.txt", "binairo", "lines")
+    # Rows are compared with rows and columns with columns, never across.
+    assert len(duplicates) == 2
+    assert all(len(rule["lines"]) == 8 for rule in duplicates)
 
 
 def test_calcudoku_keeps_monotone_cages_and_waits_for_the_rest() -> None:
@@ -69,6 +71,11 @@ def test_dominosa_counts_finished_pairs_only() -> None:
     assert rule["kind"] == "pairs" and rule.get("meter")
     assert rule["total"] == len({group["pair"] for group in rule["groups"]})
     assert all(len(group["cells"]) == 2 for group in rule["groups"])
+    # A pair is finished only when both cells hold the matching halves.
+    assert {tuple(group["halves"]) for group in rule["groups"]} == {
+        ("left", "right"),
+        ("top", "bottom"),
+    }
 
 
 def test_futoshiki_marks_inequalities_and_strikes_candidates() -> None:
@@ -166,9 +173,13 @@ def test_slitherlink_counts_cell_edges_and_waits_at_points() -> None:
 
 def test_starbattle_states_every_row_column_and_region_quota() -> None:
     puzzle = rules("starbattle_1_8x8.txt", "starbattle")
-    quotas = {rule["label"] for rule in puzzle}
-    assert len(puzzle) == 8 + 8 + len([label for label in quotas if label.startswith("Region")])
-    assert all(rule["items"] == ["star"] and rule["allowed"] == [2] for rule in puzzle)
+    quotas = [rule for rule in puzzle if rule["kind"] == "count"]
+    touching = [rule for rule in puzzle if rule["kind"] == "adjacent"]
+    assert len(quotas) == 8 + 8 + len({rule["label"] for rule in quotas[16:]})
+    assert all(rule["items"] == ["star"] and rule["allowed"] == [2] for rule in quotas)
+    # Touching pieces are a conflict in the pieces themselves, not an exclusion mark.
+    (adjacent,) = touching
+    assert adjacent["items"] == ["star"] and not adjacent.get("mark")
 
 
 def test_sudoku_variants_export_their_own_clue_kinds() -> None:

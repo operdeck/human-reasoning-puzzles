@@ -285,18 +285,21 @@ def _binairo(text: str) -> list[dict[str, Any]]:
         rules.append(count(label, cells, [half], items=["1"], meter=True))
         for start in range(len(cells) - 2):
             rules.append(count(label, cells[start : start + 3], [1, 2], items=["1"]))
-    # Two finished lines may never read the same.
-    rules.append(
-        plain(
-            "lines",
-            say["line"],
-            lines=[
-                {"label": line_label(say, kind, index), "cells": names(cells)}
-                for kind, cells in _lines(puzzle.size)
-                for index in [cells[0][1] if kind == "row" else cells[0][0]]
-            ],
+    # Two finished lines may never read the same. Rows and columns are compared
+    # within their own kind: a row never has to differ from a column.
+    for kind in ("row", "column"):
+        rules.append(
+            plain(
+                "lines",
+                say["line"],
+                lines=[
+                    {"label": line_label(say, line_kind, index), "cells": names(cells)}
+                    for line_kind, cells in _lines(puzzle.size)
+                    for index in [cells[0][1] if line_kind == "row" else cells[0][0]]
+                    if line_kind == kind
+                ],
+            )
         )
-    )
     for sign in puzzle.signs:
         rules.append(
             plain(
@@ -341,10 +344,12 @@ def _dominosa(text: str) -> list[dict[str, Any]]:
 
     puzzle = dominosa.parse(text)
     say = words(text)
-    groups = [
-        {"cells": names(pair), "pair": f"{puzzle.kind_of(pair)[0]}-{puzzle.kind_of(pair)[1]}"}
-        for pair in puzzle.edges()
-    ]
+    groups = []
+    for pair in puzzle.edges():
+        first, second = pair
+        halves = ["left", "right"] if first[0] == second[0] else ["top", "bottom"]
+        low, high = puzzle.kind_of(pair)
+        groups.append({"cells": names(pair), "halves": halves, "pair": f"{low}-{high}"})
     return [
         plain(
             "pairs",

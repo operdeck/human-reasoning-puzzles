@@ -46,7 +46,7 @@ export interface TotalRule {
 
 export interface PairsRule {
   kind: "pairs";
-  groups: { cells: CellId[]; pair: string }[];
+  groups: { cells: CellId[]; pair: string; halves?: string[] }[];
   total: number;
   label: string;
   meter?: boolean;
@@ -175,6 +175,8 @@ function meterState(count: number, target: number): Meter["state"] {
 }
 interface Sink {
   nl: boolean;
+  /** Every entry the board holds: givens plus what the player placed. */
+  values: Values;
   meters: Meter[];
   warnings: string[];
   marks: Set<CellId>;
@@ -223,7 +225,7 @@ function wrongReason(sink: Sink, label: string, count: number, target: number): 
 }
 
 function countRule(bundle: Bundle, state: State, rule: CountRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+  const values = sink.values;
   const palette = (bundle.palette ?? []).map((entry) => entry.id);
   const items = rule.items ?? palette;
   const holding = rule.cells.filter((cell) => items.includes(values[cell] ?? ""));
@@ -244,10 +246,16 @@ function countRule(bundle: Bundle, state: State, rule: CountRule, sink: Sink): v
 }
 
 function sumRule(bundle: Bundle, state: State, rule: SumRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+  const values = sink.values;
   const known = rule.cells.map((cell, index) => {
-    const value = numberOf(bundle, values[cell], cell);
-    return { cell, raw: value, weighted: value === undefined ? undefined : value * (rule.weights?.[index] ?? 1) };
+    // A weighted line marks its cells (Kakurasu); there the weight is the value.
+    const raw = rule.weights
+      ? values[cell] !== undefined
+        ? 1
+        : undefined
+      : numberOf(bundle, values[cell], cell);
+    const weight = rule.weights?.[index] ?? 1;
+    return { cell, raw, weighted: raw === undefined ? undefined : raw * weight };
   });
   const placed = known.filter((entry) => entry.weighted !== undefined);
   const product = rule.op === "product";
@@ -306,9 +314,17 @@ function totalRule(bundle: Bundle, state: State, rule: TotalRule, sink: Sink): v
   }
 }
 
-function pairsRule(bundle: Bundle, state: State, rule: PairsRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
-  const done = rule.groups.filter((group) => group.cells.every((cell) => values[cell] !== undefined));
+function pairsRule(_bundle: Bundle, state: State, rule: PairsRule, sink: Sink): void {
+  const values = sink.values;
+  // A group is finished only when its cells hold the two matching halves, so a
+  // half placed for another corridor never counts as this domino.
+  const done = rule.groups.filter((group) =>
+    group.cells.every((cell, index) => {
+      const held = values[cell];
+      const halves = group.halves;
+      return held !== undefined && (halves === undefined || held === halves[index]);
+    }),
+  );
   meter(rule, [], done.length, rule.total, sink);
   if (!state.warnings) return;
   const used = new Map<string, CellId[]>();
@@ -337,7 +353,7 @@ function numbers(bundle: Bundle, values: Values, cells: CellId[]): (number | und
 }
 
 function visibilityRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+  const values = sink.values;
   const cells = rule.cells ?? [];
   const target = rule.target ?? 0;
   if (!filled(values, cells)) return;
@@ -350,7 +366,7 @@ function visibilityRule(bundle: Bundle, state: State, rule: GenericRule, sink: S
 }
 
 function sandwichRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+  const values = sink.values;
   const cells = rule.cells ?? [];
   const target = rule.target ?? 0;
   const size = rule.size ?? 0;
@@ -367,7 +383,7 @@ function sandwichRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sin
 }
 
 function arrowRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+  const values = sink.values;
   const cells = rule.cells ?? [];
   if (cells.length < 2) return;
   const [bulb, ...tail] = numbers(bundle, values, cells);
@@ -383,7 +399,7 @@ function arrowRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink):
 }
 
 function parityRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+  const values = sink.values;
   const cell = (rule.cells ?? [])[0];
   if (cell === undefined) return;
   const value = numberOf(bundle, values[cell], cell);
@@ -402,8 +418,8 @@ function parityRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink)
   }
 }
 
-function runsRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+function runsRule(_bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
+  const values = sink.values;
   const cells = rule.cells ?? [];
   if (!filled(values, cells)) return;
   const got = runsOf(cells.map((cell) => values[cell] !== undefined));
@@ -421,8 +437,8 @@ function runsRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): 
   }
 }
 
-function sightRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+function sightRule(_bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
+  const values = sink.values;
   const path = rule.path ?? [];
   const cells = path.map(([cell]) => cell);
   if (!filled(values, cells)) return;
@@ -441,8 +457,8 @@ function sightRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink):
   }
 }
 
-function orderRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+function orderRule(_bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
+  const values = sink.values;
   const cells = rule.cells ?? [];
   const filledCount = cells.filter((cell) => values[cell] !== undefined).length;
   meter({ ...rule, meter: true }, cells, filledCount, cells.length, sink);
@@ -464,7 +480,7 @@ function orderRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink):
 }
 
 function sequenceRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+  const values = sink.values;
   const king = rule.adjacency === "king";
   const at = new Map<number, CellId>();
   for (const [cell, item] of Object.entries(values)) {
@@ -505,7 +521,7 @@ function sequenceRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sin
 }
 
 function repeatRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+  const values = sink.values;
   const shaded = new Set(rule.items ?? []);
   for (const line of rule.lines ?? []) {
     const cells = Array.isArray(line) ? line : line.cells;
@@ -537,7 +553,7 @@ function repeatRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink)
 }
 
 function adjacentRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+  const values = sink.values;
   const items = rule.items;
   for (const pair of rule.pairs ?? []) {
     const [first, second] = Array.isArray(pair) ? pair : [pair.first, pair.second];
@@ -559,8 +575,8 @@ function adjacentRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sin
   }
 }
 
-function distinctRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+function distinctRule(_bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
+  const values = sink.values;
   for (const pair of rule.pairs ?? []) {
     const [first, second] = Array.isArray(pair) ? pair : [pair.first, pair.second];
     const a = values[first];
@@ -582,8 +598,8 @@ function distinctRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sin
   }
 }
 
-function linesRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+function linesRule(_bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
+  const values = sink.values;
   const lines = (rule.lines ?? []).map((line) =>
     Array.isArray(line) ? { label: "", cells: line } : line,
   );
@@ -619,7 +635,7 @@ function compatible(candidate: number, placed: number, kind: string, first: bool
 }
 
 function inequalityRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+  const values = sink.values;
   const palette = (bundle.palette ?? []).map((entry) => Number(entry.id)).filter(Number.isFinite);
   for (const pair of rule.pairs ?? []) {
     if (Array.isArray(pair)) continue;
@@ -654,7 +670,7 @@ function inequalityRule(bundle: Bundle, state: State, rule: GenericRule, sink: S
 }
 
 function onceRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+  const values = sink.values;
   const [rows, cols] = bundle.size;
   const cells: CellId[] = [];
   for (let row = 1; row <= rows; row++) {
@@ -683,8 +699,8 @@ function onceRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): 
   }
 }
 
-function areaRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+function areaRule(_bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
+  const values = sink.values;
   const item = rule.item ?? "";
   const target = rule.target ?? 0;
   const holding = (rule.cells ?? []).filter((cell) => values[cell] === item);
@@ -713,7 +729,7 @@ function areaRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): 
 }
 
 function cageRule(bundle: Bundle, state: State, rule: GenericRule, sink: Sink): void {
-  const values = valuesOf(bundle, state);
+  const values = sink.values;
   const cells = rule.cells ?? [];
   if (!filled(values, cells)) return;
   const seen = numbers(bundle, values, cells).map((value) => value ?? 0);
@@ -738,6 +754,7 @@ export function feedback(bundle: Bundle, state: State): FeedbackResult {
   const result: FeedbackResult = { meters: [], warnings: [], marks: new Set(), strikes: new Map() };
   const sink: Sink = {
     nl: bundle.language === "nl",
+    values: valuesOf(bundle, state),
     meters: result.meters,
     warnings: result.warnings,
     marks: result.marks,
