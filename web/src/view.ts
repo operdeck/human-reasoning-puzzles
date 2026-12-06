@@ -32,10 +32,7 @@ import { puzzleLink, type PuzzleNavigationEntry } from "./navigation";
 import { creditLine } from "./credit";
 import { GRADES, gradeLabel } from "./grades.mjs";
 import {
-  candidateStrikes,
-  feedbackMarks,
-  feedbackMeters,
-  warningReasons,
+  feedback,
   type Meter,
 } from "./feedback";
 
@@ -699,8 +696,7 @@ export class PuzzleView {
   }
 
   /** The reasons Warnings states beside the board; nothing when the toggle is off. */
-  private showFeedback(): void {
-    const reasons = warningReasons(this.bundle, this.state);
+  private showFeedback(reasons: string[]): void {
     this.feedback.replaceChildren(...reasons.map((reason) => el("li", {}, this.prose(reason))));
     this.feedback.hidden = reasons.length === 0;
   }
@@ -1361,7 +1357,10 @@ export class PuzzleView {
   }
 
   private redraw(): void {
-    this.showFeedback();
+    // One evaluation per redraw: the same reasons, badges, marks and strikes feed
+    // the warning list, the overlay and the notes overlay together.
+    const result = feedback(this.bundle, this.state);
+    this.showFeedback(result.warnings);
     if (this.bundle.assign) {
       this.redrawAssign();
       return;
@@ -1405,11 +1404,11 @@ export class PuzzleView {
     }
     if (!this.overlay) return;
     if (this.bundle.links) {
-      this.redrawLinks();
+      this.redrawLinks(result.meters);
       return;
     }
     const marks = autoMarks(this.bundle, state);
-    const ruleMarks = feedbackMarks(this.bundle, state);
+    const ruleMarks = result.marks;
     const parts: SVGElement[] = [];
     if (this.bundle.autoMark?.mark === "light") {
       const lit = state.auto ? new Set([...marks, ...Object.keys(occupied(this.bundle, state))]) : [];
@@ -1420,7 +1419,7 @@ export class PuzzleView {
       }
     }
     const struck = struckNotes(this.bundle, state);
-    const ruledOut = candidateStrikes(this.bundle, state);
+    const ruledOut = result.strikes;
     for (const [cell, items] of ruledOut) {
       if (!struck.has(cell)) struck.set(cell, new Set());
       for (const item of items) struck.get(cell)!.add(item);
@@ -1430,7 +1429,7 @@ export class PuzzleView {
     }
     for (const cell of state.crosses) parts.push(this.cross(cell, "manual"));
     for (const [cell, item] of Object.entries(state.placed)) parts.push(this.piece(cell, item));
-    parts.push(...this.meterBadges(feedbackMeters(this.bundle, state)));
+    parts.push(...this.meterBadges(result.meters));
     if (this.cursor && this.boxes.has(this.cursor)) {
       const { x, y, w, h } = this.boxes.get(this.cursor)!;
       const inset = Math.max(2, w * 0.04);
@@ -1447,7 +1446,7 @@ export class PuzzleView {
     this.overlay.replaceChildren(...parts);
   }
 
-  private redrawLinks(): void {
+  private redrawLinks(meters: Meter[] = []): void {
     const parts: SVGElement[] = [];
     for (const segment of this.bundle.links!.segments) {
       const value = this.state.placed[segment.id] ?? "0";
@@ -1479,7 +1478,7 @@ export class PuzzleView {
         rx: w * 0.35, ry: h * 0.35, fill: "none", stroke: "#168caa", "stroke-width": w * 0.04,
       }));
     }
-    parts.push(...this.meterBadges(feedbackMeters(this.bundle, this.state)));
+    parts.push(...this.meterBadges(meters));
     this.overlay.replaceChildren(...parts);
   }
 
