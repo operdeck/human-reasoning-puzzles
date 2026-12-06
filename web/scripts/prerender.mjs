@@ -29,7 +29,7 @@ import {
   gradeLabel,
   isKnownGrade,
 } from "../src/grades.mjs";
-import { sectionAnchor } from "../src/sections.mjs";
+import { familySections } from "../src/sections.mjs";
 
 export const SITE_NAME = "Human reasoning puzzles";
 export const REPO = "https://github.com/operdeck/human-reasoning-puzzles";
@@ -251,16 +251,6 @@ function head({ title, description, canonical, image, jsonLd }, tags, root = "/"
     <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`;
 }
 
-function groupBySection(puzzles) {
-  const groups = new Map();
-  for (const entry of puzzles) {
-    const list = groups.get(entry.section) ?? [];
-    list.push(entry);
-    groups.set(entry.section, list);
-  }
-  return groups;
-}
-
 /** The grade's player-facing label, with the raw value kept as a hint when unknown. */
 function gradeMeta(entry) {
   const label = esc(gradeLabel(entry.grade));
@@ -288,10 +278,10 @@ function glossaryHtml() {
 }
 
 function sectionsHtml(puzzles, prefix) {
-  return [...groupBySection(puzzles)]
-    .map(([label, entries]) => {
+  return familySections(puzzles)
+    .map(({ label, anchor, entries }) => {
       const preview = entries[0].preview ?? entries[0].static ?? `${entries[0].id}.svg`;
-      return `<section class="family" id="${esc(sectionAnchor(label))}"><div class="family-preview"><img class="family-thumbnail" src="${prefix}puzzles/${esc(preview)}" alt="${esc(`${label} puzzle preview`)}" width="180" height="180" loading="lazy"></div><div class="family-puzzles"><h2>${esc(label)}</h2>${puzzleList(entries, prefix)}</div></section>`;
+      return `<section class="family" id="${esc(anchor)}"><div class="family-preview"><img class="family-thumbnail" src="${prefix}puzzles/${esc(preview)}" alt="${esc(`${label} puzzle preview`)}" width="180" height="180" loading="lazy"></div><div class="family-puzzles"><h2>${esc(label)}</h2>${puzzleList(entries, prefix)}</div></section>`;
     })
     .join("\n");
 }

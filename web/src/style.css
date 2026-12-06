@@ -92,6 +92,113 @@ footer .credit {
   color: var(--muted);
 }
 
+/* --- family roulette ---------------------------------------------------- */
+
+.wheel-stage {
+  display: grid;
+  justify-items: center;
+  gap: 0.55rem;
+  margin: 1rem 0;
+  padding: 1.1rem 1rem 1rem;
+  background: radial-gradient(circle at 50% 0, var(--paper), var(--soft));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.wheel-svg {
+  width: min(22rem, 84vw);
+  height: auto;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 12%));
+}
+
+.wheel-stage.grabbing .wheel-svg {
+  cursor: grabbing;
+}
+
+.wheel-svg .wheel-rotor {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.wheel-svg .wheel-slice {
+  stroke: var(--paper);
+  stroke-width: 0.5;
+}
+
+.wheel-svg .wheel-label {
+  fill: #2b2b2b;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.wheel-svg .wheel-ring {
+  fill: none;
+  stroke: #c9c3b6;
+  stroke-width: 3;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.wheel-svg .wheel-hub {
+  fill: var(--paper);
+  stroke: #c9c3b6;
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.wheel-svg .wheel-pointer {
+  fill: var(--bad);
+  pointer-events: none;
+}
+
+.wheel-status {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.wheel-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.wheel-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wheel-controls .wheel-step {
+  min-width: 2.5rem;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.wheel-controls .wheel-spin {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel-svg .wheel-rotor {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .wheel-stage {
+    padding: 0.9rem 0.6rem;
+  }
+}
+
 .family {
   display: grid;
   grid-template-columns: 11rem minmax(0, 1fr);

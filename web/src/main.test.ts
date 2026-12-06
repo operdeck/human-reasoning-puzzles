@@ -68,34 +68,37 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Open the index and wait for the roulette wheel to draw its slices. */
 async function openIndex(): Promise<void> {
   await import("./main");
-  await vi.waitFor(() => expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(2));
+  await vi.waitFor(() => expect(document.querySelectorAll(".wheel-slice").length).toBeGreaterThan(1));
+}
+
+/** Let the wheel's turn finish, as a browser does at the end of a transition. */
+async function settle(): Promise<void> {
+  document.querySelector(".wheel-rotor")!.dispatchEvent(new Event("transitionend"));
+  await vi.waitFor(() =>
+    expect(document.querySelector<HTMLButtonElement>(".wheel-spin")?.disabled).toBe(false),
+  );
 }
 
 describe("puzzle index", () => {
-  it("renders group previews and ordered puzzle links under the Pages base path", async () => {
+  it("opens on the first family with its card preview and ordered puzzle links", async () => {
     await openIndex();
-    expect([...document.querySelectorAll(".family h2")].map((node) => node.textContent))
-      .toEqual(["Murdoku · Demo", "Logic grid"]);
+    expect(document.querySelectorAll(".family")).toHaveLength(1);
+    expect(document.querySelector(".family h2")?.textContent).toBe("Murdoku · Demo");
     const links = [...document.querySelectorAll<HTMLAnchorElement>(".puzzle-list a")];
     expect(links.map((link) => link.pathname)).toEqual([
       "/human-reasoning-puzzles/p/first-case/",
-      "/human-reasoning-puzzles/p/logicgrid_1/",
     ]);
-    expect(links.every((link) => link.hash === "")).toBe(true);
+    expect(links[0].hash).toBe("");
     expect(links[0].textContent).toBe("1. First case");
     expect(links[0].parentElement?.textContent).toContain("4×4 · Relationship checks");
-    expect(
-      [...document.querySelectorAll(".puzzle-list .meta")].map((node) => node.textContent),
-    ).toEqual(["4×4 · Relationship checks", "3×3 · Forced moves"]);
     const images = [...document.querySelectorAll<HTMLImageElement>(".family-thumbnail")];
     expect(images.map((image) => new URL(image.src).pathname)).toEqual([
       "/human-reasoning-puzzles/puzzles/first-case.svg",
-      "/human-reasoning-puzzles/puzzles/logicgrid_1.svg",
     ]);
     expect(images.every((image) => image.loading === "lazy" && image.alt.endsWith("puzzle preview"))).toBe(true);
-    expect(links[1].parentElement?.querySelector(".badge")?.getAttribute("title")).toBe(puzzles[1].unsupported);
     expect(document.querySelector("footer")?.textContent).toContain("All rights reserved.");
   });
 
@@ -136,19 +139,21 @@ describe("puzzle index", () => {
     expect(items[1].querySelector(".badge")).toBeNull();
   });
 
-  it("anchors each family section and opens the index at a #family- link", async () => {
+  it("opens the index at a #family- link with that family under the wheel", async () => {
     window.history.replaceState(null, "", "/human-reasoning-puzzles/#family-logic-grid");
     const scrolled = vi.fn();
     HTMLElement.prototype.scrollIntoView = scrolled;
     await openIndex();
     expect([...document.querySelectorAll(".family")].map((node) => node.id))
-      .toEqual(["family-murdoku-demo", "family-logic-grid"]);
+      .toEqual(["family-logic-grid"]);
+    expect(document.querySelector(".family h2")?.textContent).toBe("Logic grid");
+    expect(document.querySelector(".wheel-status")?.textContent).toBe("Logic grid");
     await vi.waitFor(() => expect(scrolled).toHaveBeenCalled());
-    expect(scrolled.mock.contexts[0]).toBe(document.getElementById("family-logic-grid"));
+    expect(scrolled.mock.contexts[0]).toBe(document.getElementById("puzzle-families"));
     expect(renderPuzzle).not.toHaveBeenCalled();
   });
 
-  it("opens a glossary of the grade labels above the puzzle list", async () => {
+  it("opens a glossary of the grade labels under the family list", async () => {
     await openIndex();
     const glossary = document.querySelector<HTMLDetailsElement>("details.glossary")!;
     expect(glossary.open).toBe(false);
@@ -162,9 +167,9 @@ describe("puzzle index", () => {
     expect(glossary.textContent).toContain("beyond deduction");
     // The app routes puzzles through the hash, so the glossary must stay unlinked.
     expect(glossary.querySelector("a")).toBeNull();
-    const firstGroup = document.querySelector(".family")!;
+    const family = document.querySelector(".family")!;
     expect(
-      glossary.compareDocumentPosition(firstGroup) & Node.DOCUMENT_POSITION_FOLLOWING,
+      family.compareDocumentPosition(glossary) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
@@ -180,7 +185,7 @@ describe("puzzle index", () => {
     expect(meta.getAttribute("title")).toBe("This solver grade has no player-facing name yet.");
   });
 
-  it("uses one preview per group, including each Murdoku series and Binairo/Tango", async () => {
+  it("draws a slice per family section and shows only the one it rests on", async () => {
     const collection = [
       puzzles[0],
       { ...puzzles[0], id: "another-demo", static: "another-demo.svg" },
@@ -193,12 +198,32 @@ describe("puzzle index", () => {
       puzzles: collection,
     }))));
     await import("./main");
-    await vi.waitFor(() => expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(5));
-    expect(document.querySelectorAll("img")).toHaveLength(4);
-    expect([...document.querySelectorAll(".family h2")].map((node) => node.textContent))
+    await vi.waitFor(() => expect(document.querySelectorAll(".wheel-slice")).toHaveLength(4));
+    expect([...document.querySelectorAll(".wheel-slice title")].map((node) => node.textContent))
       .toEqual(["Murdoku · Demo", "Murdoku · Museum", "Binairo", "Tango"]);
-    expect(document.querySelectorAll(".family")[0].querySelectorAll("img")).toHaveLength(1);
-    expect(document.querySelectorAll(".family")[0].querySelectorAll(".puzzle-list a")).toHaveLength(2);
+    // The wheel shows one family at a time: its own card and its own puzzles.
+    expect(document.querySelector(".family h2")?.textContent).toBe("Murdoku · Demo");
+    expect(document.querySelectorAll(".family img")).toHaveLength(1);
+    expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(2);
+    expect(window.location.hash).toBe("#family-murdoku-demo");
+    for (const [name, count] of [["Murdoku · Museum", 1], ["Binairo", 1], ["Tango", 1]] as const) {
+      document.querySelector<HTMLButtonElement>('[aria-label="Next puzzle family"]')!.click();
+      await settle();
+      expect(document.querySelector(".family h2")?.textContent).toBe(name);
+      expect(document.querySelectorAll(".family img")).toHaveLength(1);
+      expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(count);
+    }
+  });
+
+  it("spins to a random family and keeps the address shareable", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    await openIndex();
+    document.querySelector<HTMLButtonElement>(".wheel-spin")!.click();
+    await settle();
+    expect(document.querySelector(".family h2")?.textContent).toBe("Logic grid");
+    expect(document.querySelector(".wheel-status")?.textContent).toBe("Logic grid");
+    expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(1);
+    expect(window.location.hash).toBe("#family-logic-grid");
   });
 
   it("uses a section's card picture instead of its representative's static one", async () => {
@@ -211,12 +236,15 @@ describe("puzzle index", () => {
       puzzles: collection,
     }))));
     await import("./main");
-    await vi.waitFor(() => expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(2));
+    await vi.waitFor(() => expect(document.querySelectorAll(".wheel-slice")).toHaveLength(2));
     const images = [...document.querySelectorAll<HTMLImageElement>(".family-thumbnail")];
     expect(images.map((image) => new URL(image.src).pathname)).toEqual([
       "/human-reasoning-puzzles/puzzles/murdoku-card.png",
-      "/human-reasoning-puzzles/puzzles/logicgrid_1.svg",
     ]);
+    document.querySelector<HTMLButtonElement>('[aria-label="Next puzzle family"]')!.click();
+    await settle();
+    expect(new URL(document.querySelector<HTMLImageElement>(".family-thumbnail")!.src).pathname)
+      .toBe("/human-reasoning-puzzles/puzzles/logicgrid_1.svg");
   });
 
   it("keeps puzzle links usable and reports a failed group preview", async () => {
@@ -235,7 +263,7 @@ describe("puzzle index", () => {
     expect(requested.some((url) => url.endsWith("/first-case.json"))).toBe(true);
     expect(requested.some((url) => url.endsWith("/first-case.svg"))).toBe(true);
     window.location.hash = "";
-    await vi.waitFor(() => expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(2));
+    await vi.waitFor(() => expect(document.querySelectorAll(".wheel-slice")).toHaveLength(2));
     expect(requested.filter((url) => url.endsWith("/index.json"))).toHaveLength(1);
     expect(destroyPuzzle).toHaveBeenCalledOnce();
   });
