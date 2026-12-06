@@ -900,11 +900,9 @@ def _domain(model: Model, var: str) -> list[Any]:
 
 
 MURDOKU_ABOUT = [
-    "Murdoku is a murder-mystery logic puzzle: place every character on the floor plan so "
-    "that nobody shares a row or column, then use the clues to work out who stood where — "
-    "who was next to which object, which room held whom, or how many people share an area.",
-    "Every case here has one solution and can be solved by reasoning alone; when the case "
-    "asks for the murderer, it is the person left alone with the victim.",
+    "Murdoku is a mystery logic puzzle: place every character on the floor plan so that "
+    "nobody shares a row or column, then use the clues to work out who stood where — who "
+    "was next to which object, which room held whom, or how many people share an area.",
 ]
 
 # What each index section says under its puzzles. These are the family's rules, not a
