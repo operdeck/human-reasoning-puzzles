@@ -32,7 +32,6 @@ monotone count that has already passed its target.
 """
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
 from typing import Any
 
 from .puzzlefile import language_of
@@ -81,23 +80,6 @@ WORDS = {
         "different": "Verschillend",
     },
 }
-
-
-@dataclass(frozen=True)
-class Feedback:
-    """The feedback block of one bundle: what Auto-mark shows and Warnings says."""
-
-    rules: tuple[dict[str, Any], ...] = ()
-    strikes: tuple[dict[str, Any], ...] = ()
-    palette_omit_used: bool = False
-
-    def to_json(self) -> dict[str, Any]:
-        out: dict[str, Any] = {"rules": list(self.rules)}
-        if self.strikes:
-            out["strikes"] = list(self.strikes)
-        if self.palette_omit_used:
-            out["paletteOmitUsed"] = True
-        return out
 
 
 def name(cell: Cell) -> str:
