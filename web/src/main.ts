@@ -159,6 +159,49 @@ function sectionFromHash(): string {
   }
 }
 
+/**
+ * The family links beside the GitHub link: they walk the family list one section
+ * at a time, the way scrolling the old long list did. Each is a real
+ * `#family-…` link, so it can still be opened in a new tab, while a plain click
+ * turns the wheel instead of rebuilding the index.
+ */
+function familyNav(
+  sections: readonly FamilySection[],
+  wheel: () => FamilyWheel | undefined,
+): [HTMLElement, (position: number) => void] {
+  const link = (delta: number, text: string): HTMLAnchorElement => {
+    const anchor = el("a", { href: "#", textContent: text });
+    anchor.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const current = wheel();
+      if (!current) return;
+      event.preventDefault();
+      current.step(delta);
+    });
+    return anchor;
+  };
+  const previous = link(-1, "‹ Previous family");
+  const next = link(1, "Next family ›");
+  const nav = el("nav", { className: "family-nav" }, previous, next);
+  nav.setAttribute("aria-label", "Puzzle families");
+  /** Point both links at the families either side of `position`, wrapping around. */
+  const update = (position: number) => {
+    const count = sections.length;
+    const at = (delta: number) => sections[(((position + delta) % count) + count) % count];
+    const targets: [HTMLAnchorElement, string, FamilySection][] = [
+      [previous, "Previous family", at(-1)],
+      [next, "Next family", at(1)],
+    ];
+    for (const [anchor, name, target] of targets) {
+      anchor.href = `#${target.anchor}`;
+      anchor.title = target.label;
+      anchor.setAttribute("aria-label", `${name}: ${target.label}`);
+    }
+  };
+  return [nav, update];
+}
+
 async function showIndex(current: () => boolean): Promise<void> {
   const index = await fetchIndex();
   if (!current()) return;
@@ -172,9 +215,11 @@ async function showIndex(current: () => boolean): Promise<void> {
   const wanted = sectionFromHash();
   const showing = Math.max(0, sections.findIndex((section) => section.anchor === wanted));
   const panel = el("div", { className: "family-panel" });
+  const [nav, pointNavTo] = familyNav(sections, () => familyWheel);
   const showFamily = (position: number) => {
     const section = sections[position];
     panel.replaceChildren(familySection(section));
+    pointNavTo(position);
     // Keep the address shareable, without a history entry for every turn.
     history.replaceState(null, "", `#${section.anchor}`);
   };
@@ -198,15 +243,20 @@ async function showIndex(current: () => boolean): Promise<void> {
       }),
       creditLine(),
       el(
-        "p",
-        { className: "repo-link" },
-        el("a", {
-          href: "https://github.com/operdeck/human-reasoning-puzzles",
-          textContent: "GitHub",
-          target: "_blank",
-          rel: "noreferrer",
-          title: "View the source repository on GitHub",
-        }),
+        "div",
+        { className: "site-links" },
+        ...(sections.length ? [nav] : []),
+        el(
+          "p",
+          { className: "repo-link" },
+          el("a", {
+            href: "https://github.com/operdeck/human-reasoning-puzzles",
+            textContent: "GitHub",
+            target: "_blank",
+            rel: "noreferrer",
+            title: "View the source repository on GitHub",
+          }),
+        ),
       ),
     ),
     ...(familyWheel ? [familyWheel.element, panel] : []),

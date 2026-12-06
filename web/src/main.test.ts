@@ -82,6 +82,13 @@ async function settle(): Promise<void> {
   );
 }
 
+/** One of the header's family links, which walk the list in reading order. */
+function familyLink(direction: "Previous" | "Next"): HTMLAnchorElement {
+  return document.querySelector<HTMLAnchorElement>(
+    `.family-nav a[aria-label^="${direction} family"]`,
+  )!;
+}
+
 describe("puzzle index", () => {
   it("opens on the first family with its card preview and ordered puzzle links", async () => {
     await openIndex();
@@ -207,12 +214,42 @@ describe("puzzle index", () => {
     expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(2);
     expect(window.location.hash).toBe("#family-murdoku-demo");
     for (const [name, count] of [["Murdoku · Museum", 1], ["Binairo", 1], ["Tango", 1]] as const) {
-      document.querySelector<HTMLButtonElement>('[aria-label="Next puzzle family"]')!.click();
+      familyLink("Next").click();
       await settle();
       expect(document.querySelector(".family h2")?.textContent).toBe(name);
       expect(document.querySelectorAll(".family img")).toHaveLength(1);
       expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(count);
     }
+  });
+
+  it("keeps the family links beside the GitHub link and walks the list with them", async () => {
+    await openIndex();
+    const links = document.querySelector(".site-header .site-links")!;
+    const nav = links.querySelector(".family-nav")!;
+    expect([...nav.querySelectorAll("a")].map((node) => node.textContent))
+      .toEqual(["‹ Previous family", "Next family ›"]);
+    // Two families: either side of the first one is the other, and the addresses follow.
+    expect(familyLink("Previous").getAttribute("href")).toBe("#family-logic-grid");
+    expect(familyLink("Next").getAttribute("href")).toBe("#family-logic-grid");
+    expect(familyLink("Next").getAttribute("aria-label")).toBe("Next family: Logic grid");
+    expect(familyLink("Next").title).toBe("Logic grid");
+    expect(links.querySelector(".repo-link a")?.textContent).toBe("GitHub");
+    // The wheel keeps its own stepper as well.
+    expect(document.querySelectorAll(".wheel-controls .wheel-step")).toHaveLength(2);
+    expect(document.querySelector('[aria-label="Next family on the wheel"]')).not.toBeNull();
+    expect(
+      nav.compareDocumentPosition(links.querySelector(".repo-link")!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const wheel = document.querySelector(".wheel-spin");
+    familyLink("Next").click();
+    await settle();
+    expect(document.querySelector(".family h2")?.textContent).toBe("Logic grid");
+    expect(window.location.hash).toBe("#family-logic-grid");
+    // A plain click turns the wheel rather than rebuilding the index.
+    expect(document.querySelector(".wheel-spin")).toBe(wheel);
+    expect(familyLink("Next").getAttribute("href")).toBe("#family-murdoku-demo");
+    expect(document.querySelectorAll(".wheel-slice")).toHaveLength(2);
   });
 
   it("spins to a random family and keeps the address shareable", async () => {
@@ -241,7 +278,7 @@ describe("puzzle index", () => {
     expect(images.map((image) => new URL(image.src).pathname)).toEqual([
       "/human-reasoning-puzzles/puzzles/murdoku-card.png",
     ]);
-    document.querySelector<HTMLButtonElement>('[aria-label="Next puzzle family"]')!.click();
+    familyLink("Next").click();
     await settle();
     expect(new URL(document.querySelector<HTMLImageElement>(".family-thumbnail")!.src).pathname)
       .toBe("/human-reasoning-puzzles/puzzles/logicgrid_1.svg");

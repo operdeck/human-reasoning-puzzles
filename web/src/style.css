@@ -69,20 +69,38 @@ footer .credit {
   margin-bottom: 0.25rem;
 }
 
-.site-header .repo-link {
+.site-header .site-links {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
   margin: 0.5rem 0 0;
 }
 
-.site-header .repo-link a {
+.site-header .repo-link {
+  margin: 0;
+}
+
+.site-header .repo-link a,
+.site-header .family-nav a {
   color: var(--muted);
   font-size: 0.85rem;
   text-decoration: none;
 }
 
 .site-header .repo-link a:hover,
-.site-header .repo-link a:focus-visible {
+.site-header .repo-link a:focus-visible,
+.site-header .family-nav a:hover,
+.site-header .family-nav a:focus-visible {
   color: var(--accent);
   text-decoration: underline;
+}
+
+/* The family links walk the list in reading order, so they sit side by side. */
+.site-header .family-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
 }
 
 /* Credit to Murdoku's inventor, kept in the header above the puzzle list. */

@@ -163,12 +163,13 @@ describe("FamilyWheel", () => {
     wheel.destroy();
   });
 
-  it("steps through the families and wraps around", () => {
+  it("steps through the families and wraps around, from the wheel's own buttons", () => {
     const { wheel, onSelect } = placed(families, vi.fn(), { initial: 3 });
-    wheel.element.querySelector<HTMLButtonElement>('[aria-label="Next puzzle family"]')!.click();
+    wheel.element.querySelector<HTMLButtonElement>('[aria-label="Next family on the wheel"]')!.click();
     finish(wheel);
     expect(onSelect).toHaveBeenLastCalledWith(0);
-    wheel.element.querySelector<HTMLButtonElement>('[aria-label="Previous puzzle family"]')!.click();
+    wheel.element.querySelector<HTMLButtonElement>('[aria-label="Previous family on the wheel"]')!
+      .click();
     finish(wheel);
     expect(onSelect).toHaveBeenLastCalledWith(3);
     wheel.destroy();

@@ -73,12 +73,15 @@ repository topics, site verification and sitemap submission.
   (`web/src/wheel.ts`), one slice per section, and shows only the family the
   wheel came to rest on, below it. *Spin the wheel* lands on a random family and
   never repeats the one showing; dragging or flicking the wheel browses it by
-  hand, naming the family sliding past, and the ‹ › buttons step one family at a
-  time. A slice's caption is its family without a shared “Murdoku · ” prefix, the
-  full name stays in the tooltip, and captions are cut to the room a slice has.
-  The turn is a CSS transform on the rotor, so `prefers-reduced-motion` lands at
-  once. The prerendered home page still lists every family for crawlers and for
-  readers without JavaScript; the wheel is the way in, not the only way.
+  hand, naming the family sliding past. Two steppers walk the family list in
+  reading order and wrap around: the ‹ › buttons under the wheel and the
+  previous/next links beside the GitHub link in the header, which are real
+  `#family-…` links while a plain click turns the wheel. A slice's caption is its
+  family without a shared “Murdoku · ” prefix, the full name stays in the
+  tooltip, and captions are cut to the room a slice has. The turn is a CSS
+  transform on the rotor, so `prefers-reduced-motion` lands at once. The
+  prerendered home page still lists every family for crawlers and for readers
+  without JavaScript; the wheel is the way in, not the only way.
 - **Family anchors:** every index section has an id from `web/src/sections.mjs`
   (`#family-` plus the section label in lowercase words, e.g.
   `#family-tents-and-trees`). The router treats such a hash as "select this

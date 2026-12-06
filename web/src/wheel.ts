@@ -1,10 +1,11 @@
 // The index's family roulette.
 //
-// One slice per puzzle family section. A spin lands on a random family, the
-// arrows step through them one at a time, and a drag or a flick lets a reader
-// browse the wheel by hand; the index then shows only the family the wheel came
-// to rest on. The prerendered pages keep the full list for crawlers and for
-// readers without JavaScript, so this wheel is a way in, not the only way.
+// One slice per puzzle family section. A spin lands on a random family and the
+// header's family links step through them one at a time, while a drag or a flick
+// lets a reader browse the wheel by hand; the index then shows only the family
+// the wheel came to rest on. The prerendered pages keep the full list for
+// crawlers and for readers without JavaScript, so this wheel is a way in, not the
+// only way.
 //
 // The geometry is plain arithmetic on the wheel's rotation, measured in degrees
 // clockwise from the pointer at twelve o'clock, so it can be tested without a
@@ -202,20 +203,21 @@ export class FamilyWheel {
       className: "wheel-spin primary",
       textContent: "Spin the wheel",
     });
+    // The wheel keeps its own stepper; the header links walk the same list.
     const previous = el("button", {
       type: "button",
       className: "wheel-step",
       textContent: "‹",
-      title: "Previous puzzle family",
+      title: "Previous family on the wheel",
     });
-    previous.setAttribute("aria-label", "Previous puzzle family");
+    previous.setAttribute("aria-label", "Previous family on the wheel");
     const next = el("button", {
       type: "button",
       className: "wheel-step",
       textContent: "›",
-      title: "Next puzzle family",
+      title: "Next family on the wheel",
     });
-    next.setAttribute("aria-label", "Next puzzle family");
+    next.setAttribute("aria-label", "Next family on the wheel");
     previous.addEventListener("click", () => this.step(-1));
     this.spinButton.addEventListener("click", () => this.spin());
     next.addEventListener("click", () => this.step(1));
@@ -255,7 +257,7 @@ export class FamilyWheel {
     this.rotateTo(nearestRotation(this.rotation, wanted, count), SNAP_MS);
   }
 
-  /** Move `delta` families along, as the arrow buttons do. */
+  /** Move `delta` families along, as the header's family links do. */
   step(delta: number): void {
     const count = this.families.length;
     if (!count) return;
