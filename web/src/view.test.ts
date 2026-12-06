@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { conflictText, footerParagraphs, mineCounter, PuzzleView, verdictText } from "./view";
+import { footerParagraphs, mineCounter, PuzzleView, verdictText } from "./view";
 import type { Bundle } from "./game";
 
 describe("footerParagraphs", () => {
@@ -17,17 +17,6 @@ describe("footerParagraphs", () => {
     const paragraphs = footerParagraphs("All rights reserved.", "sudoku");
     expect(paragraphs).toHaveLength(1);
     expect(paragraphs[0].querySelector(".credit")).toBeNull();
-  });
-});
-
-describe("conflictText", () => {
-  it("identifies the conflicting cell and the exported rule", () => {
-    expect(conflictText("1", "r1c1", "en", "anti-knight rule")).toBe(
-      "1 conflicts with the same value at r1c1 (anti-knight rule).",
-    );
-    expect(conflictText("1", "r1c1", "nl", "anti-paardregel")).toBe(
-      "1 botst met dezelfde waarde op r1c1 (anti-paardregel).",
-    );
   });
 });
 

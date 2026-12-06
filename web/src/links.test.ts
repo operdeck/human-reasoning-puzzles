@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  check, cycleSegment, emptyState, History, place, restore, segmentConflict, setSegment,
+  check, cycleSegment, emptyState, History, place, restore, setSegment,
   type Bundle, type Segment,
 } from "./game";
 import { PuzzleView } from "./view";
@@ -56,19 +56,16 @@ describe("generic segments", () => {
     expect(setSegment(b, state, HORIZONTAL, "3")).toBe(state);
   });
 
-  it("counts the replacement only once and reports crossings without a solution", () => {
+  it("counts the replacement only once, without a stored solution", () => {
     const b = { ...bundle(), solution: undefined };
     let state = setSegment(b, emptyState(b), HORIZONTAL, "2");
     state = setSegment(b, state, SIDE, "1");
-    expect(segmentConflict(b, state, SIDE)).toBeNull();
     state = setSegment(b, state, HORIZONTAL, "1");
-    expect(segmentConflict(b, state, HORIZONTAL)).toBeNull();
+    expect(state.placed).toEqual({ [HORIZONTAL]: "1", [SIDE]: "1" });
     state = setSegment(b, state, VERTICAL, "1");
-    expect(segmentConflict(b, state, VERTICAL)).toEqual({ kind: "crossing", at: HORIZONTAL });
+    expect(state.placed[VERTICAL]).toBe("1");
     state = setSegment(b, state, HORIZONTAL, "0");
-    expect(segmentConflict(b, state, VERTICAL)).toBeNull();
-    state = setSegment(b, state, SIDE, "2");
-    expect(segmentConflict(b, state, SIDE)).toEqual({ kind: "total", at: "r5c7" });
+    expect(state.placed[HORIZONTAL]).toBeUndefined();
   });
 
   it("restores only actual segments and supports clear, check, undo and redo", () => {

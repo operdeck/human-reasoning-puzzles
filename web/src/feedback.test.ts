@@ -52,6 +52,14 @@ describe("warningReasons", () => {
     expect(warningReasons(bundle, ones)).toEqual([]);
   });
 
+  it("counts a given as an entry but a scribble never", () => {
+    const bundle = grid({ givens: { r1c2: "1" } });
+    const state = place(bundle, start(bundle), "r1c1", "1");
+    expect(warningReasons(bundle, state)).toEqual([
+      "One appears 2 times in the same group: r1c1, r1c2 (row).",
+    ]);
+  });
+
   it("ignores pencil notes and crosses: scribbles never make a conflict", () => {
     const bundle = grid({ notes: true });
     let state = toggleNote(bundle, emptyState(bundle), "r1c1", "1");

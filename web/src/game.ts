@@ -184,23 +184,6 @@ export function cycleSegment(bundle: Bundle, state: State, id: string): State {
   return setSegment(bundle, state, id, next);
 }
 
-/** Crossing and node-capacity feedback from visible rules only, including replacements. */
-export function segmentConflict(bundle: Bundle, state: State, id: string):
-  { kind: "crossing" | "total"; at: string } | null {
-  if (!state.warnings) return null;
-  const links = bundle.links;
-  const segment = links?.segments.find((candidate) => candidate.id === id);
-  if (!links || !segment || !Number(state.placed[id])) return null;
-  const crossing = segment.conflicts.find((other) => Number(state.placed[other]) > 0);
-  if (crossing) return { kind: "crossing", at: crossing };
-  for (const endpoint of segment.endpoints) {
-    const total = links.nodes.find((node) => node.id === endpoint)?.total;
-    const count = links.segments.filter((edge) => edge.endpoints.includes(endpoint))
-      .reduce((sum, edge) => sum + Number(state.placed[edge.id] ?? 0), 0);
-    if (total !== undefined && count > total) return { kind: "total", at: endpoint };
-  }
-  return null;
-}
 
 const KNIGHT = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
 
@@ -222,19 +205,6 @@ export function peerCells(bundle: Bundle, cell: CellId, item: string): CellId[] 
     for (const other of group.cells) if (other !== cell) out.add(other);
   }
   return [...out];
-}
-
-/** Explain an equal-item conflict without consulting the hidden solution. */
-export function placementConflict(bundle: Bundle, state: State, cell: CellId, item: string):
-  { cell: CellId; description?: string } | null {
-  if (!state.warnings) return null;
-  const pieces = occupied(bundle, state);
-  for (const group of bundle.peers ?? []) {
-    if (!group.cells.includes(cell) || (group.items && !group.items.includes(item))) continue;
-    const other = group.cells.find((peer) => peer !== cell && pieces[peer] === item);
-    if (other) return { cell: other, description: group.description };
-  }
-  return null;
 }
 
 /** The cells of `scope` that contain `cell`, without `cell` itself; `item` is what `cell` holds. */
@@ -275,24 +245,6 @@ export function roomOccupants(bundle: Bundle, state: State, room: string): strin
   return bundle.assign?.items
     .map((item) => item.id)
     .filter((item) => state.placed[item] === room) ?? [];
-}
-
-export interface CapacityConflict {
-  room: string;
-  count: number;
-  capacity: number;
-}
-
-/** Capacity feedback from the visible bundle only, never the stored solution. */
-export function capacityConflict(
-  bundle: Bundle,
-  state: State,
-  room: string,
-): CapacityConflict | null {
-  const target = bundle.assign?.targets.find((candidate) => candidate.id === room);
-  if (!target || !state.warnings) return null;
-  const count = roomOccupants(bundle, state, room).length;
-  return count > target.capacity ? { room, count, capacity: target.capacity } : null;
 }
 
 /** Give `person` to `room`, or take them out if they are already there. */

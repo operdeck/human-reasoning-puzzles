@@ -3,7 +3,6 @@ import {
   assignPerson,
   allCells,
   autoMarks,
-  capacityConflict,
   check,
   clearCell,
   emptyState,
@@ -11,7 +10,6 @@ import {
   locked,
   occupied,
   place,
-  placementConflict,
   restore,
   roomOccupants,
   scopeCells,
@@ -265,10 +263,10 @@ describe("assignment puzzles", () => {
   it("reports capacity from the visible state and warnings setting only", () => {
     const b = assignment();
     let state = assignPerson(b, emptyState(b), "Ada", "b");
-    expect(capacityConflict(b, state, "b")).toBeNull();
+    // Capacity is stated by the warnings list, never by rejecting a placement.
+    expect(assignPerson(b, state, "Ben", "b").placed).toEqual({ Ada: "b", Ben: "b" });
     state = assignPerson(b, state, "Ben", "b");
-    expect(capacityConflict(b, state, "b")).toEqual({ room: "b", count: 2, capacity: 1 });
-    expect(capacityConflict(b, { ...state, warnings: false }, "b")).toBeNull();
+    expect(roomOccupants(b, state, "b")).toEqual(["Ada", "Ben"]);
   });
 
   it("checks against the stored solution and restores only real items and rooms", () => {
@@ -381,36 +379,6 @@ describe("placement conflicts", () => {
     const state = place(b, { ...emptyState(b), warnings: false }, "r1c2", "1");
     expect(state.placed.r1c2).toBe("1");
     expect(state.auto).toBe(true);
-    expect(placementConflict(b, state, "r1c2", "1")).toBeNull();
-    expect(placementConflict(b, { ...state, warnings: true, auto: false }, "r1c2", "1")?.cell)
-      .toBe("r1c1");
-  });
-
-  it("uses visible givens and exported rule descriptions, not the solution", () => {
-    const b = digits();
-    b.peers = [{ cells: ["r1c1", "r2c3"], description: "anti-knight rule" }];
-    expect(placementConflict(b, emptyState(b), "r2c3", "1")).toEqual({
-      cell: "r1c1", description: "anti-knight rule",
-    });
-    expect(placementConflict(b, emptyState(b), "r1c2", "1")).toBeNull();
-    expect(placementConflict(b, emptyState(b), "r2c3", "2")).toBeNull();
-  });
-
-  it("includes player placements and disappears when they are removed", () => {
-    const b = { ...digits(), givens: {} };
-    const state = place(b, emptyState(b), "r1c1", "2");
-    expect(placementConflict(b, state, "r1c2", "2")?.cell).toBe("r1c1");
-    expect(placementConflict(b, place(b, state, "r1c1", "2"), "r1c2", "2")).toBeNull();
-  });
-
-  it("respects item-specific groups and excludes the cell itself", () => {
-    const b = digits();
-    let state = place(b, emptyState(b), "r1c1", "3");
-    expect(placementConflict(b, state, "r2c2", "1")).toBeNull();
-    b.givens = {};
-    state = place(b, emptyState(b), "r1c1", "3");
-    expect(placementConflict(b, state, "r2c2", "3")?.cell).toBe("r1c1");
-    expect(placementConflict(b, state, "r1c1", "3")).toBeNull();
   });
 });
 

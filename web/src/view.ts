@@ -177,13 +177,6 @@ export function mineCounter(
   };
 }
 
-export function conflictText(item: string, cell: CellId, language: string, description?: string): string {
-  const reason = description ? ` (${description})` : "";
-  return language === "nl"
-    ? `${item} botst met dezelfde waarde op ${cell}${reason}.`
-    : `${item} conflicts with the same value at ${cell}${reason}.`;
-}
-
 const BALLOON_COLOURS = ["#e74c3c", "#f39c12", "#f1c40f", "#2ecc71", "#3498db", "#9b59b6", "#e84393"];
 
 /** Let a handful of balloons float up over the page; skipped when the user prefers less motion. */
