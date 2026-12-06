@@ -1061,8 +1061,12 @@ def test_every_playable_family_declares_auto_mark_and_feedback(exported):
         for rule in block["rules"]:
             assert rule["kind"] in FEEDBACK_KINDS, (path.stem, rule["kind"])
             for cell in rule.get("cells", []):
-                # A links board names its segments as the pair of their endpoints.
-                assert re.fullmatch(r"[rp]\d+c\d+(-[rp]\d+c\d+)?", cell), (path.stem, cell)
+                # A lattice names its edges `h1c2`/`v2c3`, a links board names a
+                # segment as its two endpoints, and everything else is a cell.
+                assert re.fullmatch(r"[hv]\d+c\d+|[rp]\d+c\d+(-[rp]\d+c\d+)?", cell), (
+                    path.stem,
+                    cell,
+                )
             if "at" in rule:
                 assert re.fullmatch(r"[rp]\d+c\d+", rule["at"]), (path.stem, rule["at"])
     assert "logicgrid" not in families
