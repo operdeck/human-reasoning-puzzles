@@ -537,6 +537,37 @@ footer .credit {
   mix-blend-mode: multiply;
 }
 
+/* Auto-mark's clue status: a faint tint and an inset outline, solid when met, dashed when
+   broken, so colour is never the only signal. */
+.overlay .clue-status .tint {
+  fill-opacity: 0.12;
+  stroke: none;
+}
+
+.overlay .clue-status .edge {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-opacity: 0.85;
+}
+
+.overlay .clue-status.met .tint {
+  fill: #2e9d4a;
+}
+
+.overlay .clue-status.met .edge {
+  stroke: #2e9d4a;
+}
+
+.overlay .clue-status.broken .tint {
+  fill: #d23c3c;
+}
+
+.overlay .clue-status.broken .edge {
+  stroke: #d23c3c;
+  stroke-dasharray: 5 4;
+}
+
 .overlay .notes text {
   fill: #555;
   font-weight: 400;

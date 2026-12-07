@@ -1,6 +1,8 @@
 // Game state and rules that know nothing of puzzle families: everything
 // family-specific comes from the bundle that `csp --export` writes.
 
+import type { StatusRule } from "./status";
+
 export type CellId = string;
 
 export interface PaletteItem {
@@ -121,6 +123,7 @@ export interface Bundle {
   solutionSteps?: { paragraphs: string[]; complete: boolean };
   links?: Links;
   assign?: Assign;
+  status?: StatusRule[];
 }
 
 export interface State {

@@ -31,6 +31,7 @@ import {
   type State,
   type Verdict,
 } from "./game";
+import { clueConflict, clueStatuses } from "./status";
 import { puzzleLink, type PuzzleNavigationEntry } from "./navigation";
 import { creditLine } from "./credit";
 import { GRADES, gradeLabel } from "./grades.mjs";
@@ -324,14 +325,16 @@ export class PuzzleView {
       ),
     );
     const assists = el("div", { className: "assist-controls" });
-    if (b.playable && b.autoMark && (b.autoMark.onPlace.length > 0 || (b.notes && b.peers?.length))) {
+    if (b.playable && b.autoMark
+      && (b.autoMark.onPlace.length > 0 || (b.notes && b.peers?.length) || b.status?.length
+        || b.links?.nodes.some((node) => node.total !== undefined))) {
       this.autoBox.checked = this.state.auto;
       this.autoBox.addEventListener("change", () =>
         this.commit({ ...this.state, auto: this.autoBox.checked }),
       );
       assists.append(el("label", { className: "auto" }, this.autoBox, " Auto-mark"));
     }
-    if (b.playable && (b.peers?.length || b.links || b.assign)) {
+    if (b.playable && (b.peers?.length || b.links || b.assign || b.status?.length)) {
       this.warningsBox.checked = this.state.warnings;
       this.warningsBox.addEventListener("change", () =>
         this.commit({ ...this.state, warnings: this.warningsBox.checked }),
@@ -1299,6 +1302,13 @@ export class PuzzleView {
     if (conflict) {
       this.verdict.className = "verdict wrong";
       this.verdict.textContent = conflictText(this.tool, conflict.cell, this.bundle.language, conflict.description);
+      return;
+    }
+    const clue = next !== this.state && !this.notesMode && this.tool !== CROSS
+      ? clueConflict(this.bundle, next, cell) : null;
+    if (clue) {
+      this.verdict.className = "verdict wrong";
+      this.verdict.textContent = clue;
     }
   }
 
@@ -1463,6 +1473,7 @@ export class PuzzleView {
         if (!state.crosses.includes(cell) && !(cell in state.placed)) parts.push(this.cross(cell, "auto"));
       }
     }
+    parts.push(...this.statusOutlines());
     const struck = struckNotes(this.bundle, state);
     for (const [cell, items] of Object.entries(state.notes)) {
       if (!(cell in state.placed)) parts.push(this.notes(cell, items, struck.get(cell)));
@@ -1486,7 +1497,7 @@ export class PuzzleView {
   }
 
   private redrawLinks(): void {
-    const parts: SVGElement[] = [];
+    const parts: SVGElement[] = this.statusOutlines();
     for (const segment of this.bundle.links!.segments) {
       const value = this.state.placed[segment.id] ?? "0";
       const target = this.segmentTargets.get(segment.id);
@@ -1518,6 +1529,70 @@ export class PuzzleView {
       }));
     }
     this.overlay.replaceChildren(...parts);
+  }
+
+  /**
+   * Auto-mark's green or red for a clue, drawn as one outline just inside the whole scope
+   * (a cage, an island, a numbered cell) with a faint tint, beneath the player's marks.
+   */
+  private statusOutlines(): SVGElement[] {
+    const parts: SVGElement[] = [];
+    const labels = new Map<CellId, string[]>();
+    for (const clue of clueStatuses(this.bundle, this.state)) {
+      const cells = clue.cells.filter((cell) => this.boxes.has(cell));
+      if (!cells.length) continue;
+      const group = svgEl("g", { class: `clue-status ${clue.status}` });
+      const title = svgEl("title");
+      title.textContent = clue.text;
+      group.append(title);
+      for (const cell of cells) {
+        const { x, y, w, h } = this.boxes.get(cell)!;
+        group.append(svgEl("rect", { class: "tint", x, y, width: w, height: h }));
+        labels.set(cell, [...(labels.get(cell) ?? []), clue.text]);
+      }
+      group.append(svgEl("path", { class: "edge", d: this.scopeEdge(cells) }));
+      parts.push(group);
+    }
+    if (this.bundle.status?.length || this.bundle.links) {
+      for (const [cell, rect] of this.cells) {
+        if (this.bundle.cellDetails?.[cell]) continue;
+        rect.setAttribute("aria-label", [cell, ...(labels.get(cell) ?? [])].join("; "));
+      }
+    }
+    return parts;
+  }
+
+  /** The boundary of a set of cells, inset so it never covers the printed borders. */
+  private scopeEdge(cells: CellId[]): string {
+    const inside = new Set(cells);
+    const has = (row: number, col: number) => inside.has(cellId(row, col));
+    const sides: [number, number, [number, number], [number, number]][] = [
+      [-1, 0, [0, -1], [0, 1]],
+      [1, 0, [0, -1], [0, 1]],
+      [0, -1, [-1, 0], [1, 0]],
+      [0, 1, [-1, 0], [1, 0]],
+    ];
+    const segments: string[] = [];
+    for (const cell of cells) {
+      const [row, col] = parseCell(cell);
+      const { x, y, w, h } = this.boxes.get(cell)!;
+      const d = Math.max(2, Math.min(w, h) * 0.09);
+      for (const [dr, dc, start, stop] of sides) {
+        if (has(row + dr, col + dc)) continue;
+        // Shorten the line at an outer corner and lengthen it at an inner one, so the
+        // inset lines of neighbouring cells meet.
+        const trim = ([er, ec]: [number, number]) =>
+          !has(row + er, col + ec) ? d : has(row + er + dr, col + ec + dc) ? -d : 0;
+        if (dr !== 0) {
+          const edge = dr < 0 ? y + d : y + h - d;
+          segments.push(`M${x + trim(start)} ${edge}H${x + w - trim(stop)}`);
+        } else {
+          const edge = dc < 0 ? x + d : x + w - d;
+          segments.push(`M${edge} ${y + trim(start)}V${y + h - trim(stop)}`);
+        }
+      }
+    }
+    return segments.join("");
   }
 
   private light(cell: CellId): SVGElement {
