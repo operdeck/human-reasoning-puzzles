@@ -1,4 +1,4 @@
-import { occupied, type Bundle, type CellId, type State } from "./game";
+import { occupied, parseCell, type Bundle, type CellId, type State } from "./game";
 
 /** A printed clue the exporter lets Auto-mark judge; the meaning is in the data, not here. */
 export type StatusRule =
@@ -9,14 +9,23 @@ export type StatusRule =
       target: number;
       distinct?: boolean;
       label: string;
+      anchor?: string;
     }
-  | { kind: "count"; surface: CellId; cells: CellId[]; item: string; target: number };
+  | ({
+      kind: "count"; cells: CellId[]; item: string; target: number; weights?: number[];
+    } & ({ surface: CellId; anchor?: never } | { anchor: string; surface?: never }))
+  | { kind: "skyscraper" | "sandwich" | "arrow" | "parity"; cells: CellId[]; target: number; anchor: string }
+  | { kind: "matches"; cells: CellId[]; items: string[][]; target: number; anchor: string }
+  | { kind: "runs"; cells: CellId[]; runs: number[]; item: string; anchor: string }
+  | { kind: "binary"; cells: CellId[]; axis: "row" | "column"; anchor: string }
+  | { kind: "rectangle"; item: string; target: number };
 
 export type Status = "met" | "broken";
 
 /** One coloured clue: the cells its outline covers, and why. */
 export interface ClueStatus {
   cells: CellId[];
+  anchor?: string;
   status: Status;
   text: string;
 }
@@ -43,7 +52,60 @@ function cageHolds(rule: Extract<StatusRule, { kind: "cage" }>, values: number[]
 
 function counted(bundle: Bundle, state: State, rule: Extract<StatusRule, { kind: "count" }>): number {
   const pieces = occupied(bundle, state);
-  return rule.cells.filter((cell) => pieces[cell] === rule.item).length;
+  return rule.cells.reduce((total, cell, index) =>
+    total + (pieces[cell] === rule.item ? (rule.weights?.[index] ?? 1) : 0), 0);
+}
+
+function lineTotal(kind: "skyscraper" | "sandwich" | "arrow" | "parity", values: number[]): number {
+  if (kind === "arrow") return values.slice(1).reduce((sum, value) => sum + value, 0) - values[0];
+  if (kind === "parity") return values[0] % 2;
+  if (kind === "sandwich") {
+    const a = values.indexOf(1), b = values.indexOf(values.length);
+    return a < 0 || b < 0 ? -1
+      : values.slice(Math.min(a, b) + 1, Math.max(a, b)).reduce((sum, value) => sum + value, 0);
+  }
+  let tallest = 0, visible = 0;
+  for (const value of values) {
+    if (value > tallest) {
+      tallest = value;
+      visible++;
+    }
+  }
+  return visible;
+}
+
+function binaryConflict(
+  bundle: Bundle, rule: Extract<StatusRule, { kind: "binary" }>,
+  values: (string | undefined)[], pieces: Record<CellId, string>,
+): boolean {
+  if (["0", "1"].some((item) => values.filter((entry) => entry === item).length > values.length / 2)) return true;
+  if (values.some((item, i) => item !== undefined && item === values[i + 1] && item === values[i + 2])) return true;
+  return values.every((item) => item !== undefined) && (bundle.status ?? []).some((other) =>
+    other.kind === "binary" && other !== rule && other.axis === rule.axis
+    && other.cells.every((cell, i) => pieces[cell] === values[i]));
+}
+
+function runsMatch(values: string[], item: string, target: number[]): boolean {
+  const runs: number[] = [];
+  let run = 0;
+  for (const value of values) {
+    if (value === item) run++;
+    else if (run) {
+      runs.push(run);
+      run = 0;
+    }
+  }
+  if (run) runs.push(run);
+  return runs.length === target.length && runs.every((length, i) => length === target[i]);
+}
+
+function rectangleStatus(rule: Extract<StatusRule, { kind: "rectangle" }>, pieces: Record<CellId, string>) {
+  const cells = Object.keys(pieces).filter((cell) => pieces[cell] === rule.item);
+  if (cells.length < rule.target) return null;
+  const rows = cells.map((cell) => parseCell(cell)[0]);
+  const cols = cells.map((cell) => parseCell(cell)[1]);
+  const area = (Math.max(...rows) - Math.min(...rows) + 1) * (Math.max(...cols) - Math.min(...cols) + 1);
+  return { cells, met: cells.length === rule.target && area === rule.target && cells.includes(rule.item) };
 }
 
 function nodeTotal(bundle: Bundle, state: State, node: CellId): number {
@@ -63,6 +125,18 @@ function said(bundle: Bundle, en: string, nl: string): string {
 export function clueStatuses(bundle: Bundle, state: State): ClueStatus[] {
   if (!state.auto) return [];
   const out: ClueStatus[] = [];
+  const pieces = occupied(bundle, state);
+  const add = (cells: CellId[], met: boolean, anchor?: string, label?: string) => {
+    out.push({
+      cells, status: met ? "met" : "broken",
+      ...(anchor ? { anchor } : {}),
+      text: label
+        ? (met ? said(bundle, `cage ${label}: total matches`, `kooi ${label}: klopt`)
+          : said(bundle, `cage ${label}: total does not match`, `kooi ${label}: klopt niet`))
+        : (met ? said(bundle, "Clue satisfied", "Aanwijzing klopt")
+          : said(bundle, "Clue not satisfied", "Aanwijzing klopt niet")),
+    });
+  };
   for (const node of bundle.links?.nodes ?? []) {
     if (node.total === undefined) continue;
     const total = nodeTotal(bundle, state, node.id);
@@ -70,6 +144,7 @@ export function clueStatuses(bundle: Bundle, state: State): ClueStatus[] {
     const met = total === node.total;
     out.push({
       cells: [node.id],
+      ...(node.anchor ? { anchor: node.anchor } : {}),
       status: met ? "met" : "broken",
       text: met
         ? said(bundle, `island ${node.id}: target met`, `eiland ${node.id}: doel bereikt`)
@@ -77,29 +152,38 @@ export function clueStatuses(bundle: Bundle, state: State): ClueStatus[] {
     });
   }
   for (const rule of bundle.status ?? []) {
+    if (rule.kind === "rectangle") {
+      const shape = rectangleStatus(rule, pieces);
+      if (shape) add(shape.cells, shape.met);
+      continue;
+    }
     if (rule.kind === "count") {
       const total = counted(bundle, state, rule);
       if (total < rule.target) continue;
       const met = total === rule.target;
       out.push({
-        cells: [rule.surface],
+        cells: rule.surface ? [rule.surface] : [],
+        anchor: rule.anchor,
         status: met ? "met" : "broken",
         text: met
-          ? said(bundle, `clue ${rule.surface}: target met`, `aanwijzing ${rule.surface}: doel bereikt`)
-          : said(bundle, `clue ${rule.surface}: too many`, `aanwijzing ${rule.surface}: te veel`),
+          ? said(bundle, `Clue ${rule.target}: target met`, `Aanwijzing ${rule.target}: doel bereikt`)
+          : said(bundle, `Clue ${rule.target}: target exceeded`, `Aanwijzing ${rule.target}: te veel`),
       });
       continue;
     }
-    const values = digits(bundle, state, rule.cells);
-    if (values.some((value) => value === null)) continue;
-    const met = cageHolds(rule, values as number[]);
-    out.push({
-      cells: rule.cells,
-      status: met ? "met" : "broken",
-      text: met
-        ? said(bundle, `cage ${rule.label}: total matches`, `kooi ${rule.label}: klopt`)
-        : said(bundle, `cage ${rule.label}: total does not match`, `kooi ${rule.label}: klopt niet`),
-    });
+    if (rule.kind === "binary" || rule.kind === "matches" || rule.kind === "runs") {
+      const values = rule.cells.map((cell) => pieces[cell]);
+      if (rule.cells.some((cell) => !(cell in pieces))) continue;
+      const met = rule.kind === "binary" ? !binaryConflict(bundle, rule, values, pieces)
+        : rule.kind === "runs" ? runsMatch(values, rule.item, rule.runs)
+        : values.filter((item, i) => rule.items[i].includes(item)).length === rule.target;
+      add([], met, rule.anchor);
+      continue;
+    }
+    const values = digits(bundle, state, rule.cells).filter((value): value is number => value !== null);
+    if (values.length !== rule.cells.length) continue;
+    const met = rule.kind === "cage" ? cageHolds(rule, values) : lineTotal(rule.kind, values) === rule.target;
+    add(rule.anchor ? [] : rule.cells, met, rule.anchor, rule.kind === "cage" && !rule.anchor ? rule.label : undefined);
   }
   return out;
 }
@@ -111,20 +195,69 @@ export function clueStatuses(bundle: Bundle, state: State): ClueStatus[] {
  */
 export function clueConflict(bundle: Bundle, state: State, cell: CellId): string | null {
   if (!state.warnings) return null;
+  const pieces = occupied(bundle, state);
+  const item = pieces[cell];
+  if (bundle.filledAfterEmpty?.[cell]) {
+    const at = bundle.filledAfterEmpty[cell];
+    return said(bundle, `This fill follows an explicitly empty cell at ${at}.`,
+      `Deze vulling volgt op een expliciet leeg vakje op ${at}.`);
+  }
+  const limit = (bundle.limits ?? []).find((rule) => rule.item === item && rule.cells.includes(cell)
+    && rule.cells.filter((at) => pieces[at] === item).length > rule.target);
+  const total = bundle.totals?.[item];
+  if (limit || (total !== undefined && Object.values(pieces).filter((value) => value === item).length > total)) {
+    return said(bundle, `Too many placements (limit ${limit?.target ?? total}).`,
+      `Te veel geplaatst (maximum ${limit?.target ?? total}).`);
+  }
+  const completed = (bundle.tilePairs ?? []).filter((pair) =>
+    pair.cells.every((at, index) => pieces[at] === pair.items[index]));
+  const tile = completed.find((pair) => pair.cells.includes(cell));
+  if (tile && completed.some((other) => other !== tile && other.key.every((n, i) => n === tile.key[i]))) {
+    return said(bundle, "This domino type is already placed.", "Dit dominotype is al geplaatst.");
+  }
   for (const rule of bundle.status ?? []) {
+    if (rule.kind === "rectangle") {
+      if (item === rule.item && rectangleStatus(rule, pieces)?.met === false) {
+        return said(bundle, "This region exceeds its area or is not a rectangle around its clue.",
+          "Dit gebied is te groot of vormt geen rechthoek rond zijn aanwijzing.");
+      }
+      continue;
+    }
     if (!rule.cells.includes(cell)) continue;
+    if (rule.kind === "binary" || rule.kind === "matches" || rule.kind === "runs") {
+      const values = rule.cells.map((at) => pieces[at]);
+      const conflict = rule.kind === "binary" ? binaryConflict(bundle, rule, values, pieces)
+        : rule.cells.every((at) => at in pieces) && (rule.kind === "runs"
+          ? !runsMatch(values, rule.item, rule.runs)
+          : values.filter((entry, i) => rule.items[i].includes(entry)).length !== rule.target);
+      if (conflict) return said(bundle, "These entries conflict with a clue on this line.",
+        "Deze waarden zijn in strijd met een aanwijzing op deze lijn.");
+      continue;
+    }
     if (rule.kind === "count") {
-      if (counted(bundle, state, rule) > rule.target) {
+      if (item === rule.item && counted(bundle, state, rule) > rule.target) {
         return said(
           bundle,
-          `Clue ${rule.surface} allows only ${rule.target}.`,
-          `Aanwijzing ${rule.surface} staat er maar ${rule.target} toe.`,
+          `Clue ${rule.surface ?? rule.anchor} allows only ${rule.target}.`,
+          `Aanwijzing ${rule.surface ?? rule.anchor} staat er maar ${rule.target} toe.`,
         );
       }
       continue;
     }
     const values = digits(bundle, state, rule.cells);
     const entered = values.filter((value): value is number => value !== null);
+    if (rule.kind !== "cage") {
+      const bulb = values[0];
+      if (rule.kind === "arrow" && bulb !== null
+        && values.slice(1).reduce<number>((sum, value) => sum + (value ?? 0), 0) > bulb) {
+        return said(bundle, "The entered arrow digits already add to more than the bulb.",
+          "De ingevulde cijfers op de pijl tellen al op tot meer dan de cirkel.");
+      }
+      if (entered.length === values.length && lineTotal(rule.kind, entered) !== rule.target) {
+        return said(bundle, "These digits do not match the clue.", "Deze cijfers passen niet bij de aanwijzing.");
+      }
+      continue;
+    }
     if (rule.distinct && new Set(entered).size !== entered.length) {
       return said(bundle, `Cage ${rule.label} repeats a digit.`, `Kooi ${rule.label} herhaalt een cijfer.`);
     }

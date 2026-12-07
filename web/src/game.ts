@@ -50,7 +50,7 @@ export interface Segment {
 }
 
 export interface Links {
-  nodes: { id: CellId; total?: number }[];
+  nodes: { id: CellId; total?: number; max?: number; anchor?: string }[];
   segments: Segment[];
   connected?: boolean;
   instructions?: string;
@@ -100,6 +100,12 @@ export interface Bundle {
   placement?: { perItem?: number; perCell?: number; blocked: CellId[] };
   autoMark?: { default: boolean; mark: "cross" | "light"; onPlace: Scope[] };
   peers?: PeerGroup[];
+  pairs?: { cells: [CellId, CellId]; op: "less" | "double" | "equal" | "different" | "consecutive" }[];
+  limits?: { cells: CellId[]; item: string; target: number }[];
+  pathAdjacency?: "king" | "orthogonal";
+  tilePairs?: { cells: [CellId, CellId]; items: [string, string]; key: [number, number] }[];
+  regionBorders?: [string, string][];
+  filledAfterEmpty?: Record<CellId, CellId>;
   notes?: boolean;
   totals?: Record<string, number>;
   givens?: Record<CellId, string>;
@@ -195,7 +201,8 @@ export function segmentConflict(bundle: Bundle, state: State, id: string):
   const crossing = segment.conflicts.find((other) => Number(state.placed[other]) > 0);
   if (crossing) return { kind: "crossing", at: crossing };
   for (const endpoint of segment.endpoints) {
-    const total = links.nodes.find((node) => node.id === endpoint)?.total;
+    const node = links.nodes.find((node) => node.id === endpoint);
+    const total = node?.max ?? node?.total;
     const count = links.segments.filter((edge) => edge.endpoints.includes(endpoint))
       .reduce((sum, edge) => sum + Number(state.placed[edge.id] ?? 0), 0);
     if (total !== undefined && count > total) return { kind: "total", at: endpoint };
@@ -235,7 +242,48 @@ export function placementConflict(bundle: Bundle, state: State, cell: CellId, it
     const other = group.cells.find((peer) => peer !== cell && pieces[peer] === item);
     if (other) return { cell: other, description: group.description };
   }
+  const neighbour = conflictingRegionColour(bundle, pieces, cell, item);
+  if (neighbour) return { cell: neighbour };
+  const pair = incompatiblePair(bundle, pieces, cell, item);
+  if (pair) return { cell: pair, description: bundle.language === "nl" ? "gedrukte relatie" : "printed relation" };
+  if (bundle.pathAdjacency) {
+    const near = scopeCells(bundle, bundle.pathAdjacency === "king" ? "neighbors8" : "neighbors4", cell);
+    const other = Object.entries(pieces).find(([at, value]) => at !== cell &&
+      (value === item || (Math.abs(Number(value) - Number(item)) === 1 && !near.includes(at))));
+    if (other) return other[1] === item ? { cell: other[0] }
+      : { cell: other[0], description: bundle.language === "nl"
+        ? "opeenvolgende waarden moeten elkaar raken" : "consecutive values must touch" };
+  }
   return null;
+}
+
+export function conflictingRegionColour(
+  bundle: Bundle, pieces: Record<CellId, string>, cell: CellId, item: string,
+): CellId | undefined {
+  const region = bundle.regions?.[cell];
+  if (!region || !bundle.regionBorders) return undefined;
+  const adjacent = bundle.regionBorders.filter((border) => border.includes(region))
+    .map(([a, b]) => a === region ? b : a);
+  return Object.keys(pieces).find((at) =>
+    pieces[at] === item && adjacent.includes(bundle.regions?.[at] ?? ""));
+}
+
+function incompatiblePair(
+  bundle: Bundle, pieces: Record<CellId, string>, cell: CellId, item: string,
+): CellId | undefined {
+  for (const { cells: [first, second], op } of bundle.pairs ?? []) {
+    if (cell !== first && cell !== second) continue;
+    const other = cell === first ? second : first;
+    if (!(other in pieces)) continue;
+    const a = cell === first ? item : pieces[first];
+    const b = cell === second ? item : pieces[second];
+    const holds = op === "equal" ? a === b : op === "different" ? a !== b
+      : op === "less" ? Number(a) < Number(b)
+      : op === "double" ? Math.max(Number(a), Number(b)) === 2 * Math.min(Number(a), Number(b))
+      : Math.abs(Number(a) - Number(b)) === 1;
+    if (!holds) return other;
+  }
+  return undefined;
 }
 
 /** The cells of `scope` that contain `cell`, without `cell` itself; `item` is what `cell` holds. */
@@ -359,7 +407,8 @@ export function struckNotes(bundle: Bundle, state: State): Map<CellId, Set<strin
   for (const [cell, items] of Object.entries(state.notes)) {
     if (cell in pieces) continue;
     for (const item of items) {
-      if (peerCells(bundle, cell, item).some((other) => pieces[other] === item)) {
+      if (peerCells(bundle, cell, item).some((other) => pieces[other] === item)
+        || incompatiblePair(bundle, pieces, cell, item)) {
         if (!struck.has(cell)) struck.set(cell, new Set());
         struck.get(cell)!.add(item);
       }

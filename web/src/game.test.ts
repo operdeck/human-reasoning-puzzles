@@ -15,12 +15,45 @@ import {
   restore,
   roomOccupants,
   scopeCells,
+  segmentConflict,
   setCross,
   struckNotes,
   toggleNote,
   usedItems,
   type Bundle,
 } from "./game";
+
+it("warns about adjacent Map regions without changing cell-level edits", () => {
+  const bundle: Bundle = {
+    ...murdoku(),
+    placement: { blocked: [] },
+    regions: { r1c1: "a", r1c2: "a", r1c3: "b" },
+    regionBorders: [["a", "b"]],
+  };
+  const started = place(bundle, emptyState(bundle), "r1c1", "red");
+  expect(started.placed).toEqual({ r1c1: "red" });
+  const conflict = place(bundle, started, "r1c3", "red");
+  expect(placementConflict(bundle, conflict, "r1c3", "red")).toEqual({ cell: "r1c1" });
+  expect(setCross(bundle, conflict, "r1c2").placed).toEqual(conflict.placed);
+});
+
+it("allows an open lattice path but warns when a third edge touches a vertex", () => {
+  const bundle: Bundle = {
+    ...murdoku(),
+    links: {
+      nodes: [{ id: "p1c1", max: 2 }],
+      segments: ["p1c2", "p2c1", "p0c1"].map((endpoint) => ({
+        id: endpoint, endpoints: ["p1c1", endpoint], target: [0, 0, 1, 1],
+        hitWidth: 1, conflicts: [], values: ["0", "1"], drawings: {},
+      })),
+    },
+  };
+  const state = emptyState(bundle);
+  state.placed = { p1c2: "1", p2c1: "1" };
+  expect(segmentConflict(bundle, state, "p2c1")).toBeNull();
+  state.placed.p0c1 = "1";
+  expect(segmentConflict(bundle, state, "p0c1")).toEqual({ kind: "total", at: "p1c1" });
+});
 
 function murdoku(): Bundle {
   return {

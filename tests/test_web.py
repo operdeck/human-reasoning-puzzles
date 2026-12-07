@@ -861,7 +861,16 @@ def test_every_murdoku_key_lists_only_board_symbols(exported):
 def _holds(rule: dict, entries: dict[str, str]) -> bool:
     """The stored answer's verdict on one exported status rule, computed independently."""
     if rule["kind"] == "count":
-        return sum(entries.get(cell) == rule["item"] for cell in rule["cells"]) == rule["target"]
+        return (
+            sum(
+                weight
+                for cell, weight in zip(
+                    rule["cells"], rule.get("weights", [1] * len(rule["cells"])), strict=True
+                )
+                if entries.get(cell) == rule["item"]
+            )
+            == rule["target"]
+        )
     values = [int(entries[cell]) for cell in rule["cells"]]
     if rule.get("distinct") and len(set(values)) != len(values):
         return False
@@ -889,16 +898,51 @@ def _holds(rule: dict, entries: dict[str, str]) -> bool:
 def test_status_rules_cover_clues_and_the_answer_meets_every_one(exported, name, kind):
     bundle = _bundle(exported, name)
     rules = bundle["status"]
-    board = set(
-        re.findall(r'<rect id="(r\d+c\d+)" class="cell"', (exported / bundle["static"]).read_text())
-    )
+    svg_text = (exported / bundle["static"]).read_text()
+    board = set(re.findall(r'<rect id="(r\d+c\d+)" class="cell"', svg_text))
     entries = bundle["givens"] | bundle["solution"]
     assert rules and {rule["kind"] for rule in rules} == {kind}
     assert bundle["autoMark"]["default"] is True
     for rule in rules:
         assert set(rule["cells"]) <= board
-        assert rule.get("surface", rule["cells"][0]) in board
+        if "anchor" in rule:
+            assert f'data-clue="{rule["anchor"]}"' in svg_text
+        else:
+            assert rule.get("surface", rule["cells"][0]) in board
         assert _holds(rule, entries), rule
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "tents_1_8x8",
+        "battleships_1_6x6_fleet",
+        "kakurasu_1_4x4",
+        "magnets_1_4x4",
+        "thermometers_1_4x4",
+        "slitherlink_1_5x5",
+        "kakuro_1_4x4",
+    ],
+)
+def test_printed_targets_have_matching_anchors_and_solution_totals(exported, name):
+    bundle = _bundle(exported, name)
+    targets = re.findall(r'data-clue="([^"]+)"', (exported / bundle["static"]).read_text())
+    assert sorted(targets) == sorted(rule["anchor"] for rule in bundle["status"])
+    entries = bundle["givens"] | bundle["solution"]
+    assert all(_holds(rule, entries) for rule in bundle["status"])
+
+
+def test_all_printed_status_anchors_exist(exported):
+    for path in exported.glob("*.json"):
+        bundle = json.loads(path.read_text())
+        anchors = [rule["anchor"] for rule in bundle.get("status", []) if "anchor" in rule]
+        anchors += [
+            node["anchor"] for node in bundle.get("links", {}).get("nodes", []) if "anchor" in node
+        ]
+        if not anchors:
+            continue
+        board = (exported / bundle["static"]).read_text()
+        assert sorted(anchors) == sorted(re.findall(r'data-clue="([^"]+)"', board)), path.stem
 
 
 def test_status_rules_are_only_exported_for_printed_clues(exported):

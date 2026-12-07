@@ -23,10 +23,10 @@ describe("footerParagraphs", () => {
 describe("conflictText", () => {
   it("identifies the conflicting cell and the exported rule", () => {
     expect(conflictText("1", "r1c1", "en", "anti-knight rule")).toBe(
-      "1 conflicts with the same value at r1c1 (anti-knight rule).",
+      "1 conflicts with the value at r1c1 (anti-knight rule).",
     );
     expect(conflictText("1", "r1c1", "nl", "anti-paardregel")).toBe(
-      "1 botst met dezelfde waarde op r1c1 (anti-paardregel).",
+      "1 botst met de waarde op r1c1 (anti-paardregel).",
     );
   });
 });
@@ -847,7 +847,7 @@ describe("room assignment", () => {
     expect(root.querySelector(".verdict")?.textContent).toContain("Solved!");
   });
 
-  it("refuses a full room with warnings on and overflows with them off", () => {
+  it("accepts over-capacity moves and warns only with warnings on", () => {
     const root = mount({
       assign: {
         ...bundle().assign!,
@@ -860,16 +860,32 @@ describe("room assignment", () => {
     const tray = root.querySelector<HTMLElement>(".assign-tray")!;
     tray.querySelector<HTMLButtonElement>('[data-item="Ada"]')!.click();
     root.querySelector<SVGElement>('[data-room="b"]')!.dispatchEvent(new Event("click", { bubbles: true }));
+    expect(root.querySelector(".verdict")?.textContent).toBe("");
     tray.querySelector<HTMLButtonElement>('[data-item="Ben"]')!.click();
     root.querySelector<SVGElement>('[data-room="b"]')!.dispatchEvent(new Event("click", { bubbles: true }));
-    expect(root.querySelector(".verdict")?.textContent).toContain("full");
-    expect(root.querySelectorAll(".assign-chip")).toHaveLength(1);
+    expect(root.querySelector(".verdict")?.textContent).toContain("too many people");
+    expect(root.querySelectorAll(".assign-chip")).toHaveLength(2);
 
-    const warnings = root.querySelector<HTMLInputElement>(".assist-controls input")!;
+    const [auto, warnings] = root.querySelectorAll<HTMLInputElement>(".assist-controls input");
+    auto.checked = false;
+    auto.dispatchEvent(new Event("change"));
+    expect(root.querySelector(".verdict")?.textContent).toContain("too many people");
     warnings.checked = false;
     warnings.dispatchEvent(new Event("change"));
+    expect(root.querySelector(".verdict")?.textContent).toBe("");
+    tray.querySelector<HTMLButtonElement>('[data-item="Ben"]')!.click();
+    root.querySelector<SVGElement>('[data-room="a"]')!.dispatchEvent(new Event("click", { bubbles: true }));
+    tray.querySelector<HTMLButtonElement>('[data-item="Ben"]')!.click();
     root.querySelector<SVGElement>('[data-room="b"]')!.dispatchEvent(new Event("click", { bubbles: true }));
-    expect(root.querySelectorAll(".assign-chip.overflow")).toHaveLength(1);
+    expect(root.querySelector(".verdict")?.textContent).toBe("");
+    expect(root.querySelectorAll(".assign-chip")).toHaveLength(2);
+
+    root.querySelector<HTMLButtonElement>(".controls .primary")!.click();
+    const result = root.querySelector(".verdict")?.textContent;
+    expect(result).toBeTruthy();
+    warnings.checked = true;
+    warnings.dispatchEvent(new Event("change"));
+    expect(root.querySelector(".verdict")?.textContent).toBe(result);
   });
 
   it("supports room selection, number keys, delete and undo", () => {
@@ -887,22 +903,19 @@ describe("room assignment", () => {
     expect(root.querySelector(".assign-chips")?.textContent).toContain("Ad");
   });
 
-  it("offers a hint and the full solution", () => {
+  it("offers the shared controls without revealing an answer on the board", () => {
     const root = mount();
-    root.querySelector<HTMLButtonElement>(".controls button:nth-child(5)")!.click();
-    expect(root.querySelector(".assign-chips")?.textContent).toContain("Ad");
-    const solution = [...root.querySelectorAll<HTMLButtonElement>(".controls button")]
-      .find((button) => button.textContent === "Show solution")!;
-    solution.click();
-    expect(root.querySelector(".assign-chips")?.textContent).toContain("Ad");
-    expect(root.querySelector(".assign-chips")?.textContent).toContain("Be");
+    expect([...root.querySelectorAll(".controls button")].map((button) => button.textContent))
+      .toEqual(["Undo", "Redo", "Clear", "Check"]);
+    expect([...root.querySelectorAll(".assist-controls label")].map((label) => label.textContent?.trim()))
+      .toEqual(["Auto-mark", "Warnings"]);
   });
 });
 
 describe("links board", () => {
   // A lattice whose clue cells tile the board, plus one line target between two
   // lattice points; the points are drawn as `node` targets, as the exporter does.
-  const BOARD = `<svg viewBox="0 0 100 100"><g class="cells">
+  const BOARD = `<svg viewBox="0 0 100 100"><g data-clue="island-r1c2"><ellipse cx="75" cy="25" rx="10" ry="10"/></g><g class="cells">
     <rect class="cell" id="r1c1" x="0" y="0" width="50" height="50"/>
     <rect class="cell" id="r1c2" x="50" y="0" width="50" height="50"/>
     <rect class="node" id="p1c1" x="-5" y="-5" width="10" height="10"/>
@@ -1009,7 +1022,7 @@ describe("links board", () => {
       family: "islands",
       autoMark: { default: true, mark: "cross", onPlace: [] },
       links: {
-        nodes: [{ id: "r1c1", total: 2 }, { id: "r1c2", total: 1 }],
+        nodes: [{ id: "r1c1", total: 2 }, { id: "r1c2", total: 1, anchor: "island-r1c2" }],
         segments: [{
           id: "r1c1-r1c2",
           endpoints: ["r1c1", "r1c2"],
@@ -1032,13 +1045,16 @@ describe("links board", () => {
     root.querySelector('[data-segment="r1c1-r1c2"]')!
       .dispatchEvent(new Event("click", { bubbles: true }));
     const met = root.querySelector("#r1c2")!;
+    const glyph = root.querySelector('[data-clue="island-r1c2"]')!;
     expect(met.getAttribute("aria-label")).toBe("r1c2: 1");
     expect(met.getAttribute("aria-description")).toContain("target met");
+    expect(glyph.getAttribute("data-clue-status")).toBe("met");
 
     const auto = root.querySelector<HTMLInputElement>(".assist-controls .auto input")!;
     auto.checked = false;
     auto.dispatchEvent(new Event("change"));
     expect(met.getAttribute("aria-label")).toBe("r1c2: 1");
     expect(met.hasAttribute("aria-description")).toBe(false);
+    expect(glyph.hasAttribute("data-clue-status")).toBe(false);
   });
 });

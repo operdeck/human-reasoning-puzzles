@@ -152,7 +152,7 @@ describe("segment player", () => {
     expect(root.querySelector("[data-decks='2']")).not.toBeNull();
   });
 
-  it("supports keyboard counts and erase, hint, solution, check and clear", () => {
+  it("supports keyboard counts and erase, check and clear without hints", () => {
     const root = mount();
     const target = root.querySelector<SVGElement>(`[data-segment="${HORIZONTAL}"]`)!;
     target.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
@@ -160,9 +160,9 @@ describe("segment player", () => {
     expect(root.querySelector("[data-decks='2']")).not.toBeNull();
     target.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
     expect(root.querySelector(".segment-piece")).toBeNull();
-    button(root, "Hint");
-    expect(root.querySelector("[data-decks='2']")).not.toBeNull();
-    button(root, "Show solution");
+    expect(root.querySelector(".controls")?.textContent).not.toMatch(/Hint|Show solution/);
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: "2", bubbles: true }));
+    click(root, `[data-segment="${SIDE}"]`);
     button(root, "Check");
     expect(root.querySelector(".verdict")?.textContent).toContain("Solved!");
     button(root, "Clear");

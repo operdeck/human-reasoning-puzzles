@@ -568,6 +568,30 @@ footer .credit {
   stroke-dasharray: 5 4;
 }
 
+[data-clue-status] .clue-underline {
+  stroke-width: 2;
+}
+
+[data-clue-status="met"] .clue-underline {
+  stroke: #2e9d4a;
+}
+
+[data-clue-status="broken"] .clue-underline {
+  stroke: #d23c3c;
+  stroke-dasharray: 3 2;
+}
+
+.island-status[data-clue-status="met"] ellipse {
+  fill: #e2f2e3;
+  stroke: #2e9d4a;
+}
+
+.island-status[data-clue-status="broken"] ellipse {
+  fill: #fbe4e4;
+  stroke: #d23c3c;
+  stroke-dasharray: 4 3;
+}
+
 .overlay .notes text {
   fill: #555;
   font-weight: 400;
@@ -623,6 +647,10 @@ footer .credit {
   align-items: center;
   gap: 0.35rem;
   padding: 0.25rem 0.55rem;
+}
+
+.tool[hidden] {
+  display: none;
 }
 
 .tool[aria-checked="true"] {
@@ -1108,14 +1136,6 @@ dt .icon svg {
   stroke-width: 4;
 }
 
-.assign-target.full {
-  fill: rgba(0, 0, 0, 0.04);
-}
-
-.assign-target.over {
-  stroke: #c0392b;
-}
-
 .assign-slot {
   fill: #fff;
   fill-opacity: 0.55;
@@ -1133,11 +1153,6 @@ dt .icon svg {
   fill: #111;
   font-weight: 600;
   text-anchor: middle;
-}
-
-.assign-chip.overflow rect {
-  stroke: #c0392b;
-  stroke-width: 2;
 }
 
 .assign-tray .tool.placed {

@@ -1,6 +1,7 @@
 import {
   assignPerson,
   autoMarks,
+  conflictingRegionColour,
   capacityConflict,
   check,
   clearCell,
@@ -177,8 +178,8 @@ export function mineCounter(
 export function conflictText(item: string, cell: CellId, language: string, description?: string): string {
   const reason = description ? ` (${description})` : "";
   return language === "nl"
-    ? `${item} botst met dezelfde waarde op ${cell}${reason}.`
-    : `${item} conflicts with the same value at ${cell}${reason}.`;
+    ? `${item} botst met de waarde op ${cell}${reason}.`
+    : `${item} conflicts with the value at ${cell}${reason}.`;
 }
 
 const BALLOON_COLOURS = ["#e74c3c", "#f39c12", "#f1c40f", "#2ecc71", "#3498db", "#9b59b6", "#e84393"];
@@ -231,6 +232,7 @@ export class PuzzleView {
   private paletteButtons = new Map<string, HTMLButtonElement>();
   private mineCount = el("p", { className: "mine-counter" });
   private verdict = el("p", { className: "verdict" });
+  private warningShown = false;
   private undoButton = el("button", { type: "button", textContent: "Undo" });
   private redoButton = el("button", { type: "button", textContent: "Redo" });
   private autoBox = el("input", { type: "checkbox" });
@@ -325,19 +327,15 @@ export class PuzzleView {
       ),
     );
     const assists = el("div", { className: "assist-controls" });
-    if (b.playable && b.autoMark
-      && (b.autoMark.onPlace.length > 0 || (b.notes && b.peers?.length) || b.status?.length
-        || b.links?.nodes.some((node) => node.total !== undefined))) {
+    if (b.playable) {
       this.autoBox.checked = this.state.auto;
       this.autoBox.addEventListener("change", () =>
-        this.commit({ ...this.state, auto: this.autoBox.checked }),
+        this.commit({ ...this.state, auto: this.autoBox.checked }, true),
       );
       assists.append(el("label", { className: "auto" }, this.autoBox, " Auto-mark"));
-    }
-    if (b.playable && (b.peers?.length || b.links || b.assign || b.status?.length)) {
       this.warningsBox.checked = this.state.warnings;
       this.warningsBox.addEventListener("change", () =>
-        this.commit({ ...this.state, warnings: this.warningsBox.checked }),
+        this.commit({ ...this.state, warnings: this.warningsBox.checked }, true),
       );
       assists.append(el("label", { className: "auto" }, this.warningsBox,
         b.language === "nl" ? " Waarschuwingen" : " Warnings"));
@@ -688,38 +686,7 @@ export class PuzzleView {
     clear.addEventListener("click", () => this.clearBoard());
     const checkButton = el("button", { type: "button", textContent: "Check", className: "primary" });
     checkButton.addEventListener("click", () => this.showVerdict());
-    const controls = el("div", { className: "controls" }, this.undoButton, this.redoButton, clear, checkButton);
-    if (this.bundle.links) {
-      const nl = this.bundle.language === "nl";
-      const hint = el("button", { type: "button", textContent: nl ? "Hint" : "Hint" });
-      hint.addEventListener("click", () => {
-        const solution = this.bundle.solution ?? {};
-        const segment = this.bundle.links!.segments.find((edge) =>
-          (this.state.placed[edge.id] ?? "0") !== (solution[edge.id] ?? "0"));
-        if (segment) this.commit(setSegment(this.bundle, this.state, segment.id, solution[segment.id] ?? "0"));
-      });
-      const solution = el("button", { type: "button", textContent: nl ? "Toon oplossing" : "Show solution" });
-      solution.addEventListener("click", () => this.commit({
-        ...this.state, placed: { ...this.bundle.solution }, crosses: [], notes: {},
-      }));
-      controls.append(hint, solution);
-    }
-    if (this.bundle.assign) {
-      const nl = this.bundle.language === "nl";
-      const hint = el("button", { type: "button", textContent: nl ? "Hint" : "Hint" });
-      hint.addEventListener("click", () => {
-        const solution = this.bundle.solution ?? {};
-        const item = this.bundle.assign!.items.find((candidate) =>
-          this.state.placed[candidate.id] !== solution[candidate.id]);
-        if (item && solution[item.id]) this.commit(assignPerson(this.bundle, this.state, item.id, solution[item.id]));
-      });
-      const solution = el("button", { type: "button", textContent: nl ? "Toon oplossing" : "Show solution" });
-      solution.addEventListener("click", () => this.commit({
-        ...this.state, placed: { ...this.bundle.solution }, crosses: [], notes: {},
-      }));
-      controls.append(hint, solution);
-    }
-    return controls;
+    return el("div", { className: "controls" }, this.undoButton, this.redoButton, clear, checkButton);
   }
 
   private clearBoard(): void {
@@ -727,11 +694,11 @@ export class PuzzleView {
     this.selectedItem = null;
     this.selectedRoom = null;
     this.commit({ ...emptyState(this.bundle), auto: this.state.auto, warnings: this.state.warnings });
-    this.verdict.textContent = "";
-    this.verdict.className = "verdict";
+    this.clearVerdict();
   }
 
   private showVerdict(): void {
+    this.warningShown = false;
     const verdict = check(this.bundle, this.state);
     this.verdict.className = `verdict ${verdict.status}`;
     const missingItem = this.bundle.totals?.mine === undefined
@@ -748,9 +715,9 @@ export class PuzzleView {
 
   // --- state changes -------------------------------------------------------
 
-  private commit(next: State): void {
+  private commit(next: State, preferenceOnly = false): void {
     this.working = null;
-    if (this.history.push(next)) this.changed();
+    if (this.history.push(next)) this.changed(preferenceOnly);
     else this.redraw();
   }
 
@@ -762,11 +729,22 @@ export class PuzzleView {
     if (this.history.redo()) this.changed();
   }
 
-  private changed(): void {
+  private changed(preferenceOnly = false): void {
     save(this.bundle, this.history.current);
+    if (!preferenceOnly || (this.warningShown && !this.state.warnings)) this.clearVerdict();
+    this.redraw();
+  }
+
+  private clearVerdict(): void {
+    this.warningShown = false;
     this.verdict.textContent = "";
     this.verdict.className = "verdict";
-    this.redraw();
+  }
+
+  private showWarning(message: string): void {
+    this.warningShown = true;
+    this.verdict.className = "verdict wrong";
+    this.verdict.textContent = message;
   }
 
   // --- assignment puzzles -------------------------------------------------
@@ -878,16 +856,6 @@ export class PuzzleView {
     const assign = this.bundle.assign;
     const target = assign?.targets.find((candidate) => candidate.id === room);
     if (!assign || !target) return;
-    const same = this.state.placed[person] === room;
-    const occupants = roomOccupants(this.bundle, this.state, room);
-    if (!same && this.state.warnings && occupants.length >= target.capacity) {
-      const nl = this.bundle.language === "nl";
-      this.verdict.className = "verdict wrong";
-      this.verdict.textContent = nl
-        ? `${target.label} is vol (${occupants.length}/${target.capacity}).`
-        : `${target.label} is full (${occupants.length}/${target.capacity}).`;
-      return;
-    }
     this.selectedItem = null;
     this.selectedRoom = null;
     const next = assignPerson(this.bundle, this.state, person, room);
@@ -895,10 +863,9 @@ export class PuzzleView {
     const conflict = capacityConflict(this.bundle, next, room);
     if (conflict) {
       const nl = this.bundle.language === "nl";
-      this.verdict.className = "verdict wrong";
-      this.verdict.textContent = nl
+      this.showWarning(nl
         ? `${target.label} heeft te veel mensen (${conflict.count}/${conflict.capacity}).`
-        : `${target.label} holds too many people (${conflict.count}/${conflict.capacity}).`;
+        : `${target.label} holds too many people (${conflict.count}/${conflict.capacity}).`);
     }
   }
 
@@ -1046,10 +1013,12 @@ export class PuzzleView {
     this.commit(next);
     if (conflict) {
       const nl = this.bundle.language === "nl";
-      this.verdict.className = "verdict wrong";
-      this.verdict.textContent = conflict.kind === "crossing"
+      this.showWarning(conflict.kind === "crossing"
         ? (nl ? `Verbinding kruist ${conflict.at}.` : `Connection crosses ${conflict.at}.`)
-        : (nl ? `Te veel verbindingen bij ${conflict.at}.` : `Too many connections at ${conflict.at}.`);
+        : (nl ? `Te veel verbindingen bij ${conflict.at}.` : `Too many connections at ${conflict.at}.`));
+    } else if (next.placed[id]) {
+      const message = clueConflict(this.bundle, next, id);
+      if (message) this.showWarning(message);
     }
   }
 
@@ -1296,20 +1265,16 @@ export class PuzzleView {
       : this.notesMode ? toggleNote(this.bundle, this.state, cell, this.tool)
       : place(this.bundle, this.state, cell, this.tool);
     const conflict = next !== this.state && this.tool !== CROSS
-      && (this.notesMode ? next.notes[cell]?.includes(this.tool) : next.placed[cell] === this.tool)
+      && !this.notesMode && next.placed[cell] === this.tool
       ? placementConflict(this.bundle, next, cell, this.tool) : null;
     this.commit(next);
     if (conflict) {
-      this.verdict.className = "verdict wrong";
-      this.verdict.textContent = conflictText(this.tool, conflict.cell, this.bundle.language, conflict.description);
+      this.showWarning(conflictText(this.tool, conflict.cell, this.bundle.language, conflict.description));
       return;
     }
-    const clue = next !== this.state && !this.notesMode && this.tool !== CROSS
+    const clue = next !== this.state && !this.notesMode && next.placed[cell] === this.tool
       ? clueConflict(this.bundle, next, cell) : null;
-    if (clue) {
-      this.verdict.className = "verdict wrong";
-      this.verdict.textContent = clue;
-    }
+    if (clue) this.showWarning(clue);
   }
 
   private key(event: KeyboardEvent): void {
@@ -1367,8 +1332,6 @@ export class PuzzleView {
     for (const [room, { rect, target }] of this.assignTargets) {
       const occupants = roomOccupants(this.bundle, state, room);
       rect.classList.toggle("selected", this.selectedRoom === room);
-      rect.classList.toggle("full", state.warnings && occupants.length >= target.capacity);
-      rect.classList.toggle("over", occupants.length > target.capacity);
       const who = occupants
         .map((person) => assign.items.find((item) => item.id === person)?.label ?? person)
         .join(", ");
@@ -1403,7 +1366,7 @@ export class PuzzleView {
       x = bx + bw - size - extra * (size + 2);
       y = by + bh - size - 2;
     }
-    const group = svgEl("g", { class: `assign-chip${index >= target.capacity ? " overflow" : ""}` });
+    const group = svgEl("g", { class: "assign-chip" });
     group.append(svgEl("rect", { x, y, width: size, height: size, rx: size * 0.2 }));
     const text = svgEl("text", {
       x: x + size / 2, y: y + size * 0.7, "font-size": size * 0.5,
@@ -1425,25 +1388,30 @@ export class PuzzleView {
     const mineCount = mineCounter(this.bundle, state);
     this.mineCount.hidden = mineCount === null;
     this.mineCount.textContent = mineCount?.text ?? "";
-    this.mineCount.className = `mine-counter${mineCount?.overLimit ? " wrong" : ""}`;
+    this.mineCount.className = `mine-counter${state.warnings && mineCount?.overLimit ? " wrong" : ""}`;
     this.undoButton.disabled = !this.history.canUndo;
     this.redoButton.disabled = !this.history.canRedo;
     this.autoBox.checked = state.auto;
     this.warningsBox.checked = state.warnings;
     const used = usedItems(this.bundle, state);
+    const occupants = occupied(this.bundle, state);
     for (const [id, button] of this.paletteButtons) {
       const crossed = used.has(id);
-      button.classList.toggle("used", crossed);
+      const adjacent = state.auto && this.cursor
+        ? conflictingRegionColour(this.bundle, occupants, this.cursor, id) : undefined;
+      button.hidden = Boolean(this.bundle.pathAdjacency && Object.values(occupants).includes(id));
+      button.classList.toggle("used", crossed || Boolean(adjacent));
       button.title = crossed
         ? `${button.dataset.baseTitle ?? ""} — ${this.bundle.language === "nl" ? "al geplaatst" : "already placed"}`
-        : button.dataset.baseTitle ?? "";
+        : adjacent
+          ? `${button.dataset.baseTitle ?? ""} — ${this.bundle.language === "nl" ? "aangrenzende kleur" : "used by a neighbouring region"}`
+          : button.dataset.baseTitle ?? "";
     }
     for (const [id, button] of this.entryButtons) button.classList.toggle("used", used.has(id));
     this.clueBoxes.forEach(({ box, index }) => {
       box.checked = state.usedClues.includes(index);
       box.closest("li")?.classList.toggle("used", box.checked);
     });
-    const occupants = occupied(this.bundle, state);
     const placements = Object.entries(occupants);
     for (const [id, label] of this.placementLabels) {
       const cells = placements.filter(([, item]) => item === id).map(([cell]) => cell);
@@ -1538,9 +1506,23 @@ export class PuzzleView {
   private statusOutlines(): SVGElement[] {
     const parts: SVGElement[] = [];
     const labels = new Map<CellId, string[]>();
-    for (const clue of clueStatuses(this.bundle, this.state)) {
+    const statuses = clueStatuses(this.bundle, this.state);
+    const anchored = new Map(statuses.map((clue) => [clue.anchor, clue]));
+    for (const glyph of this.overlay?.ownerSVGElement?.querySelectorAll("[data-clue]") ?? []) {
+      const status = anchored.get(glyph.getAttribute("data-clue") ?? "");
+      if (status) {
+        glyph.setAttribute("data-clue-status", status.status);
+        glyph.setAttribute("aria-description", status.text);
+      } else {
+        glyph.removeAttribute("data-clue-status");
+        glyph.removeAttribute("aria-description");
+      }
+    }
+    for (const clue of statuses) {
       const cells = clue.cells.filter((cell) => this.boxes.has(cell));
       if (!cells.length) continue;
+      for (const cell of cells) labels.set(cell, [...(labels.get(cell) ?? []), clue.text]);
+      if (clue.anchor) continue;
       const group = svgEl("g", { class: `clue-status ${clue.status}` });
       const title = svgEl("title");
       title.textContent = clue.text;
@@ -1548,7 +1530,6 @@ export class PuzzleView {
       for (const cell of cells) {
         const { x, y, w, h } = this.boxes.get(cell)!;
         group.append(svgEl("rect", { class: "tint", x, y, width: w, height: h }));
-        labels.set(cell, [...(labels.get(cell) ?? []), clue.text]);
       }
       group.append(svgEl("path", { class: "edge", d: this.scopeEdge(cells) }));
       parts.push(group);
