@@ -29,8 +29,12 @@ repository topics, site verification and sitemap submission.
   number key. Right-click, long-press or the Cross tool crosses a square;
   Ctrl+Z undoes.
 - **Auto-mark:** crosses ruled-out squares and used palette buttons (in Akari it
-  lights what a bulb sees). Items a board may hold more than once (mines, stars)
-  keep their button.
+  lights what a bulb sees). It also colours supported printed clues on their
+  original surface: Bridges islands and numbered Akari, Minesweeper and Mosaic
+  clues turn green when their target is met and red when exceeded; Calcudoku and
+  Killer cages are coloured as a whole only when every cell is filled. A partial
+  cage stays neutral. Items a board may hold more than once (mines, stars) keep
+  their button. These are feedback, not progress badges.
 - **Notes:** digit puzzles only, key N. Auto-mark hides notes ruled out by a
   placed peer.
 - **Warnings:** independent of auto-mark, on by default, saved per puzzle.
@@ -167,7 +171,11 @@ Bundles include:
 
 - `size`, `palette`, `placement`, `givens` and `solution`: board dimensions,
   available items, placement limits and cell or segment values.
-- `autoMark`, `regions`, `peers` and `notes`: generic interaction metadata.
+- `autoMark`, `regions`, `peers`, `notes` and optional `status`: generic
+  interaction metadata. `status` describes printed clue scopes (`cage` or
+  `count`) without referring to the stored solution; the player judges only
+  entered values. Cages wait until full, while count clues are met at their
+  target and broken above it.
   Peer groups derive from model constraints and may include a localized rule
   `description` for warnings; they do not depend on the solution.
 - `rules`, `clues`, `key`, `question`, `reveal`, `headings`, `attributes`,
