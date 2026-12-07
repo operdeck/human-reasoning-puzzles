@@ -742,6 +742,42 @@ describe("palette", () => {
     press(root, "Enter");
     expect(root.querySelectorAll(".tool.used")).toHaveLength(0);
   });
+
+  it("shows a completed cage warning after committing the move", () => {
+    const root = mount({
+      family: "calcudoku",
+      palette: ["1", "2"].map((id) => ({ id, label: id, symbol: id })),
+      autoMark: { default: true, mark: "cross", onPlace: [] },
+      status: [{
+        kind: "cage", cells: ["r1c1", "r2c1"], op: "+", target: 4, label: "4+",
+      }],
+    });
+    press(root, "ArrowRight");
+    press(root, "1");
+    press(root, "ArrowDown");
+    press(root, "2");
+    expect(root.querySelector(".verdict")?.textContent).toContain("do not make 4");
+    expect(root.querySelector(".clue-status.broken")).not.toBeNull();
+  });
+
+  it("prefers a specific exceeded-line warning to a generic peer conflict", () => {
+    const root = mount({
+      family: "tents",
+      palette: [{ id: "1", label: "Tent", symbol: "T" }],
+      placement: { perCell: 1, blocked: [] },
+      peers: [{ cells: ["r1c1", "r1c2"] }],
+      status: [{
+        kind: "count", anchor: "row-0", cells: ["r1c1", "r1c2"], item: "1", target: 1,
+      }],
+    });
+    press(root, "ArrowRight");
+    press(root, "1");
+    press(root, "Enter");
+    press(root, "ArrowRight");
+    press(root, "1");
+    press(root, "Enter");
+    expect(root.querySelector(".verdict")?.textContent).toBe("Row 1 allows only 1.");
+  });
 });
 
 describe("mineCounter", () => {

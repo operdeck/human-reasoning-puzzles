@@ -82,6 +82,18 @@ describe("clue status", () => {
     expect(clueConflict(count, with_(count, { r1c1: "mine" }), "r1c1")).toBeNull();
   });
 
+  it("names the exceeded row rather than an arbitrary peer", () => {
+    const tents = base({
+      palette: [{ id: "tent", label: "Tent", symbol: "T" }],
+      peers: [{ cells: ["r1c1", "r1c2"] }],
+      status: [{
+        kind: "count", anchor: "row-0", cells: ["r1c1", "r1c2"], item: "tent", target: 1,
+      }],
+    });
+    const state = with_(tents, { r1c1: "tent", r1c2: "tent" });
+    expect(clueConflict(tents, state, "r1c2")).toBe("Row 1 allows only 1.");
+  });
+
   it("colours a numbered node by its links, and only with Auto-mark on", () => {
     const links = base({
       links: {

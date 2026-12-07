@@ -236,11 +236,17 @@ export function clueConflict(bundle: Bundle, state: State, cell: CellId): string
     }
     if (rule.kind === "count") {
       if (item === rule.item && counted(bundle, state, rule) > rule.target) {
-        return said(
-          bundle,
-          `Clue ${rule.surface ?? rule.anchor} allows only ${rule.target}.`,
-          `Aanwijzing ${rule.surface ?? rule.anchor} staat er maar ${rule.target} toe.`,
-        );
+        const line = rule.anchor?.match(/^(row|column)-(\d+)$/);
+        const location = line
+          ? said(bundle,
+            `${line[1] === "row" ? "Row" : "Column"} ${Number(line[2]) + 1}`,
+            `${line[1] === "row" ? "Rij" : "Kolom"} ${Number(line[2]) + 1}`)
+          : rule.surface
+            ? said(bundle, `Clue at ${rule.surface}`, `Aanwijzing op ${rule.surface}`)
+            : said(bundle, `Clue ${rule.anchor}`, `Aanwijzing ${rule.anchor}`);
+        return bundle.language === "nl"
+          ? `${location} staat er maximaal ${rule.target} toe.`
+          : `${location} allows only ${rule.target}.`;
       }
       continue;
     }

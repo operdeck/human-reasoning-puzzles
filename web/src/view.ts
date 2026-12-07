@@ -1264,17 +1264,19 @@ export class PuzzleView {
     const next = this.tool === CROSS ? setCross(this.bundle, this.state, cell)
       : this.notesMode ? toggleNote(this.bundle, this.state, cell, this.tool)
       : place(this.bundle, this.state, cell, this.tool);
-    const conflict = next !== this.state && this.tool !== CROSS
-      && !this.notesMode && next.placed[cell] === this.tool
+    const entered = next !== this.state && this.tool !== CROSS
+      && !this.notesMode && next.placed[cell] === this.tool;
+    const conflict = entered
       ? placementConflict(this.bundle, next, cell, this.tool) : null;
+    const clue = entered ? clueConflict(this.bundle, next, cell) : null;
     this.commit(next);
-    if (conflict) {
-      this.showWarning(conflictText(this.tool, conflict.cell, this.bundle.language, conflict.description));
+    if (clue) {
+      this.showWarning(clue);
       return;
     }
-    const clue = next !== this.state && !this.notesMode && next.placed[cell] === this.tool
-      ? clueConflict(this.bundle, next, cell) : null;
-    if (clue) this.showWarning(clue);
+    if (conflict) {
+      this.showWarning(conflictText(this.tool, conflict.cell, this.bundle.language, conflict.description));
+    }
   }
 
   private key(event: KeyboardEvent): void {
