@@ -20,15 +20,18 @@ from xml.etree import ElementTree
 from . import (
     akari,
     bridges,
+    calcudoku,
     dominosa,
     hidato,
     icons,
     mapcolour,
     minesweeper,
+    mosaic,
     rectangles,
     rooms,
     slitherlink,
     starbattle,
+    sudoku,
     svg,
 )
 from .collection import FAMILY_LABELS
@@ -59,8 +62,8 @@ from .story import (
 )
 
 SCHEMA = (
-    5  # 5 added the generic `assign` block; 4 added `solutionSteps`; 3 replaced
-    # `conditions` with the board `key`; 2 added `deductive`
+    6  # 6 added the `status` clue rules; 5 added the generic `assign` block;
+    # 4 added `solutionSteps`; 3 replaced `conditions` with the board `key`; 2 added `deductive`
 )
 LICENSE = (
     "\u00a9 Otto Perdeck. All rights reserved. You may play these puzzles on this site; "
@@ -748,7 +751,84 @@ def _family(
         out["peers"] = groups
     if kind in DIGITS:
         out["notes"] = True
+    status = _status(text, kind)
+    if status:
+        out["status"] = status
+        out["autoMark"]["default"] = True
     return out
+
+
+def _status(text: str, kind: str) -> list[dict[str, Any]]:
+    """The printed clues Auto-mark may colour green when met and red when broken.
+
+    A `cage` is judged only once every cell holds a digit; a `count` clue is met at its
+    number and broken above it. The player decides from these, never from the solution.
+    """
+    if kind == "calcudoku":
+        return [
+            {
+                "kind": "cage",
+                "cells": [calcudoku.cell_name(cell) for cell in cage.cells],
+                "op": cage.operator or "=",
+                "target": cage.target,
+                "label": cage.display_label,
+            }
+            for cage in calcudoku.parse(text).cages
+        ]
+    if kind == "sudoku":
+        return [
+            {
+                "kind": "cage",
+                "cells": [sudoku.cell_name(*cell) for cell in rule.cells],
+                "op": "+",
+                "target": rule.clue,
+                "distinct": True,
+                "label": str(rule.clue),
+            }
+            for rule in sudoku.parse(text).rules
+            if rule.kind == "killer"
+        ]
+    counts: list[tuple[str, list[str], int, str]] = []
+    if kind == "akari":
+        light = akari.parse(text)
+        counts = [
+            (
+                akari.cell_name(cell),
+                [akari.cell_name(c) for c in light.adjacent_open(cell)],
+                number,
+                "bulb",
+            )
+            for cell, number in light.numbered_walls()
+        ]
+    elif kind == "minesweeper":
+        mines = minesweeper.parse(text)
+        counts = [
+            (
+                minesweeper.cell_name((r, c)),
+                [minesweeper.cell_name(n) for n in mines.neighbors((r, c))],
+                number,
+                "mine",
+            )
+            for r, line in enumerate(mines.clues)
+            for c, number in enumerate(line)
+            if number is not None
+        ]
+    elif kind == "mosaic":
+        tiles = mosaic.parse(text)
+        counts = [
+            (
+                mosaic.cell_name(cell),
+                [mosaic.cell_name(c) for c in tiles.window(cell)],
+                number,
+                "black",
+            )
+            for cell in tiles.numbered
+            if (number := tiles.clues[cell[0]][cell[1]]) is not None
+        ]
+    return [
+        {"kind": "count", "surface": surface, "cells": cells, "item": item, "target": target}
+        for surface, cells, target, item in counts
+    ]
 
 
 def _bridges(text: str, solution: Mapping[str, Any], picture: str) -> dict[str, Any]:
@@ -799,6 +879,8 @@ def _bridges(text: str, solution: Mapping[str, Any], picture: str) -> dict[str, 
             Item("1", "Enkele brug" if nl else "Single bridge", "bridge_single", 1).to_json(),
             Item("2", "Dubbele brug" if nl else "Double bridge", "bridge_double", 2).to_json(),
         ],
+        # Auto-mark here only colours the islands; there are no squares to cross.
+        "autoMark": {"default": True, "mark": "cross", "onPlace": []},
         "placement": {"blocked": []},
         "givens": {},
         "solution": {

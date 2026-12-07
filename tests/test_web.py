@@ -1,6 +1,7 @@
 """Tests for the browser export: one JSON bundle and one interactive board per puzzle."""
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -855,6 +856,68 @@ def test_every_murdoku_key_lists_only_board_symbols(exported):
             continue
         assert {item["text"] or item["name"] for item in bundle["key"]} <= allowed, path.name
         assert all(item.get("svg", "").startswith("<svg") for item in bundle["key"]), path.name
+
+
+def _holds(rule: dict, entries: dict[str, str]) -> bool:
+    """The stored answer's verdict on one exported status rule, computed independently."""
+    if rule["kind"] == "count":
+        return sum(entries.get(cell) == rule["item"] for cell in rule["cells"]) == rule["target"]
+    values = [int(entries[cell]) for cell in rule["cells"]]
+    if rule.get("distinct") and len(set(values)) != len(values):
+        return False
+    high, low = max(values), min(values)
+    total = {
+        "=": values[0],
+        "+": sum(values),
+        "x": math.prod(values),
+        "-": high - low,
+        "/": high // low if high % low == 0 else None,
+    }[rule["op"]]
+    return total == rule["target"]
+
+
+@pytest.mark.parametrize(
+    "name, kind",
+    [
+        ("calcudoku_3_6x6", "cage"),
+        ("killer_2_6x6", "cage"),
+        ("akari_1_6x6", "count"),
+        ("minesweeper_3_8x8", "count"),
+        ("mosaic_1_5x5", "count"),
+    ],
+)
+def test_status_rules_cover_clues_and_the_answer_meets_every_one(exported, name, kind):
+    bundle = _bundle(exported, name)
+    rules = bundle["status"]
+    board = set(
+        re.findall(r'<rect id="(r\d+c\d+)" class="cell"', (exported / bundle["static"]).read_text())
+    )
+    entries = bundle["givens"] | bundle["solution"]
+    assert rules and {rule["kind"] for rule in rules} == {kind}
+    assert bundle["autoMark"]["default"] is True
+    for rule in rules:
+        assert set(rule["cells"]) <= board
+        assert rule.get("surface", rule["cells"][0]) in board
+        assert _holds(rule, entries), rule
+
+
+def test_status_rules_are_only_exported_for_printed_clues(exported):
+    assert "status" not in _bundle(exported, "sudoku_1_4x4")
+    killer = _bundle(exported, "killer_1_4x4")["status"]
+    assert all(rule["distinct"] and rule["op"] == "+" for rule in killer)
+
+
+def test_bridges_islands_are_met_by_the_answer_and_auto_mark_is_on(exported):
+    bundle = _bundle(exported, "bridges_1_7x7")
+    assert bundle["autoMark"] == {"default": True, "mark": "cross", "onPlace": []}
+    links = bundle["links"]
+    for node in links["nodes"]:
+        degree = sum(
+            int(bundle["solution"].get(segment["id"], 0))
+            for segment in links["segments"]
+            if node["id"] in segment["endpoints"]
+        )
+        assert degree == node["total"]
 
 
 def test_digit_puzzles_get_pencil_marks_and_peer_groups(exported):
