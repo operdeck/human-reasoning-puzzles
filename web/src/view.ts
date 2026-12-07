@@ -1555,8 +1555,9 @@ export class PuzzleView {
     }
     if (this.bundle.status?.length || this.bundle.links) {
       for (const [cell, rect] of this.cells) {
-        if (this.bundle.cellDetails?.[cell]) continue;
-        rect.setAttribute("aria-label", [cell, ...(labels.get(cell) ?? [])].join("; "));
+        const descriptions = labels.get(cell);
+        if (descriptions) rect.setAttribute("aria-description", descriptions.join("; "));
+        else rect.removeAttribute("aria-description");
       }
     }
     return parts;

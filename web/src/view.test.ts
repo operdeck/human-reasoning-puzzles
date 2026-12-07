@@ -1007,6 +1007,7 @@ describe("links board", () => {
   it("keeps node cells selectable on a node-and-corridor board", () => {
     const root = mount({
       family: "islands",
+      autoMark: { default: true, mark: "cross", onPlace: [] },
       links: {
         nodes: [{ id: "r1c1", total: 2 }, { id: "r1c2", total: 1 }],
         segments: [{
@@ -1027,5 +1028,17 @@ describe("links board", () => {
 
     island.dispatchEvent(new Event("click", { bubbles: true }));
     expect(root.querySelector(".overlay .node-selected")).not.toBeNull();
+
+    root.querySelector('[data-segment="r1c1-r1c2"]')!
+      .dispatchEvent(new Event("click", { bubbles: true }));
+    const met = root.querySelector("#r1c2")!;
+    expect(met.getAttribute("aria-label")).toBe("r1c2: 1");
+    expect(met.getAttribute("aria-description")).toContain("target met");
+
+    const auto = root.querySelector<HTMLInputElement>(".assist-controls .auto input")!;
+    auto.checked = false;
+    auto.dispatchEvent(new Event("change"));
+    expect(met.getAttribute("aria-label")).toBe("r1c2: 1");
+    expect(met.hasAttribute("aria-description")).toBe(false);
   });
 });
