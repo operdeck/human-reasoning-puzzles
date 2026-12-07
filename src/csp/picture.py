@@ -1782,25 +1782,33 @@ def pattern_picture(
         )
     size = int(cell * 0.42)
     for r, clue in enumerate(puzzle.row_clues):
-        for i, value in enumerate(reversed(clue or (0,))):
-            canvas.text(
-                (left - cell // 5 - i * step, top + r * cell + cell / 2),
-                str(value),
-                INK,
-                size,
-                anchor="rm",
-                clue=f"row-{r}" if interactive else None,
-            )
+        with canvas.group(clue=f"row-{r}") if interactive else nullcontext():
+            label_x, label_y = left - cell // 5, top + r * cell + cell / 2
+            for i, value in enumerate(reversed(clue or (0,))):
+                canvas.text((label_x - i * step, label_y), str(value), INK, size, anchor="rm")
+            if interactive:
+                leftmost = label_x - max(0, len(clue) - 1) * step
+                width = canvas.textlength(str(clue[0] if clue else 0), size)
+                underline = label_y + cell * 0.23
+                canvas.line(
+                    (leftmost - width, underline, label_x, underline),
+                    "none",
+                    2,
+                    class_name="clue-underline",
+                )
     for c, clue in enumerate(puzzle.column_clues):
-        for i, value in enumerate(reversed(clue or (0,))):
-            canvas.text(
-                (left + c * cell + cell / 2, top - cell // 5 - i * step),
-                str(value),
-                INK,
-                size,
-                anchor="ms",
-                clue=f"column-{c}" if interactive else None,
-            )
+        with canvas.group(clue=f"column-{c}") if interactive else nullcontext():
+            center_x, baseline = left + c * cell + cell / 2, top - cell // 5
+            for i, value in enumerate(reversed(clue or (0,))):
+                canvas.text((center_x, baseline - i * step), str(value), INK, size, anchor="ms")
+            if interactive:
+                half_width = canvas.textlength(str(clue[-1] if clue else 0), size) / 2
+                canvas.line(
+                    (center_x - half_width, baseline + 3, center_x + half_width, baseline + 3),
+                    "none",
+                    2,
+                    class_name="clue-underline",
+                )
     if interactive:
         for r in range(puzzle.rows):
             for c in range(puzzle.cols):
