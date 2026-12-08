@@ -28,15 +28,24 @@ repository topics, site verification and sitemap submission.
 - **Controls:** click or tap a cell, or use the arrow keys and Space or the piece's
   number key. Right-click, long-press or the Cross tool crosses a square;
   Ctrl+Z undoes.
-- **Auto-mark:** crosses ruled-out squares and used palette buttons (in Akari it
-  lights what a bulb sees). Items a board may hold more than once (mines, stars)
-  keep their button.
+- **Auto-mark:** available on every playable board, even when there is nothing
+  extra to mark. It can cross ruled-out squares and used figure buttons, hide
+  ruled-out pencil marks, light Akari squares, or strike a Map colour already
+  used by a neighbouring region. Count clues turn green at their target and
+  red above it, on the printed clue or island itself. Cages and directional sums
+  wait until full. Completed line clues use their original number or the line's
+  outside boundary; Rectangles outlines the assigned region at or above its
+  target area. A solid or dashed edge distinguishes the two states without
+  colour. Pattern has no explicit white input: blanks and manual Crosses leave
+  ordinary partly-white lines unjudged.
 - **Notes:** digit puzzles only, key N. Auto-mark hides notes ruled out by a
   placed peer.
 - **Warnings:** independent of auto-mark, on by default, saved per puzzle.
   Mistakes stay editable; conflicting placements show the other cell and the
-  exported rule when available, without consulting the solution. Clearing
-  the board preserves the setting.
+  exported rule when available, without consulting the solution. Warnings
+  never prevent a placement. Clearing the board preserves both help settings.
+- **Check** compares the current entries with the stored answer. There are no
+  interactive Hint or Show solution buttons.
 - **Progress** is saved in the browser.
 - **Solution steps:** the last tab of the side panel holds the worked solution, the
   same text as `--explain` and the booklet, behind a spoiler warning. The panel
@@ -54,8 +63,8 @@ repository topics, site verification and sitemap submission.
 - **Rooms:** choose a person in the tray and tap a room, or tap a room and then
   a person. Number keys pick a person, Tab or the arrow keys move between rooms,
   Delete removes an occupant, right-click or long-press unassigns and Ctrl+Z
-  undoes. Each room shows one slot per capacity unit; with warnings on a full
-  room is greyed as a drop target. Hint and Show solution work as for links.
+  undoes. Each room shows one slot per capacity unit. Exactly at capacity is
+  valid; an over-capacity move is accepted and can produce a text warning.
 - **Family boundary:** family knowledge lives in `src/csp/web.py`, not in
   TypeScript. After changing `web/`, run `npx tsc --noEmit` and `npm test`.
 - **Grades:** puzzle entries show a player-facing label instead of the solver's
@@ -167,7 +176,11 @@ Bundles include:
 
 - `size`, `palette`, `placement`, `givens` and `solution`: board dimensions,
   available items, placement limits and cell or segment values.
-- `autoMark`, `regions`, `peers` and `notes`: generic interaction metadata.
+- `autoMark`, `regions`, `peers`, `notes`, `status` and `pairs`: generic
+  interaction metadata. `status` describes the visible rule and optionally
+  an `anchor` matching a `data-clue` element in the SVG. An anchor is not a
+  hit target. Counts can carry weights, and rules that require a complete
+  scope inspect committed entries, not notes or manual crosses.
   Peer groups derive from model constraints and may include a localized rule
   `description` for warnings; they do not depend on the solution.
 - `rules`, `clues`, `key`, `question`, `reveal`, `headings`, `attributes`,
@@ -184,7 +197,7 @@ in `web/src/game.ts`.
 Bridges exports a generic `links` interaction: numbered `nodes` and `segments`
 with endpoints, allowed values, SVG drawings, hit targets and mutually exclusive
 segments. Click a corridor to cycle zero, one and two bridges; the controls also
-offer explicit single/double choices. Progress, undo, checking and hints refer
+offer explicit single/double choices. Progress, undo and checking refer
 to segment ids rather than water cells. The TypeScript player reads that
 metadata without implementing Bridges rules. Number totals and crossing
 feedback use the player's links, not the stored solution.

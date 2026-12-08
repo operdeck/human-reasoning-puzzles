@@ -26,6 +26,7 @@ pastel fills, no two touching cages alike, and their target in the corner.
 import math
 import textwrap
 from collections.abc import Callable, Collection, Hashable, Iterable, Mapping, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass
 from typing import Any
 
@@ -70,6 +71,7 @@ from .rectangles import parse_rect as rectangle_of
 from .rooms import Puzzle as RoomsPuzzle
 from .rooms import Room as RoomPlan
 from .slitherlink import Puzzle as Slitherlink
+from .slitherlink import cell_name as slitherlink_cell
 from .slitherlink import point_name as slitherlink_point
 from .starbattle import Puzzle as StarBattle
 from .starbattle import cell_assignment as starbattle_cell_assignment
@@ -586,13 +588,15 @@ def sudoku_picture(
         number,
         lambda a, b: boxes[a[0]][a[1]] == boxes[b[0]][b[1]],
         overlay=overlay,
-        underlay=(lambda canvas: _rules_underlay(canvas, puzzle, cell)) if puzzle.rules else None,
+        underlay=(lambda canvas: _rules_underlay(canvas, puzzle, cell, interactive))
+        if puzzle.rules
+        else None,
         coordinates=not any(rule.kind == "skyscraper" for rule in puzzle.rules),
         interactive=interactive,
     )
 
 
-def _rules_underlay(canvas: Canvas, puzzle: Sudoku, cell: int) -> None:
+def _rules_underlay(canvas: Canvas, puzzle: Sudoku, cell: int, interactive: bool) -> None:
     """Draw Even/Odd shapes, arrows, killer cages and the clues of sandwiches and skyscrapers."""
     margin, n = cell // 2, puzzle.size
 
@@ -600,23 +604,40 @@ def _rules_underlay(canvas: Canvas, puzzle: Sudoku, cell: int) -> None:
         return margin + rc[1] * cell + cell / 2, margin + rc[0] * cell + cell / 2
 
     grey, ink = (206, 210, 222), (92, 76, 62)
-    for rule in puzzle.rules:
+    for index, rule in enumerate(puzzle.rules):
+        clue = f"rule-{index}" if interactive else None
         if rule.kind == "parity":
             x, y = middle(rule.cells[0])
             half = cell * 0.34
             box = (x - half, y - half, x + half, y + half)
-            if rule.clue:
-                canvas.ellipse(box, fill=grey)
-            else:
-                canvas.rounded_rectangle(box, cell * 0.06, fill=grey)
+            with canvas.group(clue=clue) if clue else nullcontext():
+                if rule.clue:
+                    canvas.ellipse(box, fill=grey)
+                else:
+                    canvas.rounded_rectangle(box, cell * 0.06, fill=grey)
+                if interactive:
+                    canvas.line(
+                        (x - half, y + half + 3, x + half, y + half + 3),
+                        "none",
+                        2,
+                        class_name="clue-underline",
+                    )
         elif rule.kind == "arrow":
             points = [middle(rc) for rc in rule.cells]
             bx, by = points[0]
-            canvas.ellipse(
-                (bx - cell * 0.4, by - cell * 0.4, bx + cell * 0.4, by + cell * 0.4),
-                outline=(130, 134, 150),
-                width=max(2, cell // 30),
-            )
+            with canvas.group(clue=clue) if clue else nullcontext():
+                canvas.ellipse(
+                    (bx - cell * 0.4, by - cell * 0.4, bx + cell * 0.4, by + cell * 0.4),
+                    outline=(130, 134, 150),
+                    width=max(2, cell // 30),
+                )
+                if interactive:
+                    canvas.line(
+                        (bx - cell * 0.23, by + cell * 0.42, bx + cell * 0.23, by + cell * 0.42),
+                        "none",
+                        2,
+                        class_name="clue-underline",
+                    )
             canvas.line(points, (130, 134, 150), max(2, cell // 22), joint="curve")
             (px, py), (qx, qy) = points[-2], points[-1]
             length = max(1.0, math.hypot(qx - px, qy - py))
@@ -655,14 +676,21 @@ def _rules_underlay(canvas: Canvas, puzzle: Sudoku, cell: int) -> None:
                 halo=WHITE,
             )
     size = int(cell * 0.3)
-    for rule in puzzle.rules:
+    for index, rule in enumerate(puzzle.rules):
         if rule.kind == "sandwich":
             (r0, c0), (r1, c1) = rule.cells[0], rule.cells[-1]
             if r0 == r1:
                 x, y = margin + n * cell + margin / 2, middle((r0, 0))[1]
             else:
                 x, y = middle((0, c0))[0], margin + n * cell + margin / 2
-            canvas.text((x, y), str(rule.clue), ink, size, anchor="mm")
+            canvas.text(
+                (x, y),
+                str(rule.clue),
+                ink,
+                size,
+                anchor="mm",
+                clue=f"rule-{index}" if interactive else None,
+            )
         elif rule.kind == "skyscraper":
             (r0, c0), (r1, c1) = rule.cells[0], rule.cells[-1]
             if c0 == c1:
@@ -671,7 +699,14 @@ def _rules_underlay(canvas: Canvas, puzzle: Sudoku, cell: int) -> None:
             else:
                 y = middle((r0, 0))[1]
                 x = margin / 2 if c0 < c1 else margin + n * cell + margin / 2
-            canvas.text((x, y), str(rule.clue), ink, size, anchor="mm")
+            canvas.text(
+                (x, y),
+                str(rule.clue),
+                ink,
+                size,
+                anchor="mm",
+                clue=f"rule-{index}" if interactive else None,
+            )
 
 
 def _thermometers(canvas: Canvas, puzzle: Sudoku, cell: int) -> None:
@@ -907,12 +942,17 @@ def bridges_picture(
                 (x - radius, y - radius + 2, x + radius, y + radius + 2),
                 fill="#c5d8d7",
             )
-            canvas.ellipse(
-                (x - radius, y - radius, x + radius, y + radius),
-                fill="#fffdf5",
-                outline="#516f72",
-                width=max(1.5, cell * 0.026),
-            )
+            with (
+                canvas.group(class_name="island-status", clue=f"island-{bridges_cell((row, col))}")
+                if interactive
+                else nullcontext()
+            ):
+                canvas.ellipse(
+                    (x - radius, y - radius, x + radius, y + radius),
+                    fill="#fffdf5",
+                    outline="#516f72",
+                    width=max(1.5, cell * 0.026),
+                )
             canvas.text(
                 (x, y), str(number), "#263f44", cell * (0.42 if large else 0.32), anchor="mm"
             )
@@ -955,6 +995,19 @@ def binairo_picture(
     def overlay(canvas: Canvas) -> None:
         margin = cell // 2
         radius = max(10, cell // 7)
+        if interactive:
+            for axis in ("row", "column"):
+                for index in range(puzzle.size):
+                    start = margin + index * cell + cell * 0.15
+                    end = start + cell * 0.7
+                    edge = margin - cell * 0.1
+                    with canvas.group(clue=f"{axis}-{index}"):
+                        canvas.line(
+                            (edge, start, edge, end) if axis == "row" else (start, edge, end, edge),
+                            "none",
+                            2,
+                            class_name="clue-underline",
+                        )
         for sign in puzzle.signs:
             first_row, first_col = sign.first
             second_row, second_col = sign.second
@@ -1116,6 +1169,7 @@ def mosaic_picture(
                     int(cell * 0.5),
                     anchor="mm",
                     halo=WHITE if shade(r, c) == WHITE or interactive else tile,
+                    clue=mosaic_cell((r, c)) if interactive else None,
                 )
 
     return _number_grid(
@@ -1229,6 +1283,7 @@ def slitherlink_picture(
                 int(cell * 0.42),
                 anchor="mm",
                 halo=WHITE,
+                clue=slitherlink_cell((row, col)) if interactive else None,
             )
     return canvas
 
@@ -1377,7 +1432,14 @@ def magnets_picture(
             POLE_ICONS[sign],
             (cx - badge / 2, cy - cell * 0.38, cx + badge / 2, cy - cell * 0.38 + badge),
         )
-        canvas.text((cx, cy + cell * 0.16), str(count), INK, int(cell * 0.38), anchor="mm")
+        canvas.text(
+            (cx, cy + cell * 0.16),
+            str(count),
+            INK,
+            int(cell * 0.38),
+            anchor="mm",
+            clue=f"{clue}-{index}" if interactive else None,
+        )
     if interactive:
         _cells(canvas, n, margin, margin, cell)
     return canvas
@@ -1424,7 +1486,14 @@ def undead_picture(
             else:
                 cy = margin + index * cell + cell / 2
                 cx = margin / 2 if side == "Left" else margin + puzzle.cols * cell + margin / 2
-            canvas.text((cx, cy), str(count), INK, size, anchor="mm")
+            canvas.text(
+                (cx, cy),
+                str(count),
+                INK,
+                size,
+                anchor="mm",
+                clue=f"{side}-{index}" if interactive else None,
+            )
     width = puzzle.cols * cell
     top = margin * 2 + puzzle.rows * cell + strip * 0.05
     slot = width / 3
@@ -1441,6 +1510,7 @@ def undead_picture(
             INK,
             int(cell * 0.38),
             anchor="lm",
+            clue=f"total-{monster}" if interactive else None,
         )
     if interactive:
         _rect_cells(canvas, puzzle.rows, puzzle.cols, margin, cell)
@@ -1517,11 +1587,21 @@ def kakuro_picture(
             small = int(cell * 0.3)
             if across:
                 canvas.text(
-                    (x + cell * 0.93, y + cell * 0.08), str(across), WHITE, small, anchor="ra"
+                    (x + cell * 0.93, y + cell * 0.08),
+                    str(across),
+                    WHITE,
+                    small,
+                    anchor="ra",
+                    clue=f"{kakuro_cell((r, c))}-across" if interactive else None,
                 )
             if down:
                 canvas.text(
-                    (x + cell * 0.07, y + cell * 0.92), str(down), WHITE, small, anchor="ld"
+                    (x + cell * 0.07, y + cell * 0.92),
+                    str(down),
+                    WHITE,
+                    small,
+                    anchor="ld",
+                    clue=f"{kakuro_cell((r, c))}-down" if interactive else None,
                 )
     if interactive:
         _rect_cells(canvas, puzzle.rows, puzzle.cols, margin, cell)  # clue cells are blocked
@@ -1583,9 +1663,23 @@ def thermometers_picture(
             disc(path[0], cell * 0.24, (236, 240, 245))
     size = int(cell * 0.4)
     for i, count in enumerate(puzzle.rows):
-        canvas.text((margin * 0.5, top + i * cell + cell / 2), str(count), INK, size, anchor="mm")
+        canvas.text(
+            (margin * 0.5, top + i * cell + cell / 2),
+            str(count),
+            INK,
+            size,
+            anchor="mm",
+            clue=f"row-{i}" if interactive else None,
+        )
     for i, count in enumerate(puzzle.columns):
-        canvas.text((left + i * cell + cell / 2, margin * 0.5), str(count), INK, size, anchor="mm")
+        canvas.text(
+            (left + i * cell + cell / 2, margin * 0.5),
+            str(count),
+            INK,
+            size,
+            anchor="mm",
+            clue=f"column-{i}" if interactive else None,
+        )
     if interactive:
         _cells(canvas, n, left, top, cell)
     return canvas
@@ -1688,23 +1782,33 @@ def pattern_picture(
         )
     size = int(cell * 0.42)
     for r, clue in enumerate(puzzle.row_clues):
-        for i, value in enumerate(reversed(clue or (0,))):
-            canvas.text(
-                (left - cell // 5 - i * step, top + r * cell + cell / 2),
-                str(value),
-                INK,
-                size,
-                anchor="rm",
-            )
+        with canvas.group(clue=f"row-{r}") if interactive else nullcontext():
+            label_x, label_y = left - cell // 5, top + r * cell + cell / 2
+            for i, value in enumerate(reversed(clue or (0,))):
+                canvas.text((label_x - i * step, label_y), str(value), INK, size, anchor="rm")
+            if interactive:
+                leftmost = label_x - max(0, len(clue) - 1) * step
+                width = canvas.textlength(str(clue[0] if clue else 0), size)
+                underline = label_y + cell * 0.23
+                canvas.line(
+                    (leftmost - width, underline, label_x, underline),
+                    "none",
+                    2,
+                    class_name="clue-underline",
+                )
     for c, clue in enumerate(puzzle.column_clues):
-        for i, value in enumerate(reversed(clue or (0,))):
-            canvas.text(
-                (left + c * cell + cell / 2, top - cell // 5 - i * step),
-                str(value),
-                INK,
-                size,
-                anchor="ms",
-            )
+        with canvas.group(clue=f"column-{c}") if interactive else nullcontext():
+            center_x, baseline = left + c * cell + cell / 2, top - cell // 5
+            for i, value in enumerate(reversed(clue or (0,))):
+                canvas.text((center_x, baseline - i * step), str(value), INK, size, anchor="ms")
+            if interactive:
+                half_width = canvas.textlength(str(clue[-1] if clue else 0), size) / 2
+                canvas.line(
+                    (center_x - half_width, baseline + 3, center_x + half_width, baseline + 3),
+                    "none",
+                    2,
+                    class_name="clue-underline",
+                )
     if interactive:
         for r in range(puzzle.rows):
             for c in range(puzzle.cols):
@@ -1799,7 +1903,14 @@ def towers_picture(
             (cx - badge / 2, cy - cell * 0.38, cx + badge / 2, cy - cell * 0.38 + badge),
             tint=(110, 90, 70),
         )
-        canvas.text((cx, cy + cell * 0.16), str(clue.count), INK, int(cell * 0.38), anchor="mm")
+        canvas.text(
+            (cx, cy + cell * 0.16),
+            str(clue.count),
+            INK,
+            int(cell * 0.38),
+            anchor="mm",
+            clue=f"{clue.side}-{clue.index}" if interactive else None,
+        )
     if interactive:
         _cells(canvas, n, margin, margin, cell)
     return canvas
@@ -2193,10 +2304,24 @@ def _line_count_picture(
     size = max(10, cell // 4)
     for row, target in enumerate(row_counts):
         y = top + row * cell + cell // 2
-        canvas.text((left - cell // 4, y), str(target), INK, size, anchor="rm")
+        canvas.text(
+            (left - cell // 4, y),
+            str(target),
+            INK,
+            size,
+            anchor="rm",
+            clue=f"row-{row}" if interactive else None,
+        )
     for col, target in enumerate(column_counts):
         x = left + col * cell + cell // 2
-        canvas.text((x, top - cell // 4), str(target), INK, size, anchor="mm")
+        canvas.text(
+            (x, top - cell // 4),
+            str(target),
+            INK,
+            size,
+            anchor="mm",
+            clue=f"column-{col}" if interactive else None,
+        )
     for (row, col), (mark, colour) in (fixed or {}).items():
         _value(canvas, mark, colour, left + col * cell, top + row * cell, cell, max(12, cell // 2))
     for key, occupied in (solution or {}).items():

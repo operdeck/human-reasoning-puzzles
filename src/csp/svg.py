@@ -245,16 +245,18 @@ class Canvas:
         fill: Colour,
         width: float = 1,
         joint: str | None = None,
+        class_name: str | None = None,
     ) -> None:
         flat = [float(v) for p in points for v in (p if isinstance(p, tuple) else (p,))]
         pairs = [(flat[i] + 0.5, flat[i + 1] + 0.5) for i in range(0, len(flat), 2)]
         straight = len(pairs) == 2 and (pairs[0][0] == pairs[1][0] or pairs[0][1] == pairs[1][1])
         crisp = ' shape-rendering="crispEdges"' if straight else ""
         join = ' stroke-linejoin="round"' if joint == "curve" else ""
+        style = f" class={quoteattr(class_name)}" if class_name else ""
         coords = " ".join(f"{_n(x)},{_n(y)}" for x, y in pairs)
         self._add(
             f'<polyline points="{coords}" fill="none" stroke="{colour(fill)}"'
-            f' stroke-width="{_n(width)}"{join}{crisp}/>'
+            f' stroke-width="{_n(width)}"{join}{crisp}{style}/>'
         )
 
     def polygon(
@@ -278,6 +280,7 @@ class Canvas:
         size: float,
         anchor: str = "la",
         halo: Colour | None = None,
+        clue: str | None = None,
     ) -> None:
         """Write `text` as glyph paths; `anchor` is Pillow's two-letter anchor.
 
@@ -319,8 +322,15 @@ class Canvas:
         )
         self._add(
             f'<g aria-label="{label}" fill="{colour(fill)}"{outline}'
-            f' transform="translate({_n(x)} {_n(y)}) scale({scale:.5f} {-scale:.5f})">'
+            + (f" data-clue={quoteattr(clue)}" if clue else "")
+            + f' transform="translate({_n(x)} {_n(y)}) scale({scale:.5f} {-scale:.5f})">'
             + "".join(uses)
+            + (
+                f'<path class="clue-underline" d="M0 -180H{advance}" fill="none"'
+                ' stroke="none" vector-effect="non-scaling-stroke"/>'
+                if clue
+                else ""
+            )
             + "</g>"
         )
 
@@ -384,12 +394,18 @@ class Canvas:
 
     @contextmanager
     def group(
-        self, opacity: float = 1, clip: Sequence[Box] = (), class_name: str | None = None
+        self,
+        opacity: float = 1,
+        clip: Sequence[Box] = (),
+        class_name: str | None = None,
+        clue: str | None = None,
     ) -> Iterator[None]:
         """Draw the enclosed calls as one layer, faded and clipped as a whole."""
         attributes = f' opacity="{opacity:.3f}"' if opacity < 1 else ""
         if class_name:
             attributes += f" class={quoteattr(class_name)}"
+        if clue:
+            attributes += f" data-clue={quoteattr(clue)}"
         if clip:
             self._clips += 1
             clip_id = f"clip{self._clips}"

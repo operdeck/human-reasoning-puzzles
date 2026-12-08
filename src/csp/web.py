@@ -19,17 +19,31 @@ from xml.etree import ElementTree
 
 from . import (
     akari,
+    battleships,
+    binairo,
     bridges,
+    calcudoku,
     dominosa,
+    futoshiki,
     hidato,
     icons,
+    kakurasu,
+    kakuro,
+    magnets,
     mapcolour,
     minesweeper,
+    mosaic,
+    pattern,
     rectangles,
     rooms,
     slitherlink,
     starbattle,
+    sudoku,
     svg,
+    tents,
+    thermometers,
+    towers,
+    undead,
 )
 from .collection import FAMILY_LABELS
 from .core import Kind, Model
@@ -59,8 +73,8 @@ from .story import (
 )
 
 SCHEMA = (
-    5  # 5 added the generic `assign` block; 4 added `solutionSteps`; 3 replaced
-    # `conditions` with the board `key`; 2 added `deductive`
+    6  # 6 added the `status` clue rules; 5 added the generic `assign` block;
+    # 4 added `solutionSteps`; 3 replaced `conditions` with the board `key`; 2 added `deductive`
 )
 LICENSE = (
     "\u00a9 Otto Perdeck. All rights reserved. You may play these puzzles on this site; "
@@ -706,6 +720,14 @@ def _family(
                     for cell in puzzle.numbered
                 }
                 fixed = own_cells | fixed
+            elif kind == "map":
+                board = mapcolour.parse(text)
+                regions = {
+                    mapcolour.cell_name((r, c)): region
+                    for r, row in enumerate(board.grid)
+                    for c, region in enumerate(row)
+                }
+                out["regionBorders"] = board.borders
     by_value = {item.value: item.id for item in items}
     if kind in DIGITS:
         groups = peers(model, set(names), by_value, language=language_of(text))
@@ -713,6 +735,32 @@ def _family(
         groups = peers(model, set(names), by_value, only=akari.SIGHT)
         scopes = [{"scope": "peers"}]
         mark = "light"
+    elif kind in {"tents", "starbattle", "magnets", "hitori"}:
+        groups = peers(model, set(names), by_value)
+    if kind == "starbattle":
+        if puzzle_sb.stars == 1:
+            groups = [
+                {"cells": [f"r{r + dr + 1}c{c + dc + 1}" for dr in (0, 1) for dc in (0, 1)]}
+                for r in range(puzzle_sb.size - 1)
+                for c in range(puzzle_sb.size - 1)
+            ]
+        out["limits"] = [
+            {"cells": members, "item": puzzle_sb.icon, "target": puzzle_sb.stars}
+            for members in [
+                *[
+                    [cell for cell in names if cell.startswith(f"r{i + 1}c")]
+                    for i in range(puzzle_sb.size)
+                ],
+                *[
+                    [cell for cell in names if cell.endswith(f"c{i + 1}")]
+                    for i in range(puzzle_sb.size)
+                ],
+                *[
+                    [cell for cell in names if regions[cell] == region]
+                    for region in sorted(set(regions.values()))
+                ],
+            ]
+        ]
     placed = {
         cell: by_value[value]
         for cell, value in solution.items()
@@ -735,7 +783,9 @@ def _family(
         "palette": [item.to_json() for item in items],
         "placement": {"perCell": 1, "blocked": blocked},
         "autoMark": {
-            "default": (auto and bool(scopes)) or bool(groups),
+            "default": (auto and bool(scopes))
+            or (kind in DIGITS and bool(groups))
+            or bool(out.get("regionBorders")),
             "mark": mark,
             "onPlace": scopes,
         },
@@ -748,7 +798,278 @@ def _family(
         out["peers"] = groups
     if kind in DIGITS:
         out["notes"] = True
+    status = _status(text, kind)
+    if status:
+        out["status"] = status
+        out["autoMark"]["default"] = True
+    pairs = _pairs(text, kind)
+    if pairs:
+        out["pairs"] = pairs
+    if kind == "hidato":
+        out["pathAdjacency"] = "king" if hidato.parse(text).diagonal else "orthogonal"
+    if kind == "dominosa":
+        dominoes = dominosa.parse(text)
+        out["tilePairs"] = [
+            {
+                "cells": [dominosa.cell_name(first), dominosa.cell_name(second)],
+                "items": ["left", "right"] if first[0] == second[0] else ["top", "bottom"],
+                "key": list(dominoes.kind_of((first, second))),
+            }
+            for first, second in dominoes.edges()
+        ]
+    if kind == "thermometers":
+        tubes = thermometers.parse(text)
+        out["filledAfterEmpty"] = {
+            thermometers.cell_name(cell): thermometers.cell_name(first)
+            for path in tubes.paths
+            if (first := next((rc for rc in path if tubes.givens[rc[0]][rc[1]] == 0), None))
+            is not None
+            for cell in path[path.index(first) + 1 :]
+        }
     return out
+
+
+def _pairs(text: str, kind: str) -> list[dict[str, Any]]:
+    if kind == "sudoku":
+        return [
+            {
+                "cells": [sudoku.cell_name(*link.first), sudoku.cell_name(*link.second)],
+                "op": {"white": "consecutive", "black": "double"}.get(link.kind, link.kind),
+            }
+            for link in sudoku.parse(text).links
+        ]
+    if kind == "futoshiki":
+        return [
+            {
+                "cells": [futoshiki.cell_name(sign.smaller), futoshiki.cell_name(sign.larger)],
+                "op": "less",
+            }
+            for sign in futoshiki.parse(text).signs
+        ]
+    if kind == "binairo":
+        return [
+            {
+                "cells": [binairo.cell_name(sign.first), binairo.cell_name(sign.second)],
+                "op": sign.kind,
+            }
+            for sign in binairo.parse(text).signs
+        ]
+    return []
+
+
+def _status(text: str, kind: str) -> list[dict[str, Any]]:
+    """The printed clues Auto-mark may colour green when met and red when broken.
+
+    A `cage` is judged only once every cell holds a digit; a `count` clue is met at its
+    number and broken above it. The player decides from these, never from the solution.
+    """
+    if kind == "calcudoku":
+        return [
+            {
+                "kind": "cage",
+                "cells": [calcudoku.cell_name(cell) for cell in cage.cells],
+                "op": cage.operator or "=",
+                "target": cage.target,
+                "label": cage.display_label,
+            }
+            for cage in calcudoku.parse(text).cages
+        ]
+    if kind == "sudoku":
+        rules = []
+        for index, rule in enumerate(sudoku.parse(text).rules):
+            data = {
+                "kind": "cage",
+                "cells": [sudoku.cell_name(*cell) for cell in rule.cells],
+                "target": rule.clue,
+            }
+            if rule.kind == "killer":
+                rules.append(data | {"op": "+", "distinct": True, "label": str(rule.clue)})
+            elif rule.kind in ("sandwich", "skyscraper", "arrow", "parity"):
+                rules.append(data | {"kind": rule.kind, "anchor": f"rule-{index}"})
+        return rules
+    if kind == "kakuro":
+        return [
+            {
+                "kind": "cage",
+                "cells": [kakuro.cell_name(cell) for cell in run.cells],
+                "target": run.total,
+                "op": "+",
+                "distinct": True,
+                "label": str(run.total),
+                "anchor": f"{kakuro.cell_name(run.clue)}-{run.direction}",
+            }
+            for run in kakuro.parse(text).runs
+        ]
+    if kind == "towers":
+        return [
+            {
+                "kind": "skyscraper",
+                "cells": [towers.cell_name(cell) for cell in clue.cells],
+                "target": clue.count,
+                "anchor": f"{clue.side}-{clue.index}",
+            }
+            for clue in towers.parse(text).lines
+        ]
+    if kind == "undead":
+        board = undead.parse(text)
+        monsters = {"G": "ghost", "V": "vampire", "Z": "zombie"}
+        return [
+            {
+                "kind": "matches",
+                "cells": [undead.cell_name(cell) for cell, _ in clue.path],
+                "items": [
+                    [item for value, item in monsters.items() if undead.seen(value, reflected)]
+                    for _, reflected in clue.path
+                ],
+                "target": clue.count,
+                "anchor": f"{clue.side}-{clue.index}",
+            }
+            for clue in board.sights
+        ] + [
+            {
+                "kind": "matches",
+                "cells": [undead.cell_name(cell) for cell in board.empty],
+                "items": [[monsters[monster]]] * len(board.empty),
+                "target": target,
+                "anchor": f"total-{monster}",
+            }
+            for monster, target in board.totals.items()
+        ]
+    if kind == "binairo":
+        size = binairo.parse(text).size
+        return [
+            {
+                "kind": "binary",
+                "cells": [
+                    binairo.cell_name((line, offset) if axis == "row" else (offset, line))
+                    for offset in range(size)
+                ],
+                "axis": axis,
+                "anchor": f"{axis}-{line}",
+            }
+            for axis in ("row", "column")
+            for line in range(size)
+        ]
+    if kind == "rectangles":
+        plan = rectangles.parse(text)
+        return [
+            {
+                "kind": "rectangle",
+                "item": rectangles.cell_name(cell),
+                "target": plan.clues[cell[0]][cell[1]],
+            }
+            for cell in plan.numbered
+        ]
+    if kind == "pattern":
+        nonogram = pattern.parse(text)
+        return [
+            {
+                "kind": "runs",
+                "cells": [
+                    pattern.cell_name((index, offset) if axis == "row" else (offset, index))
+                    for offset in range(length)
+                ],
+                "anchor": f"{axis}-{index}",
+                "runs": list(clue),
+                "item": "filled",
+            }
+            for axis, clues, length in (
+                ("row", nonogram.row_clues, nonogram.cols),
+                ("column", nonogram.column_clues, nonogram.rows),
+            )
+            for index, clue in enumerate(clues)
+        ]
+    if kind == "tents":
+        tent = tents.parse(text)
+        return _line_status(tent.row_counts, tent.column_counts, "tent")
+    if kind == "battleships":
+        ships = battleships.parse(text)
+        return _line_status(ships.row_counts, ships.column_counts, "ship")
+    if kind == "thermometers":
+        mercury = thermometers.parse(text)
+        return _line_status(mercury.rows, mercury.columns, "mercury")
+    if kind == "kakurasu":
+        sums = kakurasu.parse(text)
+        return _line_status(sums.row_sums, sums.column_sums, "filled", weighted=True)
+    if kind == "magnets":
+        poles = magnets.parse(text)
+        return [
+            {
+                "kind": "count",
+                "anchor": f"{clue}-{index}",
+                "cells": [magnets.cell_name(cell) for cell in poles.line_cells(clue, index)],
+                "target": count,
+                "item": "plus" if magnets.polarity(clue) == "+" else "minus",
+            }
+            for clue, index, count in poles.clue_lines
+        ]
+    counts: list[tuple[str, list[str], int, str]] = []
+    if kind == "akari":
+        light = akari.parse(text)
+        counts = [
+            (
+                akari.cell_name(cell),
+                [akari.cell_name(c) for c in light.adjacent_open(cell)],
+                number,
+                "bulb",
+            )
+            for cell, number in light.numbered_walls()
+        ]
+    elif kind == "minesweeper":
+        mines = minesweeper.parse(text)
+        counts = [
+            (
+                minesweeper.cell_name((r, c)),
+                [minesweeper.cell_name(n) for n in mines.neighbors((r, c))],
+                number,
+                "mine",
+            )
+            for r, line in enumerate(mines.clues)
+            for c, number in enumerate(line)
+            if number is not None
+        ]
+    elif kind == "mosaic":
+        tiles = mosaic.parse(text)
+        counts = [
+            (
+                mosaic.cell_name(cell),
+                [mosaic.cell_name(c) for c in tiles.window(cell)],
+                number,
+                "black",
+            )
+            for cell in tiles.numbered
+            if (number := tiles.clues[cell[0]][cell[1]]) is not None
+        ]
+    return [
+        {
+            "kind": "count",
+            **({"anchor": surface} if kind == "mosaic" else {"surface": surface}),
+            "cells": cells,
+            "item": item,
+            "target": target,
+        }
+        for surface, cells, target, item in counts
+    ]
+
+
+def _line_status(
+    rows: Sequence[int], columns: Sequence[int], item: str, *, weighted: bool = False
+) -> list[dict[str, Any]]:
+    return [
+        {
+            "kind": "count",
+            "anchor": f"{axis}-{index}",
+            "cells": [
+                f"r{index + 1}c{offset + 1}" if axis == "row" else f"r{offset + 1}c{index + 1}"
+                for offset in range(length)
+            ],
+            "target": target,
+            "item": item,
+        }
+        | ({"weights": list(range(1, length + 1))} if weighted else {})
+        for axis, totals, length in (("row", rows, len(columns)), ("column", columns, len(rows)))
+        for index, target in enumerate(totals)
+    ]
 
 
 def _bridges(text: str, solution: Mapping[str, Any], picture: str) -> dict[str, Any]:
@@ -763,7 +1084,8 @@ def _bridges(text: str, solution: Mapping[str, Any], picture: str) -> dict[str, 
     width, height = int(root.attrib["width"]), int(root.attrib["height"])
     scale = next(iter(boxes.values()))[2]
     nodes = [
-        {"id": bridges.cell_name(cell), "total": total} for cell, total in puzzle.islands.items()
+        {"id": (name := bridges.cell_name(cell)), "total": total, "anchor": f"island-{name}"}
+        for cell, total in puzzle.islands.items()
     ]
     segments = []
     for pair in puzzle.pairs:
@@ -799,6 +1121,8 @@ def _bridges(text: str, solution: Mapping[str, Any], picture: str) -> dict[str, 
             Item("1", "Enkele brug" if nl else "Single bridge", "bridge_single", 1).to_json(),
             Item("2", "Dubbele brug" if nl else "Double bridge", "bridge_double", 2).to_json(),
         ],
+        # Auto-mark here only colours the islands; there are no squares to cross.
+        "autoMark": {"default": True, "mark": "cross", "onPlace": []},
         "placement": {"blocked": []},
         "givens": {},
         "solution": {
@@ -873,11 +1197,24 @@ def _slitherlink(text: str, solution: Mapping[str, Any], picture: str) -> dict[s
         "size": [puzzle.size, puzzle.size],
         "playable": True,
         "palette": [Item("1", "Lijn" if nl else "Line", None, 1, "─", swatch.to_svg()).to_json()],
+        "autoMark": {"default": True, "mark": "cross", "onPlace": []},
+        "status": [
+            {
+                "kind": "count",
+                "anchor": slitherlink.cell_name(cell),
+                "cells": list(puzzle.cell_edges(cell)),
+                "target": number,
+                "item": "1",
+            }
+            for cell, number in puzzle.numbered()
+        ],
         "placement": {"blocked": []},
         "givens": {},
         "solution": {name: "1" for name, _first, _second in puzzle.edges() if solution.get(name)},
         "links": {
-            "nodes": [{"id": slitherlink.point_name(point_at)} for point_at in puzzle.points()],
+            "nodes": [
+                {"id": slitherlink.point_name(point_at), "max": 2} for point_at in puzzle.points()
+            ],
             "segments": segments,
             "instructions": (
                 "Tik op een rasterlijn om hem te tekenen en nog eens om hem weg te halen. "
