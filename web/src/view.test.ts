@@ -763,18 +763,16 @@ describe("palette", () => {
   it("prefers a specific exceeded-line warning to a generic peer conflict", () => {
     const root = mount({
       family: "tents",
-      palette: [{ id: "1", label: "Tent", symbol: "T" }],
+      palette: [{ id: "tent", label: "Tent", symbol: "T" }],
       placement: { perCell: 1, blocked: [] },
       peers: [{ cells: ["r1c1", "r1c2"] }],
       status: [{
-        kind: "count", anchor: "row-0", cells: ["r1c1", "r1c2"], item: "1", target: 1,
+        kind: "count", anchor: "row-0", cells: ["r1c1", "r1c2"], item: "tent", target: 1,
       }],
     });
     press(root, "ArrowRight");
-    press(root, "1");
     press(root, "Enter");
     press(root, "ArrowRight");
-    press(root, "1");
     press(root, "Enter");
     expect(root.querySelector(".verdict")?.textContent).toBe("Row 1 allows only 1.");
   });
