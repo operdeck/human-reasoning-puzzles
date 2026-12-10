@@ -48,7 +48,6 @@ FAMILY_LABELS = {
     "bridges": "Bridges",
     "hitori": "Hitori",
     "slitherlink": "Slitherlink",
-    "logicgrid": "Logic grid",
     "rooms": "Rooms",
 }
 FIRST_CATEGORY = "demo"
@@ -63,7 +62,6 @@ SECTION_PREVIEWS = {
     "Queens": "queens_3_7x7-solution.png",
     "Sudoku": "sudoku_16_4x4_kropki_consecutive_thermometers.png",
     "Star Battle": "starbattle_2_8x8-solution.png",
-    "Logic grid": "logicgrid_1_3x3-solution.png",
     "Tents and Trees": "tents_3_4x4-solution.png",
     "Akari": "akari_1_6x6-solution.png",
     "Towers": "towers_2_5x5-solution.png",

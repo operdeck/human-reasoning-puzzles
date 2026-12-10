@@ -223,20 +223,20 @@ describe("renderPages", () => {
   it("caveats a section whose puzzles have no browser player yet", () => {
     const unplayable = {
       ...sudoku,
-      id: "logicgrid_1",
-      title: "Logic grid",
-      family: "logicgrid",
-      familyLabel: "Logic grid",
-      section: "Logic grid",
+      id: "constellation_1",
+      title: "Constellation",
+      family: "constellation",
+      familyLabel: "Constellation",
+      section: "Constellation",
       playable: false,
-      unsupported: "The logic grid needs its own matrix view.",
-      rules: ["Use the clues to match every item of each category."],
+      unsupported: "This family has no browser player yet.",
+      rules: ["Join every star so each line crosses exactly one other."],
     };
     const files = renderPages({ index: { ...index, puzzles: [unplayable] }, built: shell });
     const home = pageFor(files, "index.html");
     expect(home).toContain(
       '<p class="family-caveat"><strong>Not playable online yet.</strong> ' +
-        "The logic grid needs its own matrix view.</p>",
+        "This family has no browser player yet.</p>",
     );
     expect(home).toContain("<h3>How to play</h3>");
     // A section with one playable puzzle speaks through that puzzle's badge instead.

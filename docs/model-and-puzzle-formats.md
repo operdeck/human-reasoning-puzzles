@@ -53,7 +53,6 @@ for player-facing ratings.
 | Murdoku | Person | One square per person; at most one person per square, row, and column; clue predicates are relations/counts. |
 | Tectonic / Suguru | Cell | Domain 1 through the size of its region; each value exactly once per region; equal values at most once in every eight-neighbor pair. |
 | Queens / Star Battle | Region for one star; cell for multiple stars | One star: one cell per region, row, and column, with at most one queen per 2×2 window. Multiple stars: Boolean star/empty cells, exact counts per row, column, and region, and at most one star per 2×2 window. One star uses the Queens name and queen piece. |
-| Zebra logic grid | Item | Each item chooses one position; each category has exactly one item per position; pair clues are relations. |
 | Rooms | Person | Clues in the shared expression language; one room per person; one `COUNT` per room capacity; a count per "in an area", "how many people" or "alone" clue; a relation for sharing a room, beside and direction. |
 | Binairo / Tango | Cell | Boolean cell; half of each value per row/column; no three equal in a window; all rows and columns differ. Tango adds equal/different relations. |
 | Tents and Trees | Cell | Boolean tent/empty; row/column counts; exactly one orthogonal tent neighbor per tree; tents do not touch, including diagonally. |
@@ -268,25 +267,6 @@ same generator; required size, tier and output options are listed by
 ### Tectonic / Suguru
 
 `Family:` is `suguru` or the alias `tectonic`. Add an optional N×N `Givens:` section of `.` or values. A cell's domain is 1 through the size of its region; each value appears once in that region, and equal values may not occupy cells that touch by side or corner.
-
-## Zebra-style logic grids
-
-A logic grid has no spatial board. Each category lists N distinct items; every item chooses one position from 1 through N, and each category uses every position exactly once:
-
-```text
-Family: logicgrid
-Size: 3
-Categories:
-resident: Ada Ben Cal
-color: red blue green
-pet: cat dog fox
-Clues:
-same Ada red
-left_of dog green
-next_to Ben fox
-```
-
-Supported relation words are `same`, `different`, `left_of`, `before`, and `next_to`. `left_of`/`before` mean an earlier position; `next_to` means consecutive positions. Every clue names items from different or the same declared categories, as allowed by the relation.
 
 ## Rooms
 

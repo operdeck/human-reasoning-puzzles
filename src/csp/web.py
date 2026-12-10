@@ -83,9 +83,6 @@ LICENSE = (
 )
 CELL = re.compile(r'<rect id="r(\d+)c(\d+)" class="cell"')
 DIGITS = frozenset({"sudoku", "calcudoku", "futoshiki", "suguru", "towers", "kakuro"})
-UNSUPPORTED = {
-    "logicgrid": "The logic grid needs its own matrix view.",
-}
 
 
 @dataclass(frozen=True)
@@ -662,8 +659,6 @@ def _family(
             },
         }
         return out | _rooms(text, solution, picture)
-    if kind in UNSUPPORTED:
-        return out | {"playable": False, "unsupported": UNSUPPORTED[kind]}
     if kind == "slitherlink":
         return out | _slitherlink(text, solution, picture)
     if kind == "bridges":
@@ -1277,7 +1272,6 @@ SECTION_RULES: dict[str, list[str]] = {
     "Kakurasu": [FAMILY_RULES["kakurasu"]],
     "Kakuro": [FAMILY_RULES["kakuro"]],
     "Killer Sudoku": [SUDOKU_RULES["en"]["base"], SUDOKU_RULES["en"]["killer"]],
-    "Logic grid": [FAMILY_RULES["logicgrid"]],
     "Magnets": [FAMILY_RULES["magnets"]],
     "Map": [FAMILY_RULES["map"]],
     "Minesweeper": [FAMILY_RULES["minesweeper"]],

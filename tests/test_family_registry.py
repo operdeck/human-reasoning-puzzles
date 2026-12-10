@@ -9,7 +9,6 @@ from csp.puzzlefile import KINDS, detect
         ("queens", "starbattle"),
         ("suguru", "suguru"),
         ("tectonic", "suguru"),
-        ("logicgrid", "logicgrid"),
         ("rooms", "rooms"),
         ("starbattle", "starbattle"),
         ("binairo", "binairo"),
