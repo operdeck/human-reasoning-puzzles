@@ -95,7 +95,7 @@ Full workflow, options and traps: [workflow notes](references/workflow.md).
 8. For Murdoku, stop and use `.github/skills/murdoku-puzzle-generator/`; never
    change Murdoku examples, skills, tools or behavior here.
 
-## Auto-mark feedback for a new family
+## Auto-mark clue status for a new family
 
 Auto-mark reports a printed clue's state from the entries on the board only, never
 from the solution: **red** when they already break the clue, **green** only when a
