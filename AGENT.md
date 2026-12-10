@@ -415,8 +415,9 @@ direction: the benchmark imports `csp`, never the other way round.
    a matching pure state branch in `web/src/game.ts` and `view.ts`; key
    `placed` by item when the containers are not cells. The plan's hit areas and
    slot geometry come from the exporter; no family name or rule may appear in
-   `web/src/*.ts`. Every family must be playable or carry an explicit
-   `UNSUPPORTED` reason.
+   `web/src/*.ts`. Every family ships playable; the player still understands a
+   bundle with `playable: false` and an `unsupported` reason, for a family that
+   has no board to show yet.
 9. Pitfalls every new family has met, each now covered by a shared tool:
    - **Assign givens last.** `Model.assign` only propagates through the
      constraints that exist when it runs, so givens set while the cells are

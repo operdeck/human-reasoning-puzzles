@@ -196,9 +196,10 @@ Bundles include:
   these steps.
 
 For published solved puzzles, `deductive: false` marks those graded `what_if`:
-this solver needs its trial rule. Unsupported families have `playable: false`
-and an `unsupported` reason. The TypeScript bundle and link types are defined
-in `web/src/game.ts`.
+this solver needs its trial rule. A bundle may still carry `playable: false` and
+an `unsupported` reason for a family the site cannot host yet, and the player then
+shows that reason instead of a board; every published family is playable. The
+TypeScript bundle and link types are defined in `web/src/game.ts`.
 
 Bridges exports a generic `links` interaction: numbered `nodes` and `segments`
 with endpoints, allowed values, SVG drawings, hit targets and mutually exclusive

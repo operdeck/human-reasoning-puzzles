@@ -7,8 +7,9 @@ meanings to read beside the board. The board itself is the interactive SVG
 from `picture`, written next to the bundle.
 
 A bundle's `solution` maps a cell id (`r1c1` is top left) to a palette item;
-cells it leaves out stay empty. Families that cannot be played yet still get a
-bundle, with `playable` false, so the site can show them read-only.
+cells it leaves out stay empty. Every family the exporter writes is playable; a
+bundle may still say `playable` false with a reason, and the player shows that
+instead of a board.
 """
 
 import re
