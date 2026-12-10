@@ -103,6 +103,7 @@ list of supported puzzle families.
 </tr>
 <tr>
 <td><strong><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-logic-grid">Zebra logic grid</a></strong><br>Use clues to match items across categories.<br><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-logic-grid"><img src="docs/images/logicgrid_1_3x3-solution.png" width="150" alt="Solved logic grid"></a></td>
+<td><strong><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-battleships">Battleships</a></strong><br>Place the fleet without ships touching, matching every line's ship count.<br><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-battleships"><img src="docs/images/battleships_2_8x8_fleet-solution.png" width="150" alt="Solved Battleships puzzle"></a></td>
 <td><strong><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-tents-and-trees">Tents and Trees</a></strong><br>Pair each tree with a tent, while satisfying line counts.<br><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-tents-and-trees"><img src="docs/images/tents_3_4x4-solution.png" width="150" alt="Solved Tents and Trees puzzle"></a></td>
 <td><strong><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-akari">Light Up / Akari</a></strong><br>Light every open cell without bulbs seeing each other.<br><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-akari"><img src="docs/images/akari_1_6x6-solution.png" width="150" alt="Solved Akari puzzle"></a></td>
 </tr>

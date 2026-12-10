@@ -103,6 +103,12 @@ export interface Bundle {
   pairs?: { cells: [CellId, CellId]; op: "less" | "double" | "equal" | "different" | "consecutive" }[];
   limits?: { cells: CellId[]; item: string; target: number }[];
   pathAdjacency?: "king" | "orthogonal";
+  /**
+   * Palette items whose touching cells draw as one continuous shape: the player
+   * swaps each cell's drawing for the segment its neighbours call for, so a run
+   * reads as one ship with a rounded bow and stern. `shapes` holds the six SVGs.
+   */
+  joins?: { item: string; shapes: Record<string, string> }[];
   tilePairs?: { cells: [CellId, CellId]; items: [string, string]; key: [number, number] }[];
   regionBorders?: [string, string][];
   filledAfterEmpty?: Record<CellId, CellId>;
@@ -380,6 +386,40 @@ export function autoMarks(bundle: Bundle, state: State): Set<CellId> {
   for (const cell of Object.keys(pieces)) marks.delete(cell);
   for (const cell of bundle.placement?.blocked ?? []) marks.delete(cell);
   return marks;
+}
+
+/**
+ * Which drawing a cell of a joined item shows: the segment its orthogonal
+ * neighbours call for. A run of ships grows a rounded bow and stern this way,
+ * while the palette button stays one plain square.
+ */
+export function joinedShape(
+  bundle: Bundle,
+  state: State,
+  cell: CellId,
+  item: string,
+): "single" | "middle" | "north" | "south" | "east" | "west" | null {
+  if (!bundle.joins?.some((join) => join.item === item)) return null;
+  const pieces = occupied(bundle, state);
+  const [row, col] = parseCell(cell);
+  const holds = (dr: number, dc: number) => pieces[cellId(row + dr, col + dc)] === item;
+  const north = holds(-1, 0);
+  const south = holds(1, 0);
+  const west = holds(0, -1);
+  const east = holds(0, 1);
+  // A cell with a neighbour in both directions is a bend, which no ship may be:
+  // draw it as a middle segment and leave the conflict to the clash outline.
+  if ((north || south) && (west || east)) return "middle";
+  if (north || south) {
+    if (north && south) return "middle";
+    // The cap faces away from the neighbour: a ship growing south has its bow north.
+    return north ? "south" : "north";
+  }
+  if (west || east) {
+    if (west && east) return "middle";
+    return west ? "east" : "west";
+  }
+  return "single";
 }
 
 /**

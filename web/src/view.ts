@@ -10,6 +10,7 @@ import {
   locked,
   occupied,
   parseCell,
+  joinedShape,
   place,
   placementConflict,
   restore,
@@ -93,6 +94,12 @@ export function footerParagraphs(license: string, family: string): HTMLElement[]
   // The puzzle family is Manuel Garand's invention; say so wherever one of his boards stands.
   if (family === "murdoku") paragraphs.push(creditLine());
   return paragraphs;
+}
+
+/** Parse one exported icon or segment; a parser may hand back a plain element. */
+function parseSvg(markup: string): SVGSVGElement | null {
+  const node = new DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
+  return node.tagName.toLowerCase() === "svg" ? (node as unknown as SVGSVGElement) : null;
 }
 
 function svgEl(tag: string, attrs: Record<string, string | number> = {}): SVGElement {
@@ -229,6 +236,7 @@ export class PuzzleView {
   private currentTooltip: CellTooltip | null = null;
   private overlay!: SVGGElement;
   private icons = new Map<string, SVGSVGElement>();
+  private joinShapes = new Map<string, Map<string, SVGSVGElement>>();
   private paletteButtons = new Map<string, HTMLButtonElement>();
   private mineCount = el("p", { className: "mine-counter" });
   private verdict = el("p", { className: "verdict" });
@@ -989,8 +997,16 @@ export class PuzzleView {
     }
     for (const item of this.bundle.palette ?? []) {
       if (!item.svg) continue;
-      const parsed = new DOMParser().parseFromString(item.svg, "image/svg+xml").documentElement;
-      if (parsed instanceof SVGSVGElement) this.icons.set(item.id, parsed);
+      const parsed = parseSvg(item.svg);
+      if (parsed) this.icons.set(item.id, parsed);
+    }
+    for (const join of this.bundle.joins ?? []) {
+      const shapes = new Map<string, SVGSVGElement>();
+      for (const [shape, markup] of Object.entries(join.shapes)) {
+        const parsed = parseSvg(markup);
+        if (parsed) shapes.set(shape, parsed);
+      }
+      this.joinShapes.set(join.item, shapes);
     }
     if (this.bundle.assign) {
       this.setUpAssign(svg);
@@ -1444,6 +1460,7 @@ export class PuzzleView {
       }
     }
     parts.push(...this.statusOutlines());
+    parts.push(...this.clashOutlines());
     const struck = struckNotes(this.bundle, state);
     for (const [cell, items] of Object.entries(state.notes)) {
       if (!(cell in state.placed)) parts.push(this.notes(cell, items, struck.get(cell)));
@@ -1499,6 +1516,45 @@ export class PuzzleView {
       }));
     }
     this.overlay.replaceChildren(...parts);
+  }
+
+  /**
+   * Where two touching pieces break a rule that says they may not sit next to each
+   * other, ringed in red while Auto-mark is on: battleships that touch, tents that
+   * touch, two equal knights. Only pairs are drawn, so a whole crowded row is not
+   * painted red for one duplicate.
+   */
+  private clashOutlines(): SVGElement[] {
+    if (!this.state.auto) return [];
+    const parts: SVGElement[] = [];
+    const pieces = occupied(this.bundle, this.state);
+    const done = new Set<string>();
+    for (const group of this.bundle.peers ?? []) {
+      if (group.cells.length !== 2) continue;
+      const [first, second] = group.cells;
+      const item = pieces[first];
+      if (item === undefined || pieces[second] !== item) continue;
+      if (group.items && !group.items.includes(item)) continue;
+      const key = [first, second].sort().join("|");
+      if (done.has(key)) continue;
+      done.add(key);
+      const cells = group.cells.filter((cell) => this.boxes.has(cell));
+      if (cells.length < 2) continue;
+      const group_ = svgEl("g", { class: "clash" });
+      const detail = group.description ? ` (${group.description})` : "";
+      const title = svgEl("title");
+      title.textContent = this.bundle.language === "nl"
+        ? `Deze twee stukken botsen${detail}.`
+        : `These two pieces conflict${detail}.`;
+      group_.append(title);
+      for (const cell of cells) {
+        const { x, y, w, h } = this.boxes.get(cell)!;
+        group_.append(svgEl("rect", { class: "tint", x, y, width: w, height: h }));
+      }
+      group_.append(svgEl("path", { class: "edge", d: this.scopeEdge(cells) }));
+      parts.push(group_);
+    }
+    return parts;
   }
 
   /**
@@ -1619,15 +1675,21 @@ export class PuzzleView {
     const { x, y, w, h } = this.boxes.get(cell)!;
     const item = this.bundle.palette?.find((candidate) => candidate.id === itemId);
     const group = svgEl("g", { class: "piece" });
-    const icon = this.icons.get(itemId);
+    // A joined item grows into the segment its neighbours ask for, so a run of
+    // ships reads as a ship rather than a row of squares.
+    const shape = joinedShape(this.bundle, this.state, cell, itemId);
+    const join = shape ? this.joinShapes.get(itemId)?.get(shape) : undefined;
+    const icon = join ?? this.icons.get(itemId);
     const labelled = this.bundle.placement?.perItem === 1;
     if (icon) {
       const size = Math.min(w, h) * (labelled ? 0.6 : 0.92);
       const copy = icon.cloneNode(true) as SVGSVGElement;
       copy.setAttribute("x", String(x + (w - size) / 2));
       copy.setAttribute("y", String(labelled ? y + h * 0.06 : y + (h - size) / 2));
-      copy.setAttribute("width", String(size));
-      copy.setAttribute("height", String(size));
+      // Inline, so the board's own `width: 100%` rule cannot stretch the piece.
+      copy.style.width = `${size}px`;
+      copy.style.height = `${size}px`;
+      if (join && shape) copy.setAttribute("data-join", shape);
       group.append(copy);
     }
     if (labelled) {
