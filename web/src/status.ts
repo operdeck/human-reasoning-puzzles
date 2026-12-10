@@ -34,6 +34,12 @@ export type StatusRule = RuleBase &
         target: number;
         anchor: string;
       }
+    | {
+        kind: "pair";
+        cells: CellId[];
+        op: "less" | "greater" | "double" | "equal" | "different" | "consecutive";
+        anchor: string;
+      }
     | { kind: "matches"; cells: CellId[]; items: string[][]; target: number; anchor: string }
     | { kind: "runs"; cells: CellId[]; runs: number[]; item: string; anchor: string }
     | { kind: "binary"; cells: CellId[]; axis: "row" | "column"; anchor: string }
@@ -74,6 +80,17 @@ function counted(bundle: Bundle, state: State, rule: Extract<StatusRule, { kind:
   const pieces = occupied(bundle, state);
   return rule.cells.reduce((total, cell, index) =>
     total + (pieces[cell] === rule.item ? (rule.weights?.[index] ?? 1) : 0), 0);
+}
+
+/** Whether two digits keep a relation a printed sign states. */
+function pairHolds(op: string, first: number, second: number): boolean {
+  if (op === "less") return first < second;
+  if (op === "greater") return first > second;
+  if (op === "consecutive") return Math.abs(first - second) === 1;
+  if (op === "double") return Math.max(first, second) === 2 * Math.min(first, second);
+  if (op === "equal") return first === second;
+  if (op === "different") return first !== second;
+  return true;
 }
 
 function lineTotal(kind: "skyscraper" | "sandwich" | "arrow" | "parity", values: number[]): number {
@@ -204,6 +221,14 @@ export function clueStatuses(bundle: Bundle, state: State): ClueStatus[] {
       add([], met, rule.anchor, undefined, rule.met === false);
       continue;
     }
+    if (rule.kind === "pair") {
+      const [first, second] = digits(bundle, state, rule.cells);
+      if (first === null || second === null) continue;
+      // A sign is only ever coloured when its digits break it: a satisfied sign says
+      // nothing about whether its numbers are right.
+      if (!pairHolds(rule.op, first, second)) add([], false, rule.anchor);
+      continue;
+    }
     const values = digits(bundle, state, rule.cells).filter((value): value is number => value !== null);
     if (values.length !== rule.cells.length) continue;
     const met = rule.kind === "cage" ? cageHolds(rule, values) : lineTotal(rule.kind, values) === rule.target;
@@ -275,6 +300,15 @@ export function clueConflict(bundle: Bundle, state: State, cell: CellId): string
         return bundle.language === "nl"
           ? `${location} staat er maximaal ${rule.target} toe.`
           : `${location} allows only ${rule.target}.`;
+      }
+      continue;
+    }
+    if (rule.kind === "pair") {
+      if (!rule.cells.includes(cell)) continue;
+      const [first, second] = digits(bundle, state, rule.cells);
+      if (first !== null && second !== null && !pairHolds(rule.op, first, second)) {
+        return said(bundle, "These two digits break the printed sign.",
+          "Deze twee cijfers breken het getekende teken.");
       }
       continue;
     }
