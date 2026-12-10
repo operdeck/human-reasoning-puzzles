@@ -552,12 +552,6 @@ def test_dutch_murdoku_is_worded_in_dutch(exported):
     assert all(item["svg"].startswith("<svg") for item in bundle["palette"])
 
 
-def test_logic_grids_are_listed_but_not_playable(exported):
-    bundle = _bundle(exported, "logicgrid_1_3x3")
-    assert not bundle["playable"]
-    assert bundle["unsupported"]
-
-
 def test_battleships_exports_ship_segments_so_a_run_reads_as_one_ship(exported):
     bundle = _bundle(exported, "battleships_1_6x6_fleet")
     (join,) = bundle["joins"]

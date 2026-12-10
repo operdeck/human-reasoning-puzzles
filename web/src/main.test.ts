@@ -27,18 +27,18 @@ const puzzles = [
     playable: true,
   },
   {
-    id: "logicgrid_1",
+    id: "constellation_1",
     number: 2,
-    section: "Logic grid",
-    title: "Logic grid",
-    family: "logicgrid",
-    familyLabel: "Logic grid",
+    section: "Constellation",
+    title: "Constellation",
+    family: "constellation",
+    familyLabel: "Constellation",
     size: [3, 3],
     grade: "single",
-    static: "logicgrid_1.svg",
-    rules: ["Use the clues to match every item of each category with exactly one other."],
+    static: "constellation_1.svg",
+    rules: ["Join every star so each line crosses exactly one other."],
     playable: false,
-    unsupported: "The logic grid needs its own matrix view.",
+    unsupported: "This family has no browser player yet.",
   },
 ];
 
@@ -133,7 +133,7 @@ describe("puzzle index", () => {
     // Only a Murdoku family carries the credit.
     familyLink("Next").click();
     await settle();
-    expect(document.querySelector(".family h2")?.textContent).toBe("Logic grid");
+    expect(document.querySelector(".family h2")?.textContent).toBe("Constellation");
     expect(document.querySelector(".family-rules .credit")).toBeNull();
   });
 
@@ -155,14 +155,14 @@ describe("puzzle index", () => {
   });
 
   it("opens the index at a #family- link with that family under the wheel", async () => {
-    window.history.replaceState(null, "", "/human-reasoning-puzzles/#family-logic-grid");
+    window.history.replaceState(null, "", "/human-reasoning-puzzles/#family-constellation");
     const scrolled = vi.fn();
     HTMLElement.prototype.scrollIntoView = scrolled;
     await openIndex();
     expect([...document.querySelectorAll(".family")].map((node) => node.id))
-      .toEqual(["family-logic-grid"]);
-    expect(document.querySelector(".family h2")?.textContent).toBe("Logic grid");
-    expect(document.querySelector(".wheel-status")?.textContent).toBe("Logic grid");
+      .toEqual(["family-constellation"]);
+    expect(document.querySelector(".family h2")?.textContent).toBe("Constellation");
+    expect(document.querySelector(".wheel-status")?.textContent).toBe("Constellation");
     await vi.waitFor(() => expect(scrolled).toHaveBeenCalled());
     expect(scrolled.mock.contexts[0]).toBe(document.getElementById("puzzle-families"));
     expect(renderPuzzle).not.toHaveBeenCalled();
@@ -193,7 +193,7 @@ describe("puzzle index", () => {
     const caveat = document.querySelector<HTMLElement>(".family-rules .family-caveat")!;
     expect(caveat.querySelector("strong")?.textContent).toBe("Not playable online yet.");
     expect(caveat.textContent).toBe(
-      "Not playable online yet. The logic grid needs its own matrix view.",
+      "Not playable online yet. This family has no browser player yet.",
     );
     // The rules still show: a reader can learn the family before a player exists.
     expect(document.querySelector(".family-rules h3")?.textContent).toBe("How to play");
@@ -280,10 +280,10 @@ describe("puzzle index", () => {
     expect([...nav.querySelectorAll("a")].map((node) => node.textContent))
       .toEqual(["‹ Previous family", "Next family ›"]);
     // Two families: either side of the first one is the other, and the addresses follow.
-    expect(familyLink("Previous").getAttribute("href")).toBe("#family-logic-grid");
-    expect(familyLink("Next").getAttribute("href")).toBe("#family-logic-grid");
-    expect(familyLink("Next").getAttribute("aria-label")).toBe("Next family: Logic grid");
-    expect(familyLink("Next").title).toBe("Logic grid");
+    expect(familyLink("Previous").getAttribute("href")).toBe("#family-constellation");
+    expect(familyLink("Next").getAttribute("href")).toBe("#family-constellation");
+    expect(familyLink("Next").getAttribute("aria-label")).toBe("Next family: Constellation");
+    expect(familyLink("Next").title).toBe("Constellation");
     expect(links.querySelector(".repo-link a")?.textContent).toBe("GitHub");
     // The wheel keeps its own stepper as well.
     expect(document.querySelectorAll(".wheel-controls .wheel-step")).toHaveLength(2);
@@ -295,8 +295,8 @@ describe("puzzle index", () => {
     const wheel = document.querySelector(".wheel-spin");
     familyLink("Next").click();
     await settle();
-    expect(document.querySelector(".family h2")?.textContent).toBe("Logic grid");
-    expect(window.location.hash).toBe("#family-logic-grid");
+    expect(document.querySelector(".family h2")?.textContent).toBe("Constellation");
+    expect(window.location.hash).toBe("#family-constellation");
     // A plain click turns the wheel rather than rebuilding the index.
     expect(document.querySelector(".wheel-spin")).toBe(wheel);
     expect(familyLink("Next").getAttribute("href")).toBe("#family-murdoku-demo");
@@ -308,10 +308,10 @@ describe("puzzle index", () => {
     await openIndex();
     document.querySelector<HTMLButtonElement>(".wheel-spin")!.click();
     await settle();
-    expect(document.querySelector(".family h2")?.textContent).toBe("Logic grid");
-    expect(document.querySelector(".wheel-status")?.textContent).toBe("Logic grid");
+    expect(document.querySelector(".family h2")?.textContent).toBe("Constellation");
+    expect(document.querySelector(".wheel-status")?.textContent).toBe("Constellation");
     expect(document.querySelectorAll(".puzzle-list a")).toHaveLength(1);
-    expect(window.location.hash).toBe("#family-logic-grid");
+    expect(window.location.hash).toBe("#family-constellation");
   });
 
   it("uses a section's card picture instead of its representative's static one", async () => {
@@ -332,7 +332,7 @@ describe("puzzle index", () => {
     familyLink("Next").click();
     await settle();
     expect(new URL(document.querySelector<HTMLImageElement>(".family-thumbnail")!.src).pathname)
-      .toBe("/human-reasoning-puzzles/puzzles/logicgrid_1.svg");
+      .toBe("/human-reasoning-puzzles/puzzles/constellation_1.svg");
   });
 
   it("keeps puzzle links usable and reports a failed group preview", async () => {
@@ -378,10 +378,10 @@ describe("puzzle index", () => {
 
   it("lets an explicit hash override a prerendered puzzle's initial id", async () => {
     document.getElementById("app")!.dataset.puzzleId = "first-case";
-    window.history.replaceState(null, "", "/human-reasoning-puzzles/p/first-case/#logicgrid_1");
+    window.history.replaceState(null, "", "/human-reasoning-puzzles/p/first-case/#constellation_1");
     await import("./main");
     await vi.waitFor(() => expect(renderPuzzle).toHaveBeenCalledOnce());
-    expect(window.location.hash).toBe("#logicgrid_1");
-    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/logicgrid_1.json"))).toBe(true);
+    expect(window.location.hash).toBe("#constellation_1");
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/constellation_1.json"))).toBe(true);
   });
 });

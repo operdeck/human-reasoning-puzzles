@@ -1772,8 +1772,6 @@ FAMILY_RULES = {
     "(across), and a run never repeats a digit.",
     "map": "Colour every region red, yellow, green or blue so that no two regions that share "
     "a border have the same colour; the dotted regions are coloured to start with.",
-    "logicgrid": "Use the clues to match every item of each category with exactly one "
-    "item of every other category.",
     "rooms": "Give every person one room. Several people may share a room, a room may stay "
     "empty, and a room never holds more than its capacity; the clues name rooms by their "
     "properties and say who is together, apart, alone or where.",

@@ -195,10 +195,7 @@ def rate(text: str, path: str = "<memory>") -> Rating:
     variable_count = len(model.variables)
     board_size = int(variable_count**0.5)
     open_share = initial_open / max(1, variable_count)
-    if grade == "relations" and (
-        (family in SMALL_RELATION_FAMILIES and variable_count <= 16)
-        or (family == "logicgrid" and variable_count <= 9)
-    ):
+    if grade == "relations" and (family in SMALL_RELATION_FAMILIES and variable_count <= 16):
         tier = "easy"
     if grade == "relations" and family in {"binairo", "tango"}:
         tier = "easy" if open_share <= 0.5 else "medium"
@@ -309,8 +306,6 @@ def _mutate(text: str, rng: random.Random, fraction: float | None = None) -> str
             candidates.append(("Givens", _grid_masker(rng, fraction)))
     if family == "minesweeper":
         candidates.append(("Clues", _grid_masker(rng, fraction)))
-    elif family == "logicgrid":
-        candidates.append(("Clues", lambda line: [] if rng.random() < fraction else line))
     if family in {"tango", "binairo"}:
         candidates.extend(
             (name, lambda line: [] if rng.random() < fraction else line)
@@ -345,7 +340,7 @@ def _add_givens(
     rng: random.Random,
     fraction: float,
 ) -> str | None:
-    """Add solution values as givens for grid families, or true clues for logic grids."""
+    """Add solution values as givens for grid families."""
     if family == "minesweeper":
         return _add_minesweeper_clues(text, solution, rng, fraction)
     if family in {"akari", "lightup"}:
@@ -354,27 +349,6 @@ def _add_givens(
         return _regenerate_tents(text, solution, rng)
     if family in {"battleships", "kakurasu"}:
         return _regenerate_count_grid(text, family, solution, rng)
-    if family == "logicgrid":
-        categories = read_sections(text).get("Categories", [])
-        groups = [line.split(":", 1)[1].split() for line in categories if ":" in line]
-        pairs = [
-            (left, right)
-            for i, group in enumerate(groups)
-            for other in groups[i + 1 :]
-            for left in group
-            for right in other
-        ]
-        clues = read_sections(text).get("Clues", [])
-        candidates = []
-        for left, right in pairs:
-            same = solution.get(left) == solution.get(right)
-            clue = f"{'same' if same else 'different'} {left} {right}"
-            if clue not in clues:
-                candidates.append(clue)
-        chosen = [clue for clue in candidates if rng.random() < fraction]
-        if not chosen and candidates:
-            chosen = [rng.choice(candidates)]
-        return _append_section(text, "Clues", chosen) if chosen else None
 
     if family not in {
         "sudoku",

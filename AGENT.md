@@ -4,6 +4,12 @@ This is the canonical repository guide for Copilot, Cline, Claude, and other
 coding agents. Read it first, then read `README.md` for the model and how the
 puzzles map onto it. Use a task-specific skill only when one applies.
 
+**Agents never merge.** Branch, commit in meaningful chunks, open the pull
+request early and stop at a green PR with its check URL. Opening, reviewing and
+merging are the human authors' responsibility, and `main` moves only when a human
+merges it — never enable auto-merge, never fast-forward `main`, and never merge
+"because CI is green".
+
 ## Intent
 
 A single constraint engine that solves many puzzle families **the way a person
@@ -95,7 +101,9 @@ as that rule's summary, so keep it to one plain sentence.
 
 ## Committing and publishing
 
-The repo is **public** (`origin` = `github.com/operdeck/human-reasoning-puzzles`).
+The repo is **public**: every tracked file is published, so keep credentials and
+private material out of it and read the git-ignored `AGENT.local.md` for anything
+machine-specific.
 
 - **Branch, commit in meaningful chunks, and open the pull request early.**
   Work on a feature branch with small, single-purpose commits. Push the first
@@ -128,11 +136,15 @@ The repo is **public** (`origin` = `github.com/operdeck/human-reasoning-puzzles`
   dropping coverage. CI prints per-test outcomes and slow-test timings.
   Local LLM-based checks that cannot run in CI, such as independent review of
   booklet or web output, may take longer but must be split into reviewable pieces.
-- **Do not sit on a push waiting for CI.** Say what is still running and give
-  the check URL, then carry on with the next step; the owner watches the build.
-- **Merge into `main` fast-forward only**, and only once CI is green.
-- **Close the issue a merged PR fixes.** A `Closes #N` line should close it on
-  merge; check afterwards and close it by hand if GitHub did not.
+- **Do not sit on a push waiting for CI.** A full run takes around half an hour:
+  say what is still running and give the check URL, then carry on with the next
+  task and poll occasionally; the owner watches the build too.
+- **Never merge, and never push `main`.** Merging is an explicit human
+  responsibility: finish with a green pull request and hand it over with the
+  check URL. Do not enable auto-merge, do not fast-forward `main`, and do not
+  merge because CI is green — report the PR and stop.
+- **Close the issue a merged PR fixes.** A `Closes #N` line closes it when the
+  owner merges; check afterwards and close it by hand only if GitHub did not.
 - **No `.docx` or `.pdf` is ever published.** The repo is public, so Word and
   PDF files are source material, not content: they stay out of commits. The
   `proprietary puzzles/` folder no longer exists and its documents are gone from
@@ -146,10 +158,15 @@ The repo is **public** (`origin` = `github.com/operdeck/human-reasoning-puzzles`
   (`examples/murder-in-the-orient-express/murdoku_orient_express.docx`) is still
   reachable (added in `4696b62`, dropped in `7126130`), so `--all` can never
   print `0` and the check gets ignored.
-- **Push as `operdeck`, without prompts:** `GIT_TERMINAL_PROMPT=0 git push
-  origin main`. The repo's local git config gets the token from
-  `gh auth token --user operdeck`; do not switch the global `gh` account, and
-  do not rely on the global credential helpers (they hang on a hidden prompt).
+- **Push without prompts, and keep the credentials local.** `GIT_TERMINAL_PROMPT=0
+  git push origin <branch>`, and push your feature branch only: `main` is the
+  owner's, so never push to it and never force-push anything. Authentication comes
+  from this machine's own setup — the git-ignored `AGENT.local.md` says how — never
+  from anything committed here.
+- **No credentials in tracked files.** A token, the account name used to
+  authenticate, a credential helper or an e-mail address stays out of `AGENT.md`,
+  the skills, the docs and the tests; notes about this machine belong in the
+  git-ignored `AGENT.local.md`.
 - **Never use shell heredocs.** `<<EOF`, `cat <<'PY'`, `git commit -F - <<...`
   and `--body-file /dev/stdin <<...` mangle input in this shell (echoed
   `heredoc>` prompts, truncated or interleaved capture), so do not use them.
@@ -415,8 +432,9 @@ direction: the benchmark imports `csp`, never the other way round.
    a matching pure state branch in `web/src/game.ts` and `view.ts`; key
    `placed` by item when the containers are not cells. The plan's hit areas and
    slot geometry come from the exporter; no family name or rule may appear in
-   `web/src/*.ts`. Every family must be playable or carry an explicit
-   `UNSUPPORTED` reason.
+   `web/src/*.ts`. Every family ships playable; the player still understands a
+   bundle with `playable: false` and an `unsupported` reason, for a family that
+   has no board to show yet.
 9. Pitfalls every new family has met, each now covered by a shared tool:
    - **Assign givens last.** `Model.assign` only propagates through the
      constraints that exist when it runs, so givens set while the cells are
@@ -510,9 +528,9 @@ Those rules are the family's, stated once in `web.SECTION_RULES` and, for all of
 Murdoku, in `web.MURDOKU_ABOUT`; a bundle's own `rules` list carries a puzzle's
 extra givens and must never stand in for the family, and `tests/test_web.py`
 fails when a published section has no description. A family the site cannot host
-yet (today only Logic grid, whose `web.UNSUPPORTED` reason says why) leads its
-block with "Not playable online yet." before the rules; a section with only some
-puzzles playable keeps the per-puzzle "not yet supported" badge instead. The
+yet leads its block with "Not playable online yet." before the rules; a section
+with only some puzzles playable keeps the per-puzzle "not yet supported" badge
+instead. The
 prerendered home page
 keeps every section as static HTML for crawlers and readers without JavaScript,
 so the full-inventory rule applies to that page and to the export, not to the
