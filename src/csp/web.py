@@ -73,7 +73,8 @@ from .story import (
 )
 
 SCHEMA = (
-    6  # 6 added the `status` clue rules; 5 added the generic `assign` block;
+    7  # 7 added `met` on status rules (digit clues report only a broken state);
+    # 6 added the `status` clue rules; 5 added the generic `assign` block;
     # 4 added `solutionSteps`; 3 replaced `conditions` with the board `key`; 2 added `deductive`
 )
 LICENSE = (
@@ -862,6 +863,12 @@ def _status(text: str, kind: str) -> list[dict[str, Any]]:
 
     A `cage` is judged only once every cell holds a digit; a `count` clue is met at its
     number and broken above it. The player decides from these, never from the solution.
+
+    A clue whose number the player has to *work out* — a cage, an arrow, a parity cell,
+    a sandwich, a visibility line — carries `met: false`: Auto-mark reports it only when
+    it is broken, because a green outline would look like "these digits are right" when
+    it only means the local sum holds. A quota the clue itself states (bulbs beside a
+    wall, ships in a line, edges around a cell) stays green at its number.
     """
     if kind == "calcudoku":
         return [
@@ -871,6 +878,7 @@ def _status(text: str, kind: str) -> list[dict[str, Any]]:
                 "op": cage.operator or "=",
                 "target": cage.target,
                 "label": cage.display_label,
+                "met": False,
             }
             for cage in calcudoku.parse(text).cages
         ]
@@ -881,6 +889,7 @@ def _status(text: str, kind: str) -> list[dict[str, Any]]:
                 "kind": "cage",
                 "cells": [sudoku.cell_name(*cell) for cell in rule.cells],
                 "target": rule.clue,
+                "met": False,
             }
             if rule.kind == "killer":
                 rules.append(data | {"op": "+", "distinct": True, "label": str(rule.clue)})
@@ -897,6 +906,7 @@ def _status(text: str, kind: str) -> list[dict[str, Any]]:
                 "distinct": True,
                 "label": str(run.total),
                 "anchor": f"{kakuro.cell_name(run.clue)}-{run.direction}",
+                "met": False,
             }
             for run in kakuro.parse(text).runs
         ]
@@ -907,6 +917,7 @@ def _status(text: str, kind: str) -> list[dict[str, Any]]:
                 "cells": [towers.cell_name(cell) for cell in clue.cells],
                 "target": clue.count,
                 "anchor": f"{clue.side}-{clue.index}",
+                "met": False,
             }
             for clue in towers.parse(text).lines
         ]

@@ -1,24 +1,44 @@
 import { occupied, parseCell, type Bundle, type CellId, type State } from "./game";
 
 /** A printed clue the exporter lets Auto-mark judge; the meaning is in the data, not here. */
-export type StatusRule =
-  | {
-      kind: "cage";
-      cells: CellId[];
-      op: "=" | "+" | "x" | "-" | "/";
-      target: number;
-      distinct?: boolean;
-      label: string;
-      anchor?: string;
-    }
-  | ({
-      kind: "count"; cells: CellId[]; item: string; target: number; weights?: number[];
-    } & ({ surface: CellId; anchor?: never } | { anchor: string; surface?: never }))
-  | { kind: "skyscraper" | "sandwich" | "arrow" | "parity"; cells: CellId[]; target: number; anchor: string }
-  | { kind: "matches"; cells: CellId[]; items: string[][]; target: number; anchor: string }
-  | { kind: "runs"; cells: CellId[]; runs: number[]; item: string; anchor: string }
-  | { kind: "binary"; cells: CellId[]; axis: "row" | "column"; anchor: string }
-  | { kind: "rectangle"; item: string; target: number };
+type RuleBase = {
+  /**
+   * Whether a satisfied clue may show as met (green). Digit clues the player has to
+   * work out export `met: false`: they report only a broken state, because green there
+   * would claim the digits are right when it only means the local sum holds.
+   */
+  met?: boolean;
+};
+
+export type StatusRule = RuleBase &
+  (
+    | {
+        kind: "cage";
+        cells: CellId[];
+        op: "=" | "+" | "x" | "-" | "/";
+        target: number;
+        distinct?: boolean;
+        label: string;
+        anchor?: string;
+      }
+    | ({
+        kind: "count";
+        cells: CellId[];
+        item: string;
+        target: number;
+        weights?: number[];
+      } & ({ surface: CellId; anchor?: never } | { anchor: string; surface?: never }))
+    | {
+        kind: "skyscraper" | "sandwich" | "arrow" | "parity";
+        cells: CellId[];
+        target: number;
+        anchor: string;
+      }
+    | { kind: "matches"; cells: CellId[]; items: string[][]; target: number; anchor: string }
+    | { kind: "runs"; cells: CellId[]; runs: number[]; item: string; anchor: string }
+    | { kind: "binary"; cells: CellId[]; axis: "row" | "column"; anchor: string }
+    | { kind: "rectangle"; item: string; target: number }
+  );
 
 export type Status = "met" | "broken";
 
@@ -126,7 +146,10 @@ export function clueStatuses(bundle: Bundle, state: State): ClueStatus[] {
   if (!state.auto) return [];
   const out: ClueStatus[] = [];
   const pieces = occupied(bundle, state);
-  const add = (cells: CellId[], met: boolean, anchor?: string, label?: string) => {
+  const add = (cells: CellId[], met: boolean, anchor?: string, label?: string, redOnly = false) => {
+    // A digit clue the player has to work out never claims to be satisfied: green there
+    // would say "these digits are right" when all it checked was one local sum.
+    if (met && redOnly) return;
     out.push({
       cells, status: met ? "met" : "broken",
       ...(anchor ? { anchor } : {}),
@@ -161,6 +184,7 @@ export function clueStatuses(bundle: Bundle, state: State): ClueStatus[] {
       const total = counted(bundle, state, rule);
       if (total < rule.target) continue;
       const met = total === rule.target;
+      if (met && rule.met === false) continue;
       out.push({
         cells: rule.surface ? [rule.surface] : [],
         anchor: rule.anchor,
@@ -177,13 +201,17 @@ export function clueStatuses(bundle: Bundle, state: State): ClueStatus[] {
       const met = rule.kind === "binary" ? !binaryConflict(bundle, rule, values, pieces)
         : rule.kind === "runs" ? runsMatch(values, rule.item, rule.runs)
         : values.filter((item, i) => rule.items[i].includes(item)).length === rule.target;
-      add([], met, rule.anchor);
+      add([], met, rule.anchor, undefined, rule.met === false);
       continue;
     }
     const values = digits(bundle, state, rule.cells).filter((value): value is number => value !== null);
     if (values.length !== rule.cells.length) continue;
     const met = rule.kind === "cage" ? cageHolds(rule, values) : lineTotal(rule.kind, values) === rule.target;
-    add(rule.anchor ? [] : rule.cells, met, rule.anchor, rule.kind === "cage" && !rule.anchor ? rule.label : undefined);
+    add(
+      rule.anchor ? [] : rule.cells, met, rule.anchor,
+      rule.kind === "cage" && !rule.anchor ? rule.label : undefined,
+      rule.met === false,
+    );
   }
   return out;
 }
