@@ -34,3 +34,6 @@ benchmark/.cache/
 
 # Draft boards from puzzle-lab murdoku-board: scratch output, never committed
 drafts/
+
+# Local agent notes: machine setup, account and credential handling, never committed
+AGENT.local.md

@@ -1,4 +1,6 @@
 Read and follow `AGENT.md`.
 Global Cline rules cover portable workflow; `AGENT.md` is the repo-specific
 source of truth and overrides them here.
+This machine's account and credential handling is in the git-ignored
+`AGENT.local.md`, not in any tracked file.
 
