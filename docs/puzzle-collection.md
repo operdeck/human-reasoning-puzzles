@@ -31,7 +31,7 @@ nondecreasing measured difficulty in both the web index and the booklet.
 ## Coverage gaps
 
 The published collection has gaps: Tectonic/Suguru has no medium board, and
-Kakuro, Kakurasu and the Zebra logic grid have no hard one; Minesweeper, Light
+Kakuro and Kakurasu have no hard one; Minesweeper, Light
 Up and Battleships have no easy board;
 Map has no medium board because its pairwise rules jump from `single` to
 `chains`; Undead and Pattern have nothing between `relations` and `what_if`.
@@ -44,7 +44,7 @@ board in between.
 
 ## Beyond deduction
 
-18 of the 215 published puzzles need this solver's *What if* trials
+18 of the 213 published puzzles need this solver's *What if* trials
 (`what_if`). `puzzle-lab rate` reports them as `deductive: false`, the web index
 badges them, and `tests/test_web.py` pins the list.
 

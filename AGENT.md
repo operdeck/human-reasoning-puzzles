@@ -432,8 +432,9 @@ direction: the benchmark imports `csp`, never the other way round.
    a matching pure state branch in `web/src/game.ts` and `view.ts`; key
    `placed` by item when the containers are not cells. The plan's hit areas and
    slot geometry come from the exporter; no family name or rule may appear in
-   `web/src/*.ts`. Every family must be playable or carry an explicit
-   `UNSUPPORTED` reason.
+   `web/src/*.ts`. Every family ships playable; the player still understands a
+   bundle with `playable: false` and an `unsupported` reason, for a family that
+   has no board to show yet.
 9. Pitfalls every new family has met, each now covered by a shared tool:
    - **Assign givens last.** `Model.assign` only propagates through the
      constraints that exist when it runs, so givens set while the cells are
@@ -527,9 +528,9 @@ Those rules are the family's, stated once in `web.SECTION_RULES` and, for all of
 Murdoku, in `web.MURDOKU_ABOUT`; a bundle's own `rules` list carries a puzzle's
 extra givens and must never stand in for the family, and `tests/test_web.py`
 fails when a published section has no description. A family the site cannot host
-yet (today only Logic grid, whose `web.UNSUPPORTED` reason says why) leads its
-block with "Not playable online yet." before the rules; a section with only some
-puzzles playable keeps the per-puzzle "not yet supported" badge instead. The
+yet leads its block with "Not playable online yet." before the rules; a section
+with only some puzzles playable keeps the per-puzzle "not yet supported" badge
+instead. The
 prerendered home page
 keeps every section as static HTML for crawlers and readers without JavaScript,
 so the full-inventory rule applies to that page and to the export, not to the

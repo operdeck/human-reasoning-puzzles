@@ -30,7 +30,6 @@ from . import (
     icons,
     kakurasu,
     kakuro,
-    logicgrid,
     magnets,
     mapcolour,
     minesweeper,
@@ -109,9 +108,6 @@ def load(text: str, kind: str) -> Puzzle:
     if kind == "suguru":
         model, suguru_puzzle = suguru.compile_puzzle(text)
         return Puzzle(kind, model, partial(suguru.render, suguru_puzzle))
-    if kind == "logicgrid":
-        model, logicgrid_puzzle = logicgrid.compile_puzzle(text)
-        return Puzzle(kind, model, partial(logicgrid.render, logicgrid_puzzle))
     if kind == "rooms":
         model, rooms_puzzle = rooms.compile_puzzle(text)
         return Puzzle(kind, model, partial(rooms.render, rooms_puzzle))
@@ -502,7 +498,6 @@ def make_image(
         "slitherlink": (slitherlink.parse, picture.slitherlink_picture),
         "towers": (towers.parse, picture.towers_picture),
         "battleships": (battleships.parse, picture.battleships_picture),
-        "logicgrid": (logicgrid.parse, picture.logicgrid_picture),
         "rooms": (rooms.parse, picture.rooms_picture),
         "sudoku": (sudoku.parse, picture.sudoku_picture),
         "calcudoku": (calcudoku.parse, picture.calcudoku_picture),

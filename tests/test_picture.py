@@ -1396,17 +1396,6 @@ def test_one_star_starbattle_picture_shows_queen_and_regions():
     assert _has(image, 1, 0, picture.INK)
 
 
-def test_logicgrid_unsolved_picture_includes_clues():
-    from csp import logicgrid
-
-    puzzle = logicgrid.parse((example("logicgrid_1_3x3.txt")).read_text())
-    image = picture.logicgrid_picture(puzzle, cell=48)
-    table_height = sum(len(items) + 1 for items in puzzle.categories.values()) * 24
-
-    assert image.height > table_height
-    assert image.getbbox() is not None
-
-
 def test_starbattle_picture_distinguishes_given_and_solved_stars():
     from csp import starbattle
 
@@ -1442,7 +1431,6 @@ def test_starbattle_picture_distinguishes_given_and_solved_stars():
         "sudoku_32_6x6_anti_king.txt",
         "suguru_1_4x4.txt",
         "starbattle_2_8x8.txt",
-        "logicgrid_1_3x3.txt",
         "binairo_3_4x4.txt",
         "tango_2_4x4.txt",
         "tents_3_4x4.txt",

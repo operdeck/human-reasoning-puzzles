@@ -53,7 +53,6 @@ from .hitori import cell_name as hitori_cell
 from .kakurasu import Puzzle as Kakurasu
 from .kakuro import Puzzle as Kakuro
 from .kakuro import cell_name as kakuro_cell
-from .logicgrid import Puzzle as LogicGrid
 from .magnets import Puzzle as Magnets
 from .magnets import cell_name as magnets_cell
 from .magnets import polarity as magnets_polarity
@@ -1978,63 +1977,6 @@ def battleships_picture(
         interactive=interactive,
         fleet=puzzle.fleet,
     )
-
-
-def logicgrid_picture(
-    puzzle: LogicGrid,
-    solution: Mapping[str, int] | None = None,
-    *,
-    cell: int = 64,
-    interactive: bool = False,
-) -> Canvas:
-    """Draw one item-to-position matrix per logic-grid category.
-
-    In the interactive variant the cell of item i of category k at position p
-    has the id `k{k}i{i}p{p}`, all counted from 1.
-    """
-    left = max(90, max(len(item) for items in puzzle.categories.values() for item in items) * 9)
-    top, row_height = cell // 2, max(34, cell // 2)
-    width = left + puzzle.size * cell + cell // 2
-    clue_lines = [
-        line
-        for clue in puzzle.clues
-        for line in textwrap.wrap(clue.label, width=max(24, (width - 16) // 8))
-    ]
-    table_height = sum(len(items) + 1 for items in puzzle.categories.values()) * row_height
-    height = top + table_height + (len(clue_lines) + 2) * row_height + cell // 2
-    canvas = Canvas(width, height)
-    size = max(10, cell // 4)
-    small = max(9, cell // 5)
-    solution = None if interactive else solution
-    y = top
-    for k, (category, items) in enumerate(puzzle.categories.items(), 1):
-        canvas.rectangle((0, y, width, y + row_height), fill=(232, 237, 244))
-        canvas.text((8, y + row_height // 2), category, INK, size, anchor="lm")
-        for position in range(1, puzzle.size + 1):
-            x = left + (position - 1) * cell
-            canvas.text((x + cell // 2, y + row_height // 2), str(position), INK, small, "mm")
-        y += row_height
-        for i, item in enumerate(items, 1):
-            canvas.text((8, y + row_height // 2), item, INK, small, anchor="lm")
-            canvas.line((left, y, left + puzzle.size * cell, y), fill=THIN, width=1)
-            for position in range(1, puzzle.size + 1):
-                x = left + (position - 1) * cell
-                canvas.rectangle((x, y, x + cell, y + row_height), outline=THIN, width=1)
-                if solution and solution.get(item) == position:
-                    side = row_height * 0.7
-                    cx, cy = x + cell / 2 + 0.5, y + row_height / 2 + 0.5
-                    area = (cx - side / 2, cy - side / 2, cx + side / 2, cy + side / 2)
-                    icons.draw(canvas, "check", area, tint=SOLVED)
-                if interactive:
-                    canvas.cell(f"k{k}i{i}p{position}", (x, y, x + cell, y + row_height))
-            y += row_height
-    y += row_height // 2
-    canvas.text((8, y), "Clues", INK, size, anchor="lt")
-    y += row_height
-    for clue_line in clue_lines:
-        canvas.text((8, y), clue_line, INK, small, anchor="lt")
-        y += row_height
-    return canvas
 
 
 def rooms_picture(
