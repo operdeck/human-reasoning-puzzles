@@ -1092,3 +1092,60 @@ describe("links board", () => {
     expect(glyph.hasAttribute("data-clue-status")).toBe(false);
   });
 });
+
+describe("printed signs", () => {
+  const BOARD = `<svg viewBox="0 0 100 100"><g class="cells">
+    <rect class="cell" id="r1c1" x="0" y="0" width="50" height="50"/>
+    <rect class="cell" id="r1c2" x="50" y="0" width="50" height="50"/>
+  </g><g class="above"><g class="sign" data-clue="sign-0"><path d="M60 20L70 30L60 40"/></g></g></svg>`;
+
+  function bundle(): Bundle {
+    return {
+      schema: 3, id: "signs", family: "not-a-hardcoded-family", title: "Signs",
+      grade: "single", deductive: true, static: "signs.svg", license: "",
+      language: "en", size: [1, 2], playable: true,
+      palette: [{ id: "1", label: "1", symbol: "1" }, { id: "2", label: "2", symbol: "2" }],
+      placement: { perCell: 1, blocked: [] },
+      autoMark: { default: true, mark: "cross", onPlace: [] },
+      status: [{
+        kind: "pair", cells: ["r1c1", "r1c2"], op: "less", anchor: "sign-0", met: false,
+      }],
+      givens: {}, solution: {}, rules: [], clues: [], key: [], question: "",
+    };
+  }
+
+  function place(root: HTMLElement, digit: string, cell: string): void {
+    [...root.querySelectorAll<HTMLButtonElement>(".palette button")]
+      .find((button) => button.textContent === digit)!
+      .click();
+    const node = root.querySelector<SVGRectElement>(`#${cell}`)!;
+    const hit = vi.spyOn(document, "elementFromPoint").mockReturnValue(node);
+    for (const type of ["pointerdown", "pointerup"]) {
+      node.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerId: 1, pointerType: "mouse", button: 0,
+      }));
+    }
+    hit.mockRestore();
+  }
+
+  it("marks a sign red only while its two digits break it", () => {
+    const root = document.createElement("main");
+    document.body.append(root);
+    new PuzzleView(bundle(), BOARD).render(root);
+    const sign = root.querySelector('[data-clue="sign-0"]')!;
+    expect(sign.hasAttribute("data-clue-status")).toBe(false);
+
+    place(root, "1", "r1c1");
+    expect(sign.hasAttribute("data-clue-status")).toBe(false);
+    place(root, "2", "r1c2");
+    expect(sign.hasAttribute("data-clue-status")).toBe(false);
+
+    place(root, "2", "r1c1");
+    expect(sign.getAttribute("data-clue-status")).toBe("broken");
+    expect(sign.getAttribute("aria-description")).toBe("Clue not satisfied");
+
+    place(root, "1", "r1c1");
+    expect(sign.hasAttribute("data-clue-status")).toBe(false);
+  });
+});
+

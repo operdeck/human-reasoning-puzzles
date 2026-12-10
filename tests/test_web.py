@@ -945,6 +945,16 @@ def test_status_rules_are_only_exported_for_printed_clues(exported):
     assert all(rule["distinct"] and rule["op"] == "+" for rule in killer)
 
 
+def test_futoshiki_signs_report_only_a_broken_relation(exported):
+    """A printed sign turns red when its two digits break it, and is never green."""
+    bundle = _bundle(exported, "futoshiki_1_5x5")
+    rules = bundle["status"]
+    assert rules and all(rule["kind"] == "pair" and rule["op"] == "less" for rule in rules)
+    assert all(rule["met"] is False and rule["anchor"].startswith("sign-") for rule in rules)
+    board = (exported / bundle["static"]).read_text()
+    assert len(re.findall(r'data-clue="sign-\d+"', board)) == len(rules)
+
+
 # A clue whose number the player has to work out may never turn green: a matching
 # sum does not make the digits right, only a quota the clue itself states does.
 DIGIT_CLUES = (

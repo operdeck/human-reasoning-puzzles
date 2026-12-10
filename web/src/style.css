@@ -478,7 +478,7 @@ footer .credit {
   box-shadow: 0 0 0 3px var(--accent);
 }
 
-.board svg {
+.board > svg {
   display: block;
   width: 100%;
   height: auto;
@@ -579,6 +579,11 @@ footer .credit {
 [data-clue-status="broken"] .clue-underline {
   stroke: #d23c3c;
   stroke-dasharray: 3 2;
+}
+
+/* A printed sign whose digits break it: the chevron draws in currentColor. */
+g.sign[data-clue-status="broken"] svg {
+  color: #d23c3c;
 }
 
 .island-status[data-clue-status="met"] ellipse {
@@ -1048,7 +1053,7 @@ dd {
     max-height: none;
   }
 
-  .board svg {
+  .board > svg {
     max-height: 62vh;
   }
 
@@ -1083,11 +1088,11 @@ dd {
     border-bottom: 1px solid var(--line);
   }
 
-  .with-clue-entries .board svg {
+  .with-clue-entries .board > svg {
     max-height: 36vh;
   }
 
-  .board.compact-board svg {
+  .board.compact-board > svg {
     max-height: none;
   }
 

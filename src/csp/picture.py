@@ -787,14 +787,16 @@ def futoshiki_picture(
         margin, arm = cell // 2, cell // 9
         # The 'less' icon points left; turn it towards the smaller cell.
         turn = {(-1, 0): 0, (0, 1): 90, (1, 0): 180, (0, -1): 270}
-        for sign in puzzle.signs:
+        for index, sign in enumerate(puzzle.signs):
             (r0, c0), (r1, c1) = sign.smaller, sign.larger
             mx = margin + (c0 + c1 + 1) * cell / 2
             my = margin + (r0 + r1 + 1) * cell / 2
             pad = arm + cell // 25
-            canvas.rectangle((mx - pad, my - pad, mx + pad, my + pad), fill=WHITE)
-            area = (mx - pad + 0.5, my - pad + 0.5, mx + pad + 0.5, my + pad + 0.5)
-            icons.draw(canvas, "less", area, tint=INK, rotate=turn[c0 - c1, r0 - r1])
+            # One anchor per sign, so the player can colour a sign whose digits break it.
+            with canvas.group(class_name="sign", clue=f"sign-{index}" if interactive else None):
+                canvas.rectangle((mx - pad, my - pad, mx + pad, my + pad), fill=WHITE)
+                area = (mx - pad + 0.5, my - pad + 0.5, mx + pad + 0.5, my + pad + 0.5)
+                icons.draw(canvas, "less", area, tint=INK, rotate=turn[c0 - c1, r0 - r1])
 
     return _number_grid(
         puzzle.size,

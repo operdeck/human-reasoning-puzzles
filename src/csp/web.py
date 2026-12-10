@@ -866,6 +866,19 @@ def _status(text: str, kind: str) -> list[dict[str, Any]]:
     it only means the local sum holds. A quota the clue itself states (bulbs beside a
     wall, ships in a line, edges around a cell) stays green at its number.
     """
+    if kind == "futoshiki":
+        return [
+            {
+                "kind": "pair",
+                "cells": [futoshiki.cell_name(sign.smaller), futoshiki.cell_name(sign.larger)],
+                "op": "less",
+                "anchor": f"sign-{index}",
+                # A relation between two digits is only ever reported when it breaks:
+                # a satisfied sign does not make the numbers right.
+                "met": False,
+            }
+            for index, sign in enumerate(futoshiki.parse(text).signs)
+        ]
     if kind == "calcudoku":
         return [
             {

@@ -184,3 +184,28 @@ describe("clue status", () => {
     expect(clueStatuses(region, with_(region, { r1c2: "r1c1", r1c3: "r1c1" }))[0].status).toBe("met");
   });
 });
+
+describe("printed signs", () => {
+  const sign = base({
+    palette: ["1", "2", "3"].map((id) => ({ id, label: id, symbol: id })),
+    status: [{
+      kind: "pair", cells: ["r1c1", "r1c2"], op: "less", anchor: "sign-0", met: false,
+    }],
+  });
+
+  it("colours a sign only when its two digits break it", () => {
+    expect(clueStatuses(sign, with_(sign, { r1c1: "2" }))).toEqual([]);
+    // A satisfied sign says nothing about the digits, so it is never green.
+    expect(clueStatuses(sign, with_(sign, { r1c1: "1", r1c2: "2" }))).toEqual([]);
+    expect(clueStatuses(sign, with_(sign, { r1c1: "2", r1c2: "1" }))).toMatchObject([
+      { anchor: "sign-0", status: "broken" },
+    ]);
+  });
+
+  it("names a broken sign when the digit that breaks it is placed", () => {
+    const state = with_(sign, { r1c1: "2", r1c2: "1" });
+    expect(clueConflict(sign, state, "r1c2")).toBe("These two digits break the printed sign.");
+    expect(clueConflict(sign, { ...state, warnings: false }, "r1c2")).toBeNull();
+  });
+});
+
