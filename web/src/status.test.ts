@@ -151,6 +151,30 @@ describe("clue status", () => {
     expect(clueStatuses(runs, with_(runs, { r1c1: "filled", r1c2: "filled" }))[0].status).toBe("broken");
   });
 
+  it("reports only a broken state for a clue the player has to work out", () => {
+    const redOnly = base({
+      palette: cage.palette,
+      status: [{
+        kind: "cage", cells: ["r1c1", "r1c2"], op: "+", target: 6, label: "6+", met: false,
+      }],
+    });
+    // Correct digits: no green, because a matching sum does not certify them.
+    expect(clueStatuses(redOnly, with_(redOnly, { r1c1: "2", r1c2: "4" }))).toEqual([]);
+    expect(clueStatuses(redOnly, with_(redOnly, { r1c1: "2", r1c2: "3" }))).toMatchObject([
+      { status: "broken" },
+    ]);
+    const mine = base({
+      palette: [{ id: "mine", label: "Mine", symbol: "*" }],
+      status: [{
+        kind: "count", surface: "r2c2", cells: ["r1c1", "r1c2"], item: "mine", target: 1, met: false,
+      }],
+    });
+    expect(clueStatuses(mine, with_(mine, { r1c1: "mine" }))).toEqual([]);
+    expect(clueStatuses(mine, with_(mine, { r1c1: "mine", r1c2: "mine" }))).toMatchObject([
+      { status: "broken" },
+    ]);
+  });
+
   it("leaves an unfinished region neutral and rejects a completed non-rectangle", () => {
     const region = base({ status: [{ kind: "rectangle", item: "r1c1", target: 3 }], givens: { r1c1: "r1c1" } });
     expect(clueStatuses(region, with_(region, { r2c1: "r1c1" }))).toEqual([]);

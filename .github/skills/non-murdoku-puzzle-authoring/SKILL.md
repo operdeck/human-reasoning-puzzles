@@ -95,6 +95,22 @@ Full workflow, options and traps: [workflow notes](references/workflow.md).
 8. For Murdoku, stop and use `.github/skills/murdoku-puzzle-generator/`; never
    change Murdoku examples, skills, tools or behavior here.
 
+## Auto-mark feedback for a new family
+
+Auto-mark reports a printed clue's state from the entries on the board only, never
+from the solution: **red** when they already break the clue, **green** only when a
+*quota the clue itself states* is met — bulbs beside a numbered wall, ships or tents
+in a line, mines or black cells in a window, an island's bridges, a line's weighted
+total, a balanced line, a completed Nonogram line, a rectangle's area, a full
+sightline.
+
+A clue whose number the player has to work out is **red-only**: export its status
+rule with `met: false` (cages, arrows, parity cells, sandwiches, visibility lines).
+A green outline there would read as "these digits are right", when all it means is
+that one local sum holds — and a satisfied clue can still be part of a wrong
+solution. Put the reasoning in `_status` in `src/csp/web.py`, keep the choice in the
+bundle, and cover it in `tests/test_web.py`.
+
 ## Feeding lessons back
 
 When authoring uncovers a general pitfall or missing capability, improve the repo

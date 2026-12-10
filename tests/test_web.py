@@ -951,6 +951,48 @@ def test_status_rules_are_only_exported_for_printed_clues(exported):
     assert all(rule["distinct"] and rule["op"] == "+" for rule in killer)
 
 
+# A clue whose number the player has to work out may never turn green: a matching
+# sum does not make the digits right, only a quota the clue itself states does.
+DIGIT_CLUES = (
+    "arrow_1_4x4",
+    "calcudoku_3_6x6",
+    "evenodd_1_4x4",
+    "kakuro_1_4x4",
+    "killer_1_4x4",
+    "sandwich_1_4x4",
+    "skyscrapersudoku_1_4x4",
+    "towers_1_4x4",
+)
+
+QUOTA_CLUES = (
+    "akari_1_6x6",
+    "battleships_1_6x6_fleet",
+    "binairo_1_8x8",
+    "kakurasu_1_4x4",
+    "magnets_1_4x4",
+    "minesweeper_3_8x8",
+    "mosaic_1_5x5",
+    "pattern_1_4x4",
+    "rectangles_1_5x5",
+    "slitherlink_1_5x5",
+    "tents_1_8x8",
+    "thermometers_1_4x4",
+    "undead_1_4x4",
+)
+
+
+@pytest.mark.parametrize("name", DIGIT_CLUES)
+def test_digit_clues_report_only_a_broken_state(exported, name):
+    rules = _bundle(exported, name)["status"]
+    assert rules and all(rule["met"] is False for rule in rules), name
+
+
+@pytest.mark.parametrize("name", QUOTA_CLUES)
+def test_quota_clues_keep_their_green(exported, name):
+    rules = _bundle(exported, name)["status"]
+    assert rules and all("met" not in rule for rule in rules), name
+
+
 def test_bridges_islands_are_met_by_the_answer_and_auto_mark_is_on(exported):
     bundle = _bundle(exported, "bridges_1_7x7")
     assert bundle["autoMark"] == {"default": True, "mark": "cross", "onPlace": []}

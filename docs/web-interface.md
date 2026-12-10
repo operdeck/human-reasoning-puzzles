@@ -31,10 +31,17 @@ repository topics, site verification and sitemap submission.
 - **Auto-mark:** available on every playable board, even when there is nothing
   extra to mark. It can cross ruled-out squares and used figure buttons, hide
   ruled-out pencil marks, light Akari squares, or strike a Map colour already
-  used by a neighbouring region. Count clues turn green at their target and
-  red above it, on the printed clue or island itself. Cages and directional sums
-  wait until full. Completed line clues use their original number or the line's
-  outside boundary; Rectangles outlines the assigned region at or above its
+  used by a neighbouring region. A clue turns **red** when the entries already
+  break it, on the printed clue or island itself. **Green** is reserved for a
+  quota the clue itself states — bulbs beside a numbered wall, ships or tents in
+  a line, stars in a row, mines or black cells in a window, loop edges around a
+  cell, an island's bridges, a line's weighted total, a balanced line, a
+  completed Nonogram line, a finished rectangle, a full sightline. A clue whose
+  number the player has to work out is **red-only**: cages (Calcudoku, Killer,
+  Kakuro), arrows, parity cells, sandwiches and visibility lines never turn green,
+  because a matching sum does not make the digits right. Cages and directional
+  sums wait until full. Completed line clues use their original number or the
+  line's outside boundary; Rectangles outlines the assigned region above its
   target area. A solid or dashed edge distinguishes the two states without
   colour. Pattern has no explicit white input: blanks and manual Crosses leave
   ordinary partly-white lines unjudged.
