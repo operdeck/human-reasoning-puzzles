@@ -1099,7 +1099,7 @@ describe("joined pieces and clashes", () => {
     <rect class="cell" id="r1c2" x="50" y="0" width="50" height="50"/>
     <rect class="cell" id="r2c1" x="0" y="50" width="50" height="50"/>
     <rect class="cell" id="r2c2" x="50" y="50" width="50" height="50"/>
-  </g></svg>`;
+  </g><g class="above"><text data-clue="row-0">2</text></g></svg>`;
   const shape = (name: string) =>
     `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" data-shape="${name}">` +
     `<circle cx="32" cy="32" r="20"/></svg>`;
@@ -1113,6 +1113,9 @@ describe("joined pieces and clashes", () => {
       placement: { perCell: 1, blocked: [] },
       autoMark: { default: true, mark: "cross", onPlace: [] },
       peers: [{ cells: ["r1c1", "r1c2"], items: ["ship"], description: "ships do not touch" }],
+      status: [{
+        kind: "count", anchor: "row-0", cells: ["r1c1", "r1c2"], item: "ship", target: 2,
+      }],
       joins: [{
         item: "ship",
         shapes: {
@@ -1181,6 +1184,31 @@ describe("joined pieces and clashes", () => {
     toggle.checked = false;
     toggle.dispatchEvent(new Event("change"));
     expect(root.querySelector(".overlay .clash")).toBeNull();
+  });
+
+  it("drops a cancelled press at once, with the clue colours back in step", () => {
+    const root = mount();
+    place(root, "r1c1", "r1c2");
+    const glyph = root.querySelector('[data-clue="row-0"]')!;
+    expect(glyph.getAttribute("data-clue-status")).toBe("met");
+
+    // Cross one ship with a long press, then cancel it: the preview must go and the
+    // row must read met again without waiting for another gesture.
+    [...root.querySelectorAll<HTMLButtonElement>(".palette button")]
+      .find((button) => button.textContent?.includes("Cross"))!
+      .click();
+    const cell = root.querySelector<SVGRectElement>("#r1c1")!;
+    const hit = vi.spyOn(document, "elementFromPoint").mockReturnValue(cell);
+    cell.dispatchEvent(new PointerEvent("pointerdown", {
+      bubbles: true, pointerId: 7, pointerType: "touch", button: 0,
+    }));
+    expect(root.querySelector(".overlay .piece")).not.toBeNull();
+    cell.dispatchEvent(new PointerEvent("pointercancel", {
+      bubbles: true, pointerId: 7, pointerType: "touch", button: 0,
+    }));
+    hit.mockRestore();
+    expect(root.querySelectorAll(".overlay .piece")).toHaveLength(2);
+    expect(glyph.getAttribute("data-clue-status")).toBe("met");
   });
 });
 

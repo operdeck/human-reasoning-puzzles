@@ -1238,10 +1238,16 @@ export class PuzzleView {
       const current = press;
       press = null;
       if (current.timer !== null) window.clearTimeout(current.timer);
-      if (current.cross !== null) {
+      if (current.cross !== null && !cancelled) {
         this.commit(this.working ?? this.history.current);
       } else if (!cancelled) {
         this.apply(current.cell);
+      } else {
+        // A cancelled press must not leave its preview behind: the board would show
+        // one state while the history holds another, and the clue colours would lag
+        // a move until the next gesture.
+        this.working = null;
+        this.redraw();
       }
       if (!cancelled && event.pointerType !== "touch") {
         this.showPointerTooltip(event.clientX, event.clientY, this.cellAt(event.clientX, event.clientY));
