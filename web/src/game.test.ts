@@ -8,6 +8,7 @@ import {
   clearCell,
   emptyState,
   History,
+  joinedShape,
   locked,
   occupied,
   place,
@@ -407,6 +408,46 @@ function digits(): Bundle {
     ],
   };
 }
+
+describe("joined shapes", () => {
+  function ships(): Bundle {
+    return {
+      ...digits(),
+      palette: [{ id: "ship", label: "Ship", symbol: "■" }],
+      joins: [{ item: "ship", shapes: { single: "<svg/>", middle: "<svg/>", north: "<svg/>", south: "<svg/>", east: "<svg/>", west: "<svg/>" } }],
+    };
+  }
+
+  function withShips(bundle: Bundle, cells: string[]) {
+    let state = emptyState(bundle);
+    for (const cell of cells) state = place(bundle, state, cell, "ship");
+    return state;
+  }
+
+  it("turns a lone piece into one shape and a run into caps", () => {
+    const bundle = ships();
+    expect(joinedShape(bundle, withShips(bundle, ["r3c1"]), "r3c1", "ship")).toBe("single");
+    const pair = withShips(bundle, ["r3c1", "r3c2"]);
+    // The cap faces away from the neighbour, like the legend's ship ends.
+    expect(joinedShape(bundle, pair, "r3c1", "ship")).toBe("west");
+    expect(joinedShape(bundle, pair, "r3c2", "ship")).toBe("east");
+    const run = withShips(bundle, ["r3c1", "r3c2", "r3c3"]);
+    expect(["r3c1", "r3c2", "r3c3"].map((cell) => joinedShape(bundle, run, cell, "ship")))
+      .toEqual(["west", "middle", "east"]);
+    const down = withShips(bundle, ["r2c1", "r3c1"]);
+    expect(joinedShape(bundle, down, "r2c1", "ship")).toBe("north");
+    expect(joinedShape(bundle, down, "r3c1", "ship")).toBe("south");
+  });
+
+  it("keeps an illegal bend plain and leaves other items alone", () => {
+    const bundle = ships();
+    const bend = withShips(bundle, ["r3c1", "r3c2", "r2c1"]);
+    expect(joinedShape(bundle, bend, "r3c1", "ship")).toBe("middle");
+    expect(joinedShape(bundle, withShips(bundle, ["r3c1"]), "r3c1", "other")).toBeNull();
+    const plain = { ...digits(), joins: undefined };
+    expect(joinedShape(plain, withShips(plain, ["r3c1"]), "r3c1", "ship")).toBeNull();
+  });
+});
 
 describe("placement conflicts", () => {
   it("can be disabled independently from auto-mark without changing placements", () => {

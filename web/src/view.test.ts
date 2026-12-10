@@ -1093,6 +1093,126 @@ describe("links board", () => {
   });
 });
 
+describe("joined pieces and clashes", () => {
+  const BOARD = `<svg viewBox="0 0 100 100"><g class="cells">
+    <rect class="cell" id="r1c1" x="0" y="0" width="50" height="50"/>
+    <rect class="cell" id="r1c2" x="50" y="0" width="50" height="50"/>
+    <rect class="cell" id="r2c1" x="0" y="50" width="50" height="50"/>
+    <rect class="cell" id="r2c2" x="50" y="50" width="50" height="50"/>
+  </g><g class="above"><text data-clue="row-0">2</text></g></svg>`;
+  const shape = (name: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" data-shape="${name}">` +
+    `<circle cx="32" cy="32" r="20"/></svg>`;
+
+  function bundle(): Bundle {
+    return {
+      schema: 3, id: "ships", family: "not-a-hardcoded-family", title: "Ships",
+      grade: "single", deductive: true, static: "ships.svg", license: "",
+      language: "en", size: [2, 2], playable: true,
+      palette: [{ id: "ship", label: "Ship", symbol: "■", svg: shape("plain") }],
+      placement: { perCell: 1, blocked: [] },
+      autoMark: { default: true, mark: "cross", onPlace: [] },
+      peers: [{ cells: ["r1c1", "r1c2"], items: ["ship"], description: "ships do not touch" }],
+      status: [{
+        kind: "count", anchor: "row-0", cells: ["r1c1", "r1c2"], item: "ship", target: 2,
+      }],
+      joins: [{
+        item: "ship",
+        shapes: {
+          single: shape("single"), middle: shape("middle"), north: shape("north"),
+          south: shape("south"), east: shape("east"), west: shape("west"),
+        },
+      }],
+      givens: {}, solution: {}, rules: [], clues: [], key: [], question: "",
+    };
+  }
+
+  function mount(): HTMLElement {
+    const root = document.createElement("main");
+    document.body.append(root);
+    new PuzzleView(bundle(), BOARD).render(root);
+    return root;
+  }
+
+  function place(root: HTMLElement, ...cells: string[]): void {
+    [...root.querySelectorAll<HTMLButtonElement>(".palette button")]
+      .find((button) => button.textContent?.includes("Ship"))!
+      .click();
+    for (const cell of cells) {
+      const node = root.querySelector<SVGRectElement>(`#${cell}`)!;
+      const hit = vi.spyOn(document, "elementFromPoint").mockReturnValue(node);
+      for (const type of ["pointerdown", "pointerup"]) {
+        node.dispatchEvent(new PointerEvent(type, {
+          bubbles: true, pointerId: 1, pointerType: "mouse", button: 0,
+        }));
+      }
+      hit.mockRestore();
+    }
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    document.body.replaceChildren();
+  });
+
+  it("draws a lone piece whole and a pair with the right caps", () => {
+    const lone = mount();
+    place(lone, "r2c2");
+    expect(lone.querySelector('[data-join="single"]')).not.toBeNull();
+    // The palette still offers one plain square.
+    expect(lone.querySelector<SVGElement>(".palette button svg")?.getAttribute("data-shape"))
+      .toBe("plain");
+
+    localStorage.clear();
+    document.body.replaceChildren();
+    const pair = mount();
+    place(pair, "r1c1", "r1c2");
+    expect(pair.querySelector('[data-join="west"]')).not.toBeNull();
+    expect(pair.querySelector('[data-join="east"]')).not.toBeNull();
+  });
+
+  it("rings touching pieces in red while Auto-mark is on", () => {
+    const root = mount();
+    place(root, "r1c1", "r1c2");
+    const clash = root.querySelector(".overlay .clash");
+    expect(clash).not.toBeNull();
+    expect(clash?.querySelector("title")?.textContent).toBe(
+      "These two pieces conflict (ships do not touch).",
+    );
+    const toggle = root.querySelector<HTMLInputElement>(".assist-controls input")!;
+    expect(toggle.checked).toBe(true);
+    toggle.checked = false;
+    toggle.dispatchEvent(new Event("change"));
+    expect(root.querySelector(".overlay .clash")).toBeNull();
+  });
+
+  it("drops a cancelled press at once, with the clue colours back in step", () => {
+    const root = mount();
+    place(root, "r1c1", "r1c2");
+    const glyph = root.querySelector('[data-clue="row-0"]')!;
+    expect(glyph.getAttribute("data-clue-status")).toBe("met");
+
+    // Cross one ship with a long press, then cancel it: the preview must go and the
+    // row must read met again without waiting for another gesture.
+    [...root.querySelectorAll<HTMLButtonElement>(".palette button")]
+      .find((button) => button.textContent?.includes("Cross"))!
+      .click();
+    const cell = root.querySelector<SVGRectElement>("#r1c1")!;
+    const hit = vi.spyOn(document, "elementFromPoint").mockReturnValue(cell);
+    cell.dispatchEvent(new PointerEvent("pointerdown", {
+      bubbles: true, pointerId: 7, pointerType: "touch", button: 0,
+    }));
+    expect(root.querySelector(".overlay .piece")).not.toBeNull();
+    cell.dispatchEvent(new PointerEvent("pointercancel", {
+      bubbles: true, pointerId: 7, pointerType: "touch", button: 0,
+    }));
+    hit.mockRestore();
+    expect(root.querySelectorAll(".overlay .piece")).toHaveLength(2);
+    expect(glyph.getAttribute("data-clue-status")).toBe("met");
+  });
+});
+
+
 describe("printed signs", () => {
   const BOARD = `<svg viewBox="0 0 100 100"><g class="cells">
     <rect class="cell" id="r1c1" x="0" y="0" width="50" height="50"/>
@@ -1148,4 +1268,3 @@ describe("printed signs", () => {
     expect(sign.hasAttribute("data-clue-status")).toBe(false);
   });
 });
-

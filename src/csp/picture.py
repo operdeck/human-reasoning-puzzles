@@ -100,6 +100,7 @@ MARK_INK = (57, 89, 66)
 MARK_ALONE = (120, 52, 138)  # cue: whoever stands here must be alone
 MARK_NOT_ALONE = (191, 92, 23)  # cue: whoever stands here must not be alone
 COUNT_SCOPE = (45, 110, 155)
+WATER = (43, 116, 178)  # the ripple in a water cell
 TONGUE = (232, 106, 126)  # the puppy's tongue, see icons.PUPPY
 # Used for regions the puzzle file gives no colour.
 PALETTE = ["#F3C8C0", "#FADFB5", "#CBE6B9", "#D8D2F0", "#C4DCF2", "#BEE5D6", "#F3EDA2",
@@ -1942,7 +1943,7 @@ def battleships_picture(
             )
             if puzzle.givens[row][col]
             else Mark("water"),
-            INK,
+            INK if puzzle.givens[row][col] else WATER,
         )
         for row in range(puzzle.size)
         for col in range(puzzle.size)
