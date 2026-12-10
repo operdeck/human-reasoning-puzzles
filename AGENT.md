@@ -4,6 +4,12 @@ This is the canonical repository guide for Copilot, Cline, Claude, and other
 coding agents. Read it first, then read `README.md` for the model and how the
 puzzles map onto it. Use a task-specific skill only when one applies.
 
+**Agents never merge.** Branch, commit in meaningful chunks, open the pull
+request early and stop at a green PR with its check URL. Opening, reviewing and
+merging are the human authors' responsibility, and `main` moves only when a human
+merges it — never enable auto-merge, never fast-forward `main`, and never merge
+"because CI is green".
+
 ## Intent
 
 A single constraint engine that solves many puzzle families **the way a person
@@ -128,11 +134,15 @@ The repo is **public** (`origin` = `github.com/operdeck/human-reasoning-puzzles`
   dropping coverage. CI prints per-test outcomes and slow-test timings.
   Local LLM-based checks that cannot run in CI, such as independent review of
   booklet or web output, may take longer but must be split into reviewable pieces.
-- **Do not sit on a push waiting for CI.** Say what is still running and give
-  the check URL, then carry on with the next step; the owner watches the build.
-- **Merge into `main` fast-forward only**, and only once CI is green.
-- **Close the issue a merged PR fixes.** A `Closes #N` line should close it on
-  merge; check afterwards and close it by hand if GitHub did not.
+- **Do not sit on a push waiting for CI.** A full run takes around half an hour:
+  say what is still running and give the check URL, then carry on with the next
+  task and poll occasionally; the owner watches the build too.
+- **Never merge, and never push `main`.** Merging is an explicit human
+  responsibility: finish with a green pull request and hand it over with the
+  check URL. Do not enable auto-merge, do not fast-forward `main`, and do not
+  merge because CI is green — report the PR and stop.
+- **Close the issue a merged PR fixes.** A `Closes #N` line closes it when the
+  owner merges; check afterwards and close it by hand only if GitHub did not.
 - **No `.docx` or `.pdf` is ever published.** The repo is public, so Word and
   PDF files are source material, not content: they stay out of commits. The
   `proprietary puzzles/` folder no longer exists and its documents are gone from
@@ -147,9 +157,11 @@ The repo is **public** (`origin` = `github.com/operdeck/human-reasoning-puzzles`
   reachable (added in `4696b62`, dropped in `7126130`), so `--all` can never
   print `0` and the check gets ignored.
 - **Push as `operdeck`, without prompts:** `GIT_TERMINAL_PROMPT=0 git push
-  origin main`. The repo's local git config gets the token from
-  `gh auth token --user operdeck`; do not switch the global `gh` account, and
-  do not rely on the global credential helpers (they hang on a hidden prompt).
+  origin <branch>`. Push your feature branch only: `main` is the owner's, so never
+  push to it and never force-push anything. The repo's local git config gets the
+  token from `gh auth token --user operdeck`; do not switch the global `gh`
+  account, and do not rely on the global credential helpers (they hang on a hidden
+  prompt).
 - **Never use shell heredocs.** `<<EOF`, `cat <<'PY'`, `git commit -F - <<...`
   and `--body-file /dev/stdin <<...` mangle input in this shell (echoed
   `heredoc>` prompts, truncated or interleaved capture), so do not use them.
