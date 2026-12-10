@@ -552,6 +552,16 @@ def test_dutch_murdoku_is_worded_in_dutch(exported):
     assert all(item["svg"].startswith("<svg") for item in bundle["palette"])
 
 
+def test_battleships_exports_ship_segments_so_a_run_reads_as_one_ship(exported):
+    bundle = _bundle(exported, "battleships_1_6x6_fleet")
+    (join,) = bundle["joins"]
+    assert join["item"] == "ship"
+    assert set(join["shapes"]) == {"single", "middle", "north", "south", "east", "west"}
+    assert all(markup.startswith("<svg") for markup in join["shapes"].values())
+    # Only a family whose pieces grow into one shape carries this block.
+    assert "joins" not in _bundle(exported, "minesweeper_3_8x8")
+
+
 def test_rooms_bundles_are_playable_and_assign_every_person(exported):
     """A room puzzle exports the plan, its containers and a person-by-person solution."""
     from csp import rooms

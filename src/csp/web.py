@@ -194,6 +194,24 @@ def _rectangle_items(text: str) -> list[Item]:
 NEIGHBOURS = [{"scope": "neighbors8"}]
 LINES = [{"scope": "row"}, {"scope": "col"}]
 
+# The six pieces one straight run of a joined item can show: a lone cell, a middle
+# segment and an end whose rounded cap faces away from its neighbour.
+JOINED_SEGMENTS = ("single", "middle", "north", "south", "east", "west")
+
+
+def _joins(item: str, segments: Sequence[str]) -> dict[str, Any]:
+    """A palette item whose touching cells draw as one continuous shape.
+
+    The player keeps the palette button as it is and swaps the per-cell drawing for
+    the segment that fits the cell's neighbours, so a run of ships reads as a ship
+    with a rounded bow and stern instead of a row of squares.
+    """
+    drawings = {segment: icons.to_svg(f"{item}_{segment}") for segment in segments}
+    return {
+        "item": item,
+        "shapes": {name: drawing for name, drawing in drawings.items() if drawing},
+    }
+
 
 def _title(text: str, kind: str, stem: str) -> str:
     title = load_presentation(text).title
@@ -734,6 +752,23 @@ def _family(
         mark = "light"
     elif kind in {"tents", "starbattle", "magnets", "hitori"}:
         groups = peers(model, set(names), by_value)
+    if kind == "battleships":
+        # Ships may not touch, not even diagonally, so every pair of touching cells
+        # is a conflict: the player rings both in red and names the rule.
+        battle = battleships.parse(text)
+        groups = [
+            {
+                "cells": [
+                    battleships.cell_name((row, col)),
+                    battleships.cell_name((row + dr, col + dc)),
+                ],
+                "items": ["ship"],
+            }
+            for row in range(battle.size)
+            for col in range(battle.size)
+            for dr, dc in ((0, 1), (1, -1), (1, 0), (1, 1))
+            if 0 <= row + dr < battle.size and 0 <= col + dc < battle.size
+        ]
     if kind == "starbattle":
         if puzzle_sb.stars == 1:
             groups = [
@@ -793,6 +828,8 @@ def _family(
         out["regions"] = regions
     if groups:
         out["peers"] = groups
+    if kind == "battleships":
+        out["joins"] = [_joins("ship", JOINED_SEGMENTS)]
     if kind in DIGITS:
         out["notes"] = True
     status = _status(text, kind)

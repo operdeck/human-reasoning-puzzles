@@ -488,6 +488,11 @@ footer .credit {
   -webkit-touch-callout: none;
 }
 
+/*
+ * The board rule above sizes the board itself; pieces set their own size inline,
+ * because a placed icon must stay inside its cell and not stretch to the board.
+ */
+
 .board rect.cell {
   cursor: pointer;
 }
@@ -565,6 +570,22 @@ footer .credit {
 
 .overlay .clue-status.broken .edge {
   stroke: #d23c3c;
+  stroke-dasharray: 5 4;
+}
+
+/* Two pieces that may not touch each other, ringed while Auto-mark is on. */
+.overlay .clash .tint {
+  fill: #d23c3c;
+  fill-opacity: 0.16;
+  stroke: none;
+}
+
+.overlay .clash .edge {
+  fill: none;
+  stroke: #d23c3c;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-opacity: 0.9;
   stroke-dasharray: 5 4;
 }
 
