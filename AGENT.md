@@ -101,7 +101,9 @@ as that rule's summary, so keep it to one plain sentence.
 
 ## Committing and publishing
 
-The repo is **public** (`origin` = `github.com/operdeck/human-reasoning-puzzles`).
+The repo is **public**: every tracked file is published, so keep credentials and
+private material out of it and read the git-ignored `AGENT.local.md` for anything
+machine-specific.
 
 - **Branch, commit in meaningful chunks, and open the pull request early.**
   Work on a feature branch with small, single-purpose commits. Push the first
@@ -156,12 +158,15 @@ The repo is **public** (`origin` = `github.com/operdeck/human-reasoning-puzzles`
   (`examples/murder-in-the-orient-express/murdoku_orient_express.docx`) is still
   reachable (added in `4696b62`, dropped in `7126130`), so `--all` can never
   print `0` and the check gets ignored.
-- **Push as `operdeck`, without prompts:** `GIT_TERMINAL_PROMPT=0 git push
-  origin <branch>`. Push your feature branch only: `main` is the owner's, so never
-  push to it and never force-push anything. The repo's local git config gets the
-  token from `gh auth token --user operdeck`; do not switch the global `gh`
-  account, and do not rely on the global credential helpers (they hang on a hidden
-  prompt).
+- **Push without prompts, and keep the credentials local.** `GIT_TERMINAL_PROMPT=0
+  git push origin <branch>`, and push your feature branch only: `main` is the
+  owner's, so never push to it and never force-push anything. Authentication comes
+  from this machine's own setup — the git-ignored `AGENT.local.md` says how — never
+  from anything committed here.
+- **No credentials in tracked files.** A token, the account name used to
+  authenticate, a credential helper or an e-mail address stays out of `AGENT.md`,
+  the skills, the docs and the tests; notes about this machine belong in the
+  git-ignored `AGENT.local.md`.
 - **Never use shell heredocs.** `<<EOF`, `cat <<'PY'`, `git commit -F - <<...`
   and `--body-file /dev/stdin <<...` mangle input in this shell (echoed
   `heredoc>` prompts, truncated or interleaved capture), so do not use them.
