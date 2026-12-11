@@ -328,7 +328,13 @@ keeps the raw grade). After changing `web/`, run `npx tsc --noEmit` and
 iPhone home-screen app and plays offline: `prerender.mjs` writes the manifest,
 the PWA head tags and a generated `sw.js` (precaching the shell, assets and every
 puzzle bundle), the icons live in `web/public/`, and `prerender.test.ts` checks
-the tags, the manifest, the worker and the icon files. On macOS,
+the tags, the manifest, the worker and the icon files. Usage counting is opt-in
+and silent by default: `prerender.mjs` adds GoatCounter's cookie-free `count.js`
+only when `ANALYTICS_URL` is set, `web/src/analytics.ts` counts one view per
+route and one `puzzle-solved/<id>` event per browser, and
+`docs/discoverability.md` explains the switch and how to read it. The README
+states the offline property as a selling point, so keep it in step with the
+precache. On macOS,
 `scripts/install_macos_app.py` builds `~/Applications/Human Reasoning Puzzles.app`
 as a stay-open AppleScript applet that picks a free local port, serves the built
 `web/dist` under its published `/human-reasoning-puzzles/` base path (the

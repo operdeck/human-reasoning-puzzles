@@ -4,6 +4,7 @@
 //   - dist/index.html      the home page with a static puzzle list inside #app (the player replaces it)
 //   - dist/murdoku/        a landing page for online Murdoku puzzles
 //   - dist/p/<id>/         one page per puzzle, opening the player with a static fallback
+//   - dist/404.html        a friendly not-found page (noindex) that links back home
 //   - dist/sitemap.xml and dist/robots.txt
 //
 // No dependencies. Usage: node scripts/prerender.mjs [distDir]
@@ -214,6 +215,39 @@ export function siteAddress(site = DEFAULT_SITE) {
   return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
 }
 
+/** The opt-in usage-counter endpoint, checked before it reaches a page; throws on anything
+ * else. The build stays silent without ANALYTICS_URL, so forks send nothing. */
+export function analyticsAddress(endpoint) {
+  if (typeof endpoint !== "string" || /[\s\u0000-\u001f\u007f]/.test(endpoint)) {
+    throw new Error("prerender: ANALYTICS_URL must be one URL without whitespace");
+  }
+  let url;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    throw new Error(`prerender: ANALYTICS_URL is not an absolute URL: ${JSON.stringify(endpoint)}`);
+  }
+  if (url.protocol !== "https:") {
+    throw new Error("prerender: ANALYTICS_URL must be https");
+  }
+  if (url.username || url.password) {
+    throw new Error("prerender: ANALYTICS_URL must not carry credentials");
+  }
+  return url.href;
+}
+
+/** GoatCounter's cookie-free count.js, or "" without ANALYTICS_URL. Pages whose app
+ * counts its own route pass `autoCount: false`: the script then waits for
+ * `web/src/analytics.ts` instead of counting the canonical URL on load. */
+export function analyticsTags(endpoint, { autoCount = true } = {}) {
+  if (typeof endpoint !== "string" || endpoint.trim() === "") return "";
+  const config = autoCount
+    ? ""
+    : `<script>window.goatcounter = { no_onload: true };</script>
+    `;
+  return `${config}<script data-goatcounter="${esc(analyticsAddress(endpoint))}" async src="https://gc.zgo.at/count.js"></script>`;
+}
+
 /** A puzzle id, checked before it is used as a directory name; throws on anything else. */
 export function puzzleId(entry, position) {
   const id = entry?.id;
@@ -223,7 +257,22 @@ export function puzzleId(entry, position) {
   return id;
 }
 
-function head({ title, description, canonical, image, jsonLd }, tags, root = "/") {
+function head(
+  { title, description, canonical, image, imageAlt, jsonLd, robots = "index,follow,max-image-preview:large" },
+  tags,
+  root = "/",
+  { analytics = "", autoCount = true } = {},
+) {
+  // Social cards need a raster image: Facebook, X, LinkedIn and Slack ignore an SVG
+  // og:image, so pages pass the section's PNG card (or the app icon) here.
+  const social = image
+    ? `<meta property="og:image" content="${esc(image)}" />
+    <meta property="og:image:alt" content="${esc(imageAlt ?? title)}" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="${esc(title)}" />
+    <meta name="twitter:description" content="${esc(description)}" />
+    <meta name="twitter:image" content="${esc(image)}" />`
+    : '<meta name="twitter:card" content="summary" />';
   return `<meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="manifest" href="${esc(root)}manifest.json" />
@@ -234,6 +283,7 @@ function head({ title, description, canonical, image, jsonLd }, tags, root = "/"
     <meta name="apple-mobile-web-app-title" content="${APP_SHORT_NAME}" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#ffffff" />
+    <meta name="robots" content="${esc(robots)}" />
     <script>
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register(${JSON.stringify(`${root}sw.js`)}).catch(() => {});
@@ -244,10 +294,12 @@ function head({ title, description, canonical, image, jsonLd }, tags, root = "/"
     <link rel="canonical" href="${esc(canonical)}" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="${SITE_NAME}" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="${esc(title)}" />
     <meta property="og:description" content="${esc(description)}" />
     <meta property="og:url" content="${esc(canonical)}" />
-    ${image ? `<meta property="og:image" content="${esc(image)}" />\n    <meta name="twitter:card" content="summary_large_image" />` : '<meta name="twitter:card" content="summary" />'}
+    ${social}
+    ${analyticsTags(analytics, { autoCount })}
     <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, "\\u003c")}</script>`;
 }
 
@@ -321,6 +373,7 @@ img{max-width:100%;height:auto}.meta{color:#666;font-size:.9em}.credit{color:#55
 .family-caveat{margin:0 0 .4rem;color:#666}.family-caveat strong{color:#b3261e}
 .family-rules .credit{margin:.45rem 0 0;font-size:.85em}
 .glossary{margin:1rem 0;padding:.6rem 1rem;border:1px solid #ddd;border-radius:6px;background:#fff}.glossary summary{cursor:pointer;font-weight:600}.glossary p{font-size:.9em}.glossary dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.3rem 1rem;margin:.6rem 0;font-size:.9em}.glossary dt{font-weight:600}.glossary dd{margin:0}
+.pager{display:flex;justify-content:space-between;gap:1rem;margin:1.5rem 0 0}
 @media(max-width:600px){.family{grid-template-columns:minmax(0,1fr)}.glossary dl{grid-template-columns:minmax(0,1fr);gap:.15rem}.glossary dd{margin-bottom:.5rem}}</style>`;
 
 /** A page of its own (the home page keeps the app's own head and assets instead). */
@@ -331,7 +384,13 @@ function page(headHtml, body, assets = []) {
 
 
 /** Every file the post-build step writes, as { path, contents } relative to the dist dir. */
-export function renderPages({ index, built, site = DEFAULT_SITE, lastmod = buildDate() }) {
+export function renderPages({
+  index,
+  built,
+  site = DEFAULT_SITE,
+  lastmod = buildDate(),
+  analytics = "",
+}) {
   if (!index || !Array.isArray(index.puzzles)) {
     throw new Error("prerender: index.json has no puzzles array");
   }
@@ -345,10 +404,24 @@ export function renderPages({ index, built, site = DEFAULT_SITE, lastmod = build
   const murdoku = puzzles.filter(isMurdoku);
   const families = [...new Set(puzzles.map((p) => p.familyLabel))];
   const files = [];
+  // A social card must be a raster image: Facebook, X, LinkedIn and Slack ignore an SVG
+  // og:image. A section's PNG card (copied into puzzles/ by --export) stands in, with
+  // the app icon (the first Murdoku case) as the fallback.
+  const sectionPreviews = new Map();
+  for (const entry of puzzles) {
+    if (typeof entry.preview === "string" && !sectionPreviews.has(entry.section)) {
+      sectionPreviews.set(entry.section, entry.preview);
+    }
+  }
+  const appIcon = `${address}/icon-512.png`;
+  const socialImage = (entry) => {
+    const preview = sectionPreviews.get(entry.section);
+    return preview ? `${address}/puzzles/${encodeURIComponent(preview)}` : appIcon;
+  };
 
   // 1. Home page: keep the built shell (script/CSS tags) but put real content in #app and real metadata in <head>.
   const homeDescription =
-    `Play ${puzzles.length} free logic puzzles online: Murdoku murder mysteries, Sudoku, Queens, Star Battle, ` +
+    `Play ${puzzles.length} free logic puzzles offline or online: Murdoku murder mysteries, Sudoku, Queens, Star Battle, ` +
     `Kakuro, Zebra grids and more. Every puzzle can be solved by reasoning alone, with an open-source explainable solver.`;
   const builtAssets = [
     ...built.matchAll(/<(?:link rel="stylesheet"|script type="module")[^>]*>(?:<\/script>)?/g),
@@ -358,10 +431,24 @@ export function renderPages({ index, built, site = DEFAULT_SITE, lastmod = build
       title: `${SITE_NAME} – play Murdoku, Sudoku, Queens and more online`,
       description: homeDescription,
       canonical: `${address}/`,
+      image: appIcon,
+      imageAlt: `${SITE_NAME} – a Murdoku board on a floor plan`,
       jsonLd: {
         "@context": "https://schema.org",
         "@graph": [
           { "@type": "WebSite", name: SITE_NAME, url: `${address}/`, description: homeDescription },
+          {
+            "@type": "WebApplication",
+            name: SITE_NAME,
+            url: `${address}/`,
+            applicationCategory: "GameApplication",
+            operatingSystem: "Any",
+            browserRequirements: "Requires JavaScript",
+            isAccessibleForFree: true,
+            offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+            description:
+              "Free logic puzzles that keep working offline once installed, solved by reasoning alone with an open-source explainable solver.",
+          },
           {
             "@type": "SoftwareSourceCode",
             name: SITE_NAME,
@@ -376,6 +463,7 @@ export function renderPages({ index, built, site = DEFAULT_SITE, lastmod = build
     },
     tags,
     root,
+    { analytics, autoCount: false },
   );
   const homeBody = `<main id="app">
       <header><h1>${SITE_NAME}</h1>
@@ -403,16 +491,21 @@ export function renderPages({ index, built, site = DEFAULT_SITE, lastmod = build
           title: `Murdoku online – free murder mystery logic puzzles | ${SITE_NAME}`,
           description: murdokuDescription,
           canonical: `${address}/murdoku/`,
+          image: appIcon,
+          imageAlt: "Murdoku – a murder-mystery logic puzzle on a floor plan",
           jsonLd: {
             "@context": "https://schema.org",
             "@type": "CollectionPage",
             name: "Murdoku puzzles",
             url: `${address}/murdoku/`,
             description: murdokuDescription,
+            isAccessibleForFree: true,
+            isPartOf: { "@type": "WebSite", name: SITE_NAME, url: `${address}/` },
           },
         },
         tags,
         root,
+        { analytics },
       ),
       `    <p><a href="../">← All puzzles</a></p>
     <h1>Murdoku online</h1>
@@ -427,14 +520,20 @@ export function renderPages({ index, built, site = DEFAULT_SITE, lastmod = build
   });
 
   // 3. Open the player on each puzzle's own URL; keep real content for crawlers and no JS.
-  for (const entry of puzzles) {
+  for (const [position, entry] of puzzles.entries()) {
     const url = `${address}/p/${encodeURIComponent(entry.id)}/`;
     const image = `${address}/puzzles/${encodeURIComponent(entry.id)}.svg`;
     const what = isMurdoku(entry) ? "Murdoku murder mystery" : `${entry.familyLabel} puzzle`;
     const label = gradeLabel(entry.grade);
     const description =
-      `Play "${entry.title}" online, a ${sizeText(entry)} ${what} (difficulty: ${label}). ` +
+      `Play "${entry.title}" online or offline, a ${sizeText(entry)} ${what} (difficulty: ${label}). ` +
       `Free, in your browser, solvable by logic alone.`;
+    // Crawlable previous/next links walk the whole catalogue from any puzzle page.
+    const previous = position > 0 ? puzzles[position - 1] : undefined;
+    const next = position < puzzles.length - 1 ? puzzles[position + 1] : undefined;
+    const pager = (target, text) =>
+      target ? `<a href="p/${encodeURIComponent(target.id)}/">${text} ${esc(target.title)}</a>` : "";
+    const modified = sitemapDate(entry.updated, undefined);
     files.push({
       path: `p/${entry.id}/index.html`,
       contents: page(
@@ -443,18 +542,42 @@ export function renderPages({ index, built, site = DEFAULT_SITE, lastmod = build
             title: `${entry.title} – ${what} (${sizeText(entry)}) | ${SITE_NAME}`,
             description,
             canonical: url,
-            image,
+            image: socialImage(entry),
+            imageAlt: `${entry.title}, ${what}`,
             jsonLd: {
               "@context": "https://schema.org",
-              "@type": "WebPage",
-              name: entry.title,
-              url,
-              description,
-              isPartOf: { "@type": "WebSite", name: SITE_NAME, url: `${address}/` },
+              "@graph": [
+                {
+                  "@type": "WebPage",
+                  name: entry.title,
+                  url,
+                  description,
+                  isAccessibleForFree: true,
+                  isPartOf: { "@type": "WebSite", name: SITE_NAME, url: `${address}/` },
+                  primaryImageOfPage: { "@type": "ImageObject", url: image },
+                  ...(modified ? { dateModified: modified } : {}),
+                },
+                {
+                  "@type": "BreadcrumbList",
+                  itemListElement: [
+                    { "@type": "ListItem", position: 1, name: "All puzzles", item: `${address}/` },
+                    ...(isMurdoku(entry)
+                      ? [{ "@type": "ListItem", position: 2, name: "Murdoku", item: `${address}/murdoku/` }]
+                      : []),
+                    {
+                      "@type": "ListItem",
+                      position: isMurdoku(entry) ? 3 : 2,
+                      name: entry.title,
+                      item: url,
+                    },
+                  ],
+                },
+              ],
             },
           },
           tags,
           root,
+          { analytics, autoCount: false },
         ),
         `    <main id="app" data-puzzle-id="${esc(entry.id)}">
     <p><a href="./">← All puzzles</a>${isMurdoku(entry) ? ' · <a href="murdoku/">Murdoku</a>' : ""}</p>
@@ -464,14 +587,48 @@ export function renderPages({ index, built, site = DEFAULT_SITE, lastmod = build
     <p><a class="cta" href="./#${encodeURIComponent(entry.id)}">Play this puzzle</a></p>
     <p>Part of the open-source <a href="${REPO}">human reasoning puzzles</a> collection.</p>${
       isMurdoku(entry) ? `\n    <p class="credit">${MURDOKU_CREDIT}</p>` : ""
+    }${
+      previous || next
+        ? `\n    <nav class="pager">${pager(previous, "← Previous:")}${pager(next, "Next:")}</nav>`
+        : ""
     }</main>`,
         builtAssets,
       ),
     });
   }
 
+  // 4. A friendly not-found page: GitHub Pages serves 404.html at any unknown path, so it
+  // uses the site root for its links rather than the URL that missed.
+  files.push({
+    path: "404.html",
+    contents: page(
+      `<base href="${esc(root)}" />\n    ` + head(
+        {
+          title: `Puzzle not found | ${SITE_NAME}`,
+          description:
+            "That page or puzzle does not exist. Browse the full collection of free logic puzzles instead.",
+          canonical: `${address}/404.html`,
+          image: appIcon,
+          robots: "noindex,follow",
+          jsonLd: {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            name: "Puzzle not found",
+            url: `${address}/404.html`,
+          },
+        },
+        tags,
+        root,
+        { analytics },
+      ),
+      `    <p><a href="./">← All puzzles</a></p>
+    <h1>Puzzle not found</h1>
+    <p>That page or puzzle does not exist. Browse the <a href="./">full collection of free logic puzzles</a>.</p>`,
+    ),
+  });
 
-  // 4. Sitemap and robots.txt. A puzzle may date itself (`updated` in the export); the
+
+  // 5. Sitemap and robots.txt. A puzzle may date itself (`updated` in the export); the
   // hand-written pages take the build date, so nothing claims to be fresher than it is.
   const entries = [
     { loc: `${address}/`, lastmod: buildDay },
@@ -491,7 +648,7 @@ export function renderPages({ index, built, site = DEFAULT_SITE, lastmod = build
     path: "robots.txt",
     contents: `User-agent: *\nAllow: /\n\nSitemap: ${address}/sitemap.xml\n`,
   });
-  // 5. The web app manifest, so Safari can add the site to the home screen. The
+  // 6. The web app manifest, so Safari can add the site to the home screen. The
   // public copy in web/public is only for `npm run dev`; this one uses SITE_URL's path.
   files.push({
     path: "manifest.json",
@@ -505,7 +662,12 @@ export async function prerender({ distDir = "dist", site, built } = {}) {
   const root = path.resolve(distDir);
   const shell = built ?? (await readFile(path.join(root, "index.html"), "utf8"));
   const index = JSON.parse(await readFile(path.join(root, "puzzles", "index.json"), "utf8"));
-  const files = renderPages({ index, built: shell, site: site ?? siteFromEnv() });
+  const files = renderPages({
+    index,
+    built: shell,
+    site: site ?? siteFromEnv(),
+    analytics: process.env.ANALYTICS_URL,
+  });
   for (const file of files) {
     const target = path.resolve(root, file.path);
     // Belt and braces next to the id check: never write outside the directory being built.

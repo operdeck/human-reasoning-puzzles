@@ -13,8 +13,8 @@ puzzles, and a [typed Murdoku clue language](#a-murdoku-clue-language-that-says-
 expresses complex relations between people, areas and objects.
 
 **For players:** Murdoku, Sudoku, Queens, Kakuro, Akari and more run in the browser with
-notes and auto-marking. **For developers:** a Python 3.12 constraint engine, generator,
-grader and TypeScript + Vite player, Apache-2.0.
+notes and auto-marking, and keep working offline once installed. **For developers:** a
+Python 3.12 constraint engine, generator, grader and TypeScript + Vite player, Apache-2.0.
 
 ## A first Murdoku case
 
@@ -140,6 +140,13 @@ list of supported puzzle families.
 </tr>
 </table>
 
+## Play offline
+
+Open the site once and the whole collection stays on the device: every puzzle, its
+notes and its worked solution. After that, flight mode changes nothing, which makes
+it a good travelling companion. Add it to your home screen and it opens as an app,
+with no account and no ads.
+
 ## Play Online
 
 `web/` is a TypeScript + Vite player for every example, published to
@@ -155,10 +162,10 @@ ground rules.
 alt="Home-screen icon of the puzzle player">
 
 The same site installs as an iPhone home-screen app: open it in Safari, tap
-Share and choose *Add to Home Screen*, and it opens without Safari bars. It also
-plays offline after the first load: the build writes the manifest, the icons and
-a service worker that precaches the app shell, the assets and every puzzle
-bundle. See [Installable app](docs/web-interface.md#installable-app-pwa).
+Share and choose *Add to Home Screen*, and it opens without Safari bars. That is
+also what makes [offline play](#play-offline) work: the build writes the manifest,
+the icons and a service worker that precaches the app shell, the assets and every
+puzzle bundle. See [Installable app](docs/web-interface.md#installable-app-pwa).
 
 On a Mac, `scripts/install_macos_app.py` builds a Dock app with its own icon that
 serves the local player and stops it when you quit:
