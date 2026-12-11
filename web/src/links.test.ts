@@ -175,7 +175,18 @@ describe("segment player", () => {
     const root = mount();
     click(root, `[data-segment="${HORIZONTAL}"]`);
     click(root, `[data-segment="${VERTICAL}"]`);
-    expect(root.querySelector(".verdict")?.textContent).toBe(`Connection crosses ${HORIZONTAL}.`);
+    expect(root.querySelector(".verdict")?.textContent).toBe(
+      `${VERTICAL}: this connection crosses ${HORIZONTAL}.`,
+    );
+  });
+
+  it("names the segment and the island's totals when it overfills one", () => {
+    const root = mount();
+    click(root, `[data-segment="${SIDE}"]`);
+    click(root, `[data-segment="${SIDE}"]`);
+    expect(root.querySelector(".verdict")?.textContent).toBe(
+      `${SIDE}: island r5c7 would have 2 connections; it allows 1.`,
+    );
   });
 
   it("gets keyboard counts from exported allowed values, not a puzzle-family rule", () => {

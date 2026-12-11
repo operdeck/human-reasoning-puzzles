@@ -21,12 +21,12 @@ describe("footerParagraphs", () => {
 });
 
 describe("conflictText", () => {
-  it("identifies the conflicting cell and the exported rule", () => {
-    expect(conflictText("1", "r1c1", "en", "anti-knight rule")).toBe(
-      "1 conflicts with the value at r1c1 (anti-knight rule).",
+  it("identifies the placed cell, the clash and the exported rule", () => {
+    expect(conflictText("1", "r1c2", "r1c1", "en", "anti-knight rule")).toBe(
+      "r1c2: 1 conflicts with the one at r1c1 (anti-knight rule).",
     );
-    expect(conflictText("1", "r1c1", "nl", "anti-paardregel")).toBe(
-      "1 botst met de waarde op r1c1 (anti-paardregel).",
+    expect(conflictText("1", "r1c2", "r1c1", "nl", "anti-paardregel")).toBe(
+      "r1c2: 1 botst met dezelfde waarde op r1c1 (anti-paardregel).",
     );
   });
 });
@@ -756,7 +756,7 @@ describe("palette", () => {
     press(root, "1");
     press(root, "ArrowDown");
     press(root, "2");
-    expect(root.querySelector(".verdict")?.textContent).toContain("do not make 4");
+    expect(root.querySelector(".verdict")?.textContent).toContain("makes 3 instead of 4");
     expect(root.querySelector(".clue-status.broken")).not.toBeNull();
   });
 
@@ -774,7 +774,7 @@ describe("palette", () => {
     press(root, "Enter");
     press(root, "ArrowRight");
     press(root, "Enter");
-    expect(root.querySelector(".verdict")?.textContent).toBe("Row 1 allows only 1.");
+    expect(root.querySelector(".verdict")?.textContent).toBe("r1c2: row 1 allows only 1.");
   });
 });
 
@@ -897,13 +897,13 @@ describe("room assignment", () => {
     expect(root.querySelector(".verdict")?.textContent).toBe("");
     tray.querySelector<HTMLButtonElement>('[data-item="Ben"]')!.click();
     root.querySelector<SVGElement>('[data-room="b"]')!.dispatchEvent(new Event("click", { bubbles: true }));
-    expect(root.querySelector(".verdict")?.textContent).toContain("too many people");
+    expect(root.querySelector(".verdict")?.textContent).toContain("its capacity is 1");
     expect(root.querySelectorAll(".assign-chip")).toHaveLength(2);
 
     const [auto, warnings] = root.querySelectorAll<HTMLInputElement>(".assist-controls input");
     auto.checked = false;
     auto.dispatchEvent(new Event("change"));
-    expect(root.querySelector(".verdict")?.textContent).toContain("too many people");
+    expect(root.querySelector(".verdict")?.textContent).toContain("its capacity is 1");
     warnings.checked = false;
     warnings.dispatchEvent(new Event("change"));
     expect(root.querySelector(".verdict")?.textContent).toBe("");

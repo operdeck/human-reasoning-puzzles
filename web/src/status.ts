@@ -245,6 +245,9 @@ export function clueStatuses(bundle: Bundle, state: State): ClueStatus[] {
  * A warning about a printed clue the entry at `cell` just broke, using entered values only:
  * a count above its number, a partial sum or product already past its target, a repeat in a
  * no-repeat cage, or a full cage that does not make its target.
+ *
+ * Every sentence names `cell` first, so the player can see which entry caused it, and then
+ * the clue or the other cell it clashes with.
  */
 export function clueConflict(bundle: Bundle, state: State, cell: CellId): string | null {
   if (!state.warnings) return null;
@@ -252,29 +255,36 @@ export function clueConflict(bundle: Bundle, state: State, cell: CellId): string
   const item = pieces[cell];
   if (bundle.filledAfterEmpty?.[cell]) {
     const at = bundle.filledAfterEmpty[cell];
-    return said(bundle, `This fill follows an explicitly empty cell at ${at}.`,
-      `Deze vulling volgt op een expliciet leeg vakje op ${at}.`);
+    return said(bundle, `${cell}: ${at} is marked empty, so this cell cannot be filled.`,
+      `${cell}: ${at} is leeg gemaakt, dus dit vakje kan niet gevuld zijn.`);
   }
   const limit = (bundle.limits ?? []).find((rule) => rule.item === item && rule.cells.includes(cell)
     && rule.cells.filter((at) => pieces[at] === item).length > rule.target);
   const total = bundle.totals?.[item];
   if (limit || (total !== undefined && Object.values(pieces).filter((value) => value === item).length > total)) {
-    return said(bundle, `Too many placements (limit ${limit?.target ?? total}).`,
-      `Te veel geplaatst (maximum ${limit?.target ?? total}).`);
+    return said(bundle, `${cell}: too many placements (limit ${limit?.target ?? total}).`,
+      `${cell}: te veel geplaatst (maximum ${limit?.target ?? total}).`);
   }
   const completed = (bundle.tilePairs ?? []).filter((pair) =>
     pair.cells.every((at, index) => pieces[at] === pair.items[index]));
   const tile = completed.find((pair) => pair.cells.includes(cell));
-  if (tile && completed.some((other) => other !== tile && other.key.every((n, i) => n === tile.key[i]))) {
-    return said(bundle, "This domino type is already placed.", "Dit dominotype is al geplaatst.");
+  const twin = tile && completed.find((other) =>
+    other !== tile && other.key.every((n, i) => n === tile.key[i]));
+  if (tile && twin) {
+    return said(bundle,
+      `${cell}: domino ${tile.key[0]}-${tile.key[1]} is already placed at ${twin.cells[0]} and ${twin.cells[1]}.`,
+      `${cell}: domino ${tile.key[0]}-${tile.key[1]} staat al op ${twin.cells[0]} en ${twin.cells[1]}.`);
   }
   for (const rule of bundle.status ?? []) {
     if (rule.kind === "rectangle") {
-      if (item === rule.item && rectangleStatus(rule, pieces)?.met === false) {
-        return said(bundle, "This region exceeds its area or is not a rectangle around its clue.",
-          "Dit gebied is te groot of vormt geen rechthoek rond zijn aanwijzing.");
-      }
-      continue;
+      if (item !== rule.item) continue;
+      const shape = rectangleStatus(rule, pieces);
+      if (!shape || shape.met) continue;
+      return shape.cells.length > rule.target
+        ? said(bundle, `${cell}: this region is past its area of ${rule.target}.`,
+          `${cell}: dit gebied is groter dan zijn oppervlak van ${rule.target}.`)
+        : said(bundle, `${cell}: this region is no longer one rectangle around its clue.`,
+          `${cell}: dit gebied is geen rechthoek meer rond zijn aanwijzing.`);
     }
     if (!rule.cells.includes(cell)) continue;
     if (rule.kind === "binary" || rule.kind === "matches" || rule.kind === "runs") {
@@ -283,34 +293,36 @@ export function clueConflict(bundle: Bundle, state: State, cell: CellId): string
         : rule.cells.every((at) => at in pieces) && (rule.kind === "runs"
           ? !runsMatch(values, rule.item, rule.runs)
           : values.filter((entry, i) => rule.items[i].includes(entry)).length !== rule.target);
-      if (conflict) return said(bundle, "These entries conflict with a clue on this line.",
-        "Deze waarden zijn in strijd met een aanwijzing op deze lijn.");
+      if (conflict) {
+        return said(bundle, `${cell}: this entry leaves the line not matching its clue.`,
+          `${cell}: deze invoer laat de lijn niet meer kloppen met zijn aanwijzing.`);
+      }
       continue;
     }
     if (rule.kind === "count") {
       if (item === rule.item && counted(bundle, state, rule) > rule.target) {
         const line = rule.anchor?.match(/^(row|column)-(\d+)$/);
-        const location = line
-          ? said(bundle,
-            `${line[1] === "row" ? "Row" : "Column"} ${Number(line[2]) + 1}`,
-            `${line[1] === "row" ? "Rij" : "Kolom"} ${Number(line[2]) + 1}`)
-          : rule.surface
-            ? said(bundle, `Clue at ${rule.surface}`, `Aanwijzing op ${rule.surface}`)
-            : said(bundle, `Clue ${rule.anchor}`, `Aanwijzing ${rule.anchor}`);
-        return bundle.language === "nl"
-          ? `${location} staat er maximaal ${rule.target} toe.`
-          : `${location} allows only ${rule.target}.`;
+        if (line) {
+          const where = said(bundle,
+            `${line[1] === "row" ? "row" : "column"} ${Number(line[2]) + 1}`,
+            `${line[1] === "row" ? "rij" : "kolom"} ${Number(line[2]) + 1}`);
+          return said(bundle, `${cell}: ${where} allows only ${rule.target}.`,
+            `${cell}: ${where} staat er maximaal ${rule.target} toe.`);
+        }
+        const clue = rule.surface ?? rule.anchor;
+        return said(bundle, `${cell}: the clue at ${clue} allows only ${rule.target}.`,
+          `${cell}: de aanwijzing op ${clue} staat er maximaal ${rule.target} toe.`);
       }
       continue;
     }
     if (rule.kind === "pair") {
       if (!rule.cells.includes(cell)) continue;
       const [first, second] = digits(bundle, state, rule.cells);
-      if (first !== null && second !== null && !pairHolds(rule.op, first, second)) {
-        return said(bundle, "These two digits break the printed sign.",
-          "Deze twee cijfers breken het getekende teken.");
-      }
-      continue;
+      if (first === null || second === null) continue;
+      if (pairHolds(rule.op, first, second)) continue;
+      const other = rule.cells[0] === cell ? rule.cells[1] : rule.cells[0];
+      return said(bundle, `${cell}: this digit breaks the printed sign to ${other}.`,
+        `${cell}: dit cijfer breekt het getekende teken naar ${other}.`);
     }
     const values = digits(bundle, state, rule.cells);
     const entered = values.filter((value): value is number => value !== null);
@@ -318,23 +330,29 @@ export function clueConflict(bundle: Bundle, state: State, cell: CellId): string
       const bulb = values[0];
       if (rule.kind === "arrow" && bulb !== null
         && values.slice(1).reduce<number>((sum, value) => sum + (value ?? 0), 0) > bulb) {
-        return said(bundle, "The entered arrow digits already add to more than the bulb.",
-          "De ingevulde cijfers op de pijl tellen al op tot meer dan de cirkel.");
+        return said(bundle,
+          `${cell}: the arrow's digits already add up to more than the bulb at ${rule.cells[0]}.`,
+          `${cell}: de cijfers op de pijl tellen al op tot meer dan de cirkel op ${rule.cells[0]}.`);
       }
       if (entered.length === values.length && lineTotal(rule.kind, entered) !== rule.target) {
-        return said(bundle, "These digits do not match the clue.", "Deze cijfers passen niet bij de aanwijzing.");
+        const got = lineTotal(rule.kind, entered);
+        return said(bundle,
+          `${cell}: this completes the clue with ${got} instead of ${rule.target}.`,
+          `${cell}: hiermee komt de aanwijzing op ${got} in plaats van ${rule.target}.`);
       }
       continue;
     }
     if (rule.distinct && new Set(entered).size !== entered.length) {
-      return said(bundle, `Cage ${rule.label} repeats a digit.`, `Kooi ${rule.label} herhaalt een cijfer.`);
+      return said(bundle, `${cell}: cage ${rule.label} repeats a digit.`,
+        `${cell}: kooi ${rule.label} herhaalt een cijfer.`);
     }
     if (entered.length === values.length) {
       if (!cageHolds(rule, entered)) {
+        const got = arithmetic(rule.op, entered);
         return said(
           bundle,
-          `Cage ${rule.label}: these digits do not make ${rule.target}.`,
-          `Kooi ${rule.label}: deze cijfers maken geen ${rule.target}.`,
+          `${cell}: cage ${rule.label} makes ${got} instead of ${rule.target}.`,
+          `${cell}: kooi ${rule.label} komt op ${got} in plaats van ${rule.target}.`,
         );
       }
       continue;
@@ -344,8 +362,8 @@ export function clueConflict(bundle: Bundle, state: State, cell: CellId): string
     if (positive && partial !== null && partial > rule.target) {
       return said(
         bundle,
-        `Cage ${rule.label}: the digits entered already pass ${rule.target}.`,
-        `Kooi ${rule.label}: de ingevulde cijfers komen al boven ${rule.target}.`,
+        `${cell}: cage ${rule.label} is already at ${partial}, past its ${rule.target}.`,
+        `${cell}: kooi ${rule.label} staat al op ${partial}, boven zijn ${rule.target}.`,
       );
     }
   }
