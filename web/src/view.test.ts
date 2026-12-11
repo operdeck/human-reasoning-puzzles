@@ -1227,9 +1227,7 @@ describe("printed signs", () => {
       palette: [{ id: "1", label: "1", symbol: "1" }, { id: "2", label: "2", symbol: "2" }],
       placement: { perCell: 1, blocked: [] },
       autoMark: { default: true, mark: "cross", onPlace: [] },
-      status: [{
-        kind: "pair", cells: ["r1c1", "r1c2"], op: "less", anchor: "sign-0", met: false,
-      }],
+      status: [{ kind: "pair", cells: ["r1c1", "r1c2"], op: "less", anchor: "sign-0" }],
       givens: {}, solution: {}, rules: [], clues: [], key: [], question: "",
     };
   }
@@ -1248,7 +1246,7 @@ describe("printed signs", () => {
     hit.mockRestore();
   }
 
-  it("marks a sign red only while its two digits break it", () => {
+  it("marks a sign green while its digits keep it and red while they break it", () => {
     const root = document.createElement("main");
     document.body.append(root);
     new PuzzleView(bundle(), BOARD).render(root);
@@ -1258,13 +1256,11 @@ describe("printed signs", () => {
     place(root, "1", "r1c1");
     expect(sign.hasAttribute("data-clue-status")).toBe(false);
     place(root, "2", "r1c2");
-    expect(sign.hasAttribute("data-clue-status")).toBe(false);
+    expect(sign.getAttribute("data-clue-status")).toBe("met");
+    expect(sign.getAttribute("aria-description")).toBe("Sign holds");
 
     place(root, "2", "r1c1");
     expect(sign.getAttribute("data-clue-status")).toBe("broken");
-    expect(sign.getAttribute("aria-description")).toBe("Clue not satisfied");
-
-    place(root, "1", "r1c1");
-    expect(sign.hasAttribute("data-clue-status")).toBe(false);
+    expect(sign.getAttribute("aria-description")).toBe("Sign broken");
   });
 });

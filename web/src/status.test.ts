@@ -188,18 +188,37 @@ describe("clue status", () => {
 describe("printed signs", () => {
   const sign = base({
     palette: ["1", "2", "3"].map((id) => ({ id, label: id, symbol: id })),
-    status: [{
-      kind: "pair", cells: ["r1c1", "r1c2"], op: "less", anchor: "sign-0", met: false,
-    }],
+    status: [{ kind: "pair", cells: ["r1c1", "r1c2"], op: "less", anchor: "sign-0" }],
   });
 
-  it("colours a sign only when its two digits break it", () => {
+  it("colours a sign green while its two digits keep it and red when they break it", () => {
     expect(clueStatuses(sign, with_(sign, { r1c1: "2" }))).toEqual([]);
-    // A satisfied sign says nothing about the digits, so it is never green.
-    expect(clueStatuses(sign, with_(sign, { r1c1: "1", r1c2: "2" }))).toEqual([]);
+    expect(clueStatuses(sign, with_(sign, { r1c1: "1", r1c2: "2" }))).toMatchObject([
+      { anchor: "sign-0", status: "met", text: "Sign holds" },
+    ]);
     expect(clueStatuses(sign, with_(sign, { r1c1: "2", r1c2: "1" }))).toMatchObject([
+      { anchor: "sign-0", status: "broken", text: "Sign broken" },
+    ]);
+  });
+
+  it("judges Kropki dots and Tango signs the same way", () => {
+    const dots = base({
+      palette: ["0", "1", "2", "3", "4"].map((id) => ({ id, label: id, symbol: id })),
+      status: [
+        { kind: "pair", cells: ["r1c1", "r1c2"], op: "double", anchor: "link-0" },
+        { kind: "pair", cells: ["r2c1", "r2c2"], op: "different", anchor: "sign-0" },
+      ],
+    });
+    const state = with_(dots, { r1c1: "2", r1c2: "4", r2c1: "1", r2c2: "1" });
+    expect(clueStatuses(dots, state)).toMatchObject([
+      { anchor: "link-0", status: "met" },
       { anchor: "sign-0", status: "broken" },
     ]);
+  });
+
+  it("keeps a red-only pair silent while it holds", () => {
+    const quiet = base({ ...sign, status: [{ ...sign.status![0], met: false }] });
+    expect(clueStatuses(quiet, with_(quiet, { r1c1: "1", r1c2: "2" }))).toEqual([]);
   });
 
   it("names a broken sign when the digit that breaks it is placed", () => {

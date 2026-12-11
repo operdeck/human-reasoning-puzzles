@@ -955,42 +955,62 @@ def test_status_rules_are_only_exported_for_printed_clues(exported):
     assert all(rule["distinct"] and rule["op"] == "+" for rule in killer)
 
 
-def test_futoshiki_signs_report_only_a_broken_relation(exported):
-    """A printed sign turns red when its two digits break it, and is never green."""
+def test_futoshiki_signs_are_anchored_pair_rules(exported):
+    """A printed sign turns green when its two digits keep it and red when they break it."""
     bundle = _bundle(exported, "futoshiki_1_5x5")
     rules = bundle["status"]
     assert rules and all(rule["kind"] == "pair" and rule["op"] == "less" for rule in rules)
-    assert all(rule["met"] is False and rule["anchor"].startswith("sign-") for rule in rules)
+    assert all("met" not in rule and rule["anchor"].startswith("sign-") for rule in rules)
     board = (exported / bundle["static"]).read_text()
     assert len(re.findall(r'data-clue="sign-\d+"', board)) == len(rules)
 
 
-# A clue whose number the player has to work out may never turn green: a matching
-# sum does not make the digits right, only a quota the clue itself states does.
+@pytest.mark.parametrize(
+    ("name", "anchor", "ops"),
+    [
+        ("sudoku_16_4x4_kropki_consecutive_thermometers", "link", {"consecutive", "double"}),
+        ("tango_1_8x8", "sign", {"equal", "different"}),
+    ],
+)
+def test_dots_and_signs_between_cells_are_anchored_pair_rules(exported, name, anchor, ops):
+    bundle = _bundle(exported, name)
+    pairs = [rule for rule in bundle["status"] if rule["kind"] == "pair"]
+    assert pairs and {rule["op"] for rule in pairs} <= ops
+    assert all("met" not in rule and rule["anchor"].startswith(f"{anchor}-") for rule in pairs)
+    board = (exported / bundle["static"]).read_text()
+    found = set(re.findall(rf'data-clue="({anchor}-\d+)"', board))
+    assert found == {rule["anchor"] for rule in pairs}
+
+
+# A clue drawn over or around the digits may never turn green: a matching sum does not
+# make the digits right. A clue printed apart from them (a sign, an edge number, a
+# quota) keeps its green.
 DIGIT_CLUES = (
     "arrow_1_4x4",
     "calcudoku_3_6x6",
     "evenodd_1_4x4",
     "kakuro_1_4x4",
     "killer_1_4x4",
-    "sandwich_1_4x4",
-    "skyscrapersudoku_1_4x4",
-    "towers_1_4x4",
 )
 
 QUOTA_CLUES = (
     "akari_1_6x6",
     "battleships_1_6x6_fleet",
     "binairo_1_8x8",
+    "futoshiki_1_5x5",
     "kakurasu_1_4x4",
     "magnets_1_4x4",
     "minesweeper_3_8x8",
     "mosaic_1_5x5",
     "pattern_1_4x4",
     "rectangles_1_5x5",
+    "sandwich_1_4x4",
+    "skyscrapersudoku_1_4x4",
     "slitherlink_1_5x5",
+    "tango_1_8x8",
     "tents_1_8x8",
     "thermometers_1_4x4",
+    "towers_1_4x4",
     "undead_1_4x4",
 )
 

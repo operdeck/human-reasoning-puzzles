@@ -3,9 +3,11 @@ import { occupied, parseCell, type Bundle, type CellId, type State } from "./gam
 /** A printed clue the exporter lets Auto-mark judge; the meaning is in the data, not here. */
 type RuleBase = {
   /**
-   * Whether a satisfied clue may show as met (green). Digit clues the player has to
-   * work out export `met: false`: they report only a broken state, because green there
-   * would claim the digits are right when it only means the local sum holds.
+   * Whether a satisfied clue may show as met (green). A clue drawn over or around the
+   * digits themselves (a cage, a Kakuro run, an arrow) exports `met: false`: it reports
+   * only a broken state, because green there would claim the digits are right when it
+   * only means the local sum holds. A clue printed apart from them (a sign, an edge
+   * number, an island) turns green.
    */
   met?: boolean;
 };
@@ -224,9 +226,13 @@ export function clueStatuses(bundle: Bundle, state: State): ClueStatus[] {
     if (rule.kind === "pair") {
       const [first, second] = digits(bundle, state, rule.cells);
       if (first === null || second === null) continue;
-      // A sign is only ever coloured when its digits break it: a satisfied sign says
-      // nothing about whether its numbers are right.
-      if (!pairHolds(rule.op, first, second)) add([], false, rule.anchor);
+      const holds = pairHolds(rule.op, first, second);
+      if (holds && rule.met === false) continue;
+      out.push({
+        cells: [], anchor: rule.anchor, status: holds ? "met" : "broken",
+        text: holds ? said(bundle, "Sign holds", "Teken klopt")
+          : said(bundle, "Sign broken", "Teken klopt niet"),
+      });
       continue;
     }
     const values = digits(bundle, state, rule.cells).filter((value): value is number => value !== null);

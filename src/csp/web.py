@@ -897,11 +897,12 @@ def _status(text: str, kind: str) -> list[dict[str, Any]]:
     A `cage` is judged only once every cell holds a digit; a `count` clue is met at its
     number and broken above it. The player decides from these, never from the solution.
 
-    A clue whose number the player has to *work out* — a cage, an arrow, a parity cell,
-    a sandwich, a visibility line — carries `met: false`: Auto-mark reports it only when
-    it is broken, because a green outline would look like "these digits are right" when
-    it only means the local sum holds. A quota the clue itself states (bulbs beside a
-    wall, ships in a line, edges around a cell) stays green at its number.
+    Green is for a clue printed as its own object, apart from what the player places —
+    a sign between two cells, a number outside the grid, an island — just as a Bridges
+    island turns green at its count. A clue drawn over or around the digits themselves —
+    a cage, a Kakuro run, an arrow, a parity cell — carries `met: false`: Auto-mark
+    reports it only when it is broken, because a green outline round the digits would
+    look like "these digits are right" when it only means the local sum holds.
     """
     if kind == "futoshiki":
         return [
@@ -910,9 +911,6 @@ def _status(text: str, kind: str) -> list[dict[str, Any]]:
                 "cells": [futoshiki.cell_name(sign.smaller), futoshiki.cell_name(sign.larger)],
                 "op": "less",
                 "anchor": f"sign-{index}",
-                # A relation between two digits is only ever reported when it breaks:
-                # a satisfied sign does not make the numbers right.
-                "met": False,
             }
             for index, sign in enumerate(futoshiki.parse(text).signs)
         ]
@@ -929,18 +927,33 @@ def _status(text: str, kind: str) -> list[dict[str, Any]]:
             for cage in calcudoku.parse(text).cages
         ]
     if kind == "sudoku":
-        rules = []
-        for index, rule in enumerate(sudoku.parse(text).rules):
+        puzzle = sudoku.parse(text)
+        rules: list[dict[str, Any]] = []
+        for index, rule in enumerate(puzzle.rules):
             data = {
                 "kind": "cage",
                 "cells": [sudoku.cell_name(*cell) for cell in rule.cells],
                 "target": rule.clue,
-                "met": False,
             }
             if rule.kind == "killer":
-                rules.append(data | {"op": "+", "distinct": True, "label": str(rule.clue)})
-            elif rule.kind in ("sandwich", "skyscraper", "arrow", "parity"):
+                rules.append(
+                    data | {"op": "+", "distinct": True, "label": str(rule.clue), "met": False}
+                )
+            elif rule.kind in ("sandwich", "skyscraper"):
                 rules.append(data | {"kind": rule.kind, "anchor": f"rule-{index}"})
+            elif rule.kind in ("arrow", "parity"):
+                rules.append(data | {"kind": rule.kind, "anchor": f"rule-{index}", "met": False})
+        # Kropki dots sit between two cells; a thermometer is drawn over its cells instead.
+        rules += [
+            {
+                "kind": "pair",
+                "cells": [sudoku.cell_name(*link.first), sudoku.cell_name(*link.second)],
+                "op": {"white": "consecutive", "black": "double"}.get(link.kind, link.kind),
+                "anchor": f"link-{index}",
+            }
+            for index, link in enumerate(puzzle.links)
+            if link.kind != "less"
+        ]
         return rules
     if kind == "kakuro":
         return [
@@ -963,7 +976,6 @@ def _status(text: str, kind: str) -> list[dict[str, Any]]:
                 "cells": [towers.cell_name(cell) for cell in clue.cells],
                 "target": clue.count,
                 "anchor": f"{clue.side}-{clue.index}",
-                "met": False,
             }
             for clue in towers.parse(text).lines
         ]
@@ -993,8 +1005,18 @@ def _status(text: str, kind: str) -> list[dict[str, Any]]:
             for monster, target in board.totals.items()
         ]
     if kind == "binairo":
-        size = binairo.parse(text).size
-        return [
+        grid = binairo.parse(text)
+        size = grid.size
+        signs: list[dict[str, Any]] = [
+            {
+                "kind": "pair",
+                "cells": [binairo.cell_name(sign.first), binairo.cell_name(sign.second)],
+                "op": sign.kind,
+                "anchor": f"sign-{index}",
+            }
+            for index, sign in enumerate(grid.signs)
+        ]
+        return signs + [
             {
                 "kind": "binary",
                 "cells": [
