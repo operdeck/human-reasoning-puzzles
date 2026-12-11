@@ -964,10 +964,17 @@ export class PuzzleView {
       this.boxes.set(rect.id, box);
       this.cells.set(rect.id, rect);
       rect.setAttribute("aria-label", rect.id);
-      const colour = this.bundle.palette?.find((item) => item.id === this.bundle.givens?.[rect.id])?.colour;
+      const given = this.bundle.givens?.[rect.id];
+      const colour = given === undefined
+        ? undefined
+        : this.bundle.palette?.find((item) => item.id === given)?.colour;
       if (colour) {
         rect.setAttribute("fill", colour);
         rect.setAttribute("fill-opacity", "1");
+      } else if (given !== undefined) {
+        // The puzzle draws a given itself, so shade its cell with a translucent
+        // wash (CSS) instead of an opaque fill that would hide the drawing.
+        rect.classList.add("given");
       }
     }
     this.overlay = svgEl("g", { class: "overlay", "pointer-events": "none" }) as SVGGElement;

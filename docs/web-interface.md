@@ -28,6 +28,11 @@ repository topics, site verification and sitemap submission.
 - **Controls:** click or tap a cell, or use the arrow keys and Space or the piece's
   number key. Right-click, long-press or the Cross tool crosses a square;
   Ctrl+Z undoes.
+- **Givens:** a cell the puzzle itself fills — a given ship cell, a printed
+  digit, a placed figure — has a light-grey background; the player's own pieces
+  stay on white. The shade is translucent, so the given's drawing or digit stays
+  readable on it, and a given whose palette item carries a colour (a Rectangles
+  number, a Map region) keeps that colour instead.
 - **Auto-mark:** available on every playable board, even when there is nothing
   extra to mark. It can cross ruled-out squares and used figure buttons, hide
   ruled-out pencil marks, light Akari squares, or strike a Map colour already
