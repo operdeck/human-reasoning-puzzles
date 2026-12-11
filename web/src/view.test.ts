@@ -229,6 +229,28 @@ describe("palette", () => {
     expect(root.querySelector<SVGRectElement>("#r2c2")?.hasAttribute("fill")).toBe(false);
   });
 
+  it("shades a given cell the palette does not colour, leaving its drawing visible", () => {
+    const root = mount({
+      palette: [
+        { id: "r1c1", label: "4 at r1c1", symbol: "4", colour: "#f5c2a8" },
+        { id: "Ada", label: "Ada", symbol: "Ad" },
+      ],
+      givens: { r1c1: "r1c1", r2c2: "Ada" },
+    });
+
+    // The palette's colour wins: a coloured given keeps its own fill.
+    const coloured = root.querySelector<SVGRectElement>("#r1c1")!;
+    expect(coloured.getAttribute("fill")).toBe("#f5c2a8");
+    expect(coloured.classList.contains("given")).toBe(false);
+    // An uncoloured given is shaded by CSS, without an opaque fill that would
+    // hide the drawing the puzzle itself put there.
+    const shaded = root.querySelector<SVGRectElement>("#r2c2")!;
+    expect(shaded.classList.contains("given")).toBe(true);
+    expect(shaded.hasAttribute("fill")).toBe(false);
+    expect(shaded.hasAttribute("fill-opacity")).toBe(false);
+    expect(root.querySelector<SVGRectElement>("#r1c2")?.classList.contains("given")).toBe(false);
+  });
+
   it("picks a rectangle up from its number, with no palette legend", () => {
     const root = mount({
       family: "rectangles",
