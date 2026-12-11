@@ -91,9 +91,11 @@ def test_the_readme_gallery_and_the_web_index_share_one_picture_per_section():
     """The README card image and the index thumbnail must be the same file."""
     shown: dict[str, str] = {}
     for anchor, _href, line in _readme_cards():
-        picture = re.search(r'src="docs/images/([^"]+)"', line)
-        assert picture is not None, anchor
-        shown[anchor] = picture.group(1)
+        pictures = re.findall(r'src="docs/images/([^"]+)"', line)
+        # One card picture per section: a second picture in the same cell would
+        # make the README and the index disagree about which one is the card.
+        assert len(pictures) == 1, f"{anchor}: a card shows {len(pictures)} pictures"
+        shown[anchor] = pictures[0]
     expected = {_anchor(label): name for label, name in collection.SECTION_PREVIEWS.items()}
     assert shown == expected
 
