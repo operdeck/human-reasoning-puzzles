@@ -18,7 +18,8 @@ npm run dev      # or: npm test, npm run build
 
 `npm run build` prerenders pages for search engines and visitors without
 JavaScript. See [discoverability](discoverability.md) for the generated pages,
-repository topics, site verification and sitemap submission.
+repository topics, site verification, sitemap submission and the optional
+cookie-free usage counter.
 
 ## Ground rules
 
