@@ -569,16 +569,21 @@ def sudoku_picture(
 
     def overlay(canvas: Canvas) -> None:
         margin = cell // 2
-        for link in puzzle.links:
+        for index, link in enumerate(puzzle.links):
             if link.kind == "less":
                 continue
             x = margin + (link.first[1] + link.second[1] + 1) * cell // 2
             y = margin + (link.first[0] + link.second[0] + 1) * cell // 2
             radius = max(6, cell // 13)
             dot = "dot_black" if link.kind == "black" else "dot_white"
-            icons.draw(
-                canvas, dot, (x - radius, y - radius, x + radius + 1, y + radius + 1), tint=INK
-            )
+            # One anchor per dot, so Auto-mark can colour it by the two digits beside it.
+            with canvas.group(class_name="sign", clue=f"link-{index}" if interactive else None):
+                icons.draw(
+                    canvas,
+                    dot,
+                    (x - radius, y - radius, x + radius + 1, y + radius + 1),
+                    tint=INK,
+                )
         _thermometers(canvas, puzzle, cell)
 
     return _number_grid(
@@ -1010,7 +1015,7 @@ def binairo_picture(
                             2,
                             class_name="clue-underline",
                         )
-        for sign in puzzle.signs:
+        for index, sign in enumerate(puzzle.signs):
             first_row, first_col = sign.first
             second_row, second_col = sign.second
             if first_row == second_row:
@@ -1019,16 +1024,17 @@ def binairo_picture(
             else:
                 x = margin + first_col * cell + cell // 2
                 y = margin + max(first_row, second_row) * cell
-            canvas.ellipse(
-                (x - radius, y - radius, x + radius, y + radius),
-                fill=WHITE,
-                outline=INK,
-                width=max(2, cell // 35),
-            )
-            inner = radius * 0.7
-            name = "equal" if sign.kind == "equal" else "different"
-            area = (x + 0.5 - inner, y + 0.5 - inner, x + 0.5 + inner, y + 0.5 + inner)
-            icons.draw(canvas, name, area, tint=INK)
+            with canvas.group(class_name="sign", clue=f"sign-{index}" if interactive else None):
+                canvas.ellipse(
+                    (x - radius, y - radius, x + radius, y + radius),
+                    fill=WHITE,
+                    outline=INK,
+                    width=max(2, cell // 35),
+                )
+                inner = radius * 0.7
+                name = "equal" if sign.kind == "equal" else "different"
+                area = (x + 0.5 - inner, y + 0.5 - inner, x + 0.5 + inner, y + 0.5 + inner)
+                icons.draw(canvas, name, area, tint=INK)
 
     return _number_grid(
         puzzle.size,

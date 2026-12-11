@@ -98,18 +98,19 @@ Full workflow, options and traps: [workflow notes](references/workflow.md).
 ## Auto-mark clue status for a new family
 
 Auto-mark reports a printed clue's state from the entries on the board only, never
-from the solution: **red** when they already break the clue, **green** only when a
-*quota the clue itself states* is met — bulbs beside a numbered wall, ships or tents
-in a line, mines or black cells in a window, an island's bridges, a line's weighted
-total, a balanced line, a completed Nonogram line, a rectangle's area, a full
-sightline.
+from the solution: **red** when they already break the clue, **green** when a clue
+printed *apart from* what the player places holds — bulbs beside a numbered wall,
+ships or tents in a line, mines or black cells in a window, an island's bridges, a
+sign or dot between two cells (Futoshiki, Kropki, Tango), a number outside the grid
+(Towers, Sandwich, Skyscraper Sudoku), a line's weighted total, a balanced line, a
+completed Nonogram line, a rectangle's area, a full sightline. Give such a clue its
+own anchored group in the interactive picture so the player can colour it.
 
-A clue whose number the player has to work out is **red-only**: export its status
-rule with `met: false` (cages, arrows, parity cells, sandwiches, visibility lines).
-A green outline there would read as "these digits are right", when all it means is
-that one local sum holds — and a satisfied clue can still be part of a wrong
-solution. Put the reasoning in `_status` in `src/csp/web.py`, keep the choice in the
-bundle, and cover it in `tests/test_web.py`.
+A clue drawn over or around the digits themselves is **red-only**: export its status
+rule with `met: false` (Calcudoku and Killer cages, Kakuro runs, arrows, parity
+cells). A green outline round the digits would read as "these digits are right",
+when all it means is that one local sum holds. Put the reasoning in `_status` in
+`src/csp/web.py`, keep the choice in the bundle, and cover it in `tests/test_web.py`.
 
 ## Feeding lessons back
 

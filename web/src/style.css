@@ -602,9 +602,21 @@ footer .credit {
   stroke-dasharray: 3 2;
 }
 
-/* A printed sign whose digits break it: the chevron draws in currentColor. */
+/* A printed sign or dot between two cells: its icon draws in currentColor. */
+g.sign[data-clue-status="met"] svg {
+  color: #2e9d4a;
+}
+
+g.sign[data-clue-status="met"] ellipse {
+  stroke: #2e9d4a;
+}
+
 g.sign[data-clue-status="broken"] svg {
   color: #d23c3c;
+}
+
+g.sign[data-clue-status="broken"] ellipse {
+  stroke: #d23c3c;
 }
 
 .island-status[data-clue-status="met"] ellipse {
