@@ -407,8 +407,7 @@ export function joinedShape(
   const south = holds(1, 0);
   const west = holds(0, -1);
   const east = holds(0, 1);
-  // A cell with a neighbour in both directions is a bend, which no ship may be:
-  // draw it as a middle segment and leave the conflict to the clash outline.
+  // A bend has no joining cap; draw it as a plain middle segment.
   if ((north || south) && (west || east)) return "middle";
   if (north || south) {
     if (north && south) return "middle";

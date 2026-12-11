@@ -562,6 +562,29 @@ def test_battleships_exports_ship_segments_so_a_run_reads_as_one_ship(exported):
     assert "joins" not in _bundle(exported, "minesweeper_3_8x8")
 
 
+@pytest.mark.parametrize(
+    "name",
+    ["battleships_1_6x6_fleet", *(f"battleships_{n}_8x8_fleet" for n in range(2, 6))],
+)
+def test_battleships_auto_mark_only_checks_border_totals(exported, name):
+    bundle = _bundle(exported, name)
+    rows, columns = bundle["size"]
+    assert "peers" not in bundle
+    assert bundle["autoMark"]["default"]
+    assert bundle["autoMark"]["onPlace"] == []
+    assert {rule["anchor"] for rule in bundle["status"]} == {
+        *(f"row-{i}" for i in range(rows)),
+        *(f"column-{i}" for i in range(columns)),
+    }
+    for rule in bundle["status"]:
+        assert rule["kind"] == "count"
+        assert rule["item"] == "ship"
+        assert rule.get("met", True)
+        assert (
+            sum(bundle["solution"].get(cell) == "ship" for cell in rule["cells"]) == rule["target"]
+        )
+
+
 def test_rooms_bundles_are_playable_and_assign_every_person(exported):
     """A room puzzle exports the plan, its containers and a person-by-person solution."""
     from csp import rooms

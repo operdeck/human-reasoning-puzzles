@@ -1549,8 +1549,8 @@ export class PuzzleView {
 
   /**
    * Where two touching pieces break a rule that says they may not sit next to each
-   * other, ringed in red while Auto-mark is on: battleships that touch, tents that
-   * touch, two equal knights. Only pairs are drawn, so a whole crowded row is not
+   * other, ringed in red while Auto-mark is on: tents that touch or equal values a
+   * knight's move apart. Only pairs are drawn, so a whole crowded row is not
    * painted red for one duplicate.
    */
   private clashOutlines(): SVGElement[] {
