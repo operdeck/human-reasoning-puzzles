@@ -752,23 +752,6 @@ def _family(
         mark = "light"
     elif kind in {"tents", "starbattle", "magnets", "hitori"}:
         groups = peers(model, set(names), by_value)
-    if kind == "battleships":
-        # Ships may not touch, not even diagonally, so every pair of touching cells
-        # is a conflict: the player rings both in red and names the rule.
-        battle = battleships.parse(text)
-        groups = [
-            {
-                "cells": [
-                    battleships.cell_name((row, col)),
-                    battleships.cell_name((row + dr, col + dc)),
-                ],
-                "items": ["ship"],
-            }
-            for row in range(battle.size)
-            for col in range(battle.size)
-            for dr, dc in ((0, 1), (1, -1), (1, 0), (1, 1))
-            if 0 <= row + dr < battle.size and 0 <= col + dc < battle.size
-        ]
     if kind == "starbattle":
         if puzzle_sb.stars == 1:
             groups = [
