@@ -1,3 +1,4 @@
+import { trackView } from "./analytics";
 import type { Bundle } from "./game";
 import { creditLine } from "./credit";
 import { el } from "./dom";
@@ -347,9 +348,13 @@ async function route(): Promise<void> {
   const current = () => ticket === routing;
   // `#family-...` names an index section, never a puzzle.
   const section = id.startsWith(SECTION_PREFIX) ? id : "";
+  const puzzle = !section && id && /^[\w.-]+$/.test(id) ? id : "";
   try {
-    if (!section && id && /^[\w.-]+$/.test(id)) await showPuzzle(id, current);
+    if (puzzle) await showPuzzle(puzzle, current);
     else await showIndex(current);
+    if (!current()) return;
+    // One anonymous view per route, on the puzzle's canonical path.
+    trackView(puzzle || undefined);
   } catch (error) {
     if (!current()) return;
     puzzleView?.destroy();

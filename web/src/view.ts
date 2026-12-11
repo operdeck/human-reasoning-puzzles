@@ -33,6 +33,7 @@ import {
   type State,
   type Verdict,
 } from "./game";
+import { trackEvent } from "./analytics";
 import { clueConflict, clueStatuses } from "./status";
 import { puzzleLink, type PuzzleNavigationEntry } from "./navigation";
 import { creditLine } from "./credit";
@@ -728,7 +729,11 @@ export class PuzzleView {
     this.verdict.replaceChildren(this.prose(verdictText(
       verdict, this.bundle.language, this.bundle.reveal, missingItem,
     )));
-    if (verdict.status === "solved") celebrate();
+    if (verdict.status === "solved") {
+      celebrate();
+      // One anonymous completion per browser, so the views-vs-solves ratio means something.
+      trackEvent(`puzzle-solved/${this.bundle.id}`, { once: true });
+    }
   }
 
   // --- state changes -------------------------------------------------------

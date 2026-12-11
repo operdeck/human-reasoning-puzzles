@@ -15,11 +15,14 @@ After `vite build`, `scripts/prerender.mjs` reads `dist/puzzles/index.json` (wri
 |---|---|
 | `dist/index.html` | the built shell with a static puzzle list inside `#app`, which the player replaces on load |
 | `dist/murdoku/index.html` | a landing page for online Murdoku, listing every case |
-| `dist/p/<id>/index.html` | one page per puzzle: metadata and a static board fallback; JavaScript opens the player immediately |
+| `dist/p/<id>/index.html` | one page per puzzle: metadata, a static board fallback and previous/next links; JavaScript opens the player immediately |
+| `dist/404.html` | one friendly not-found page (`noindex`) for any unknown path |
 | `dist/sitemap.xml`, `dist/robots.txt` | every prerendered URL, each dated with a `<lastmod>` |
 
 Every page gets a specific title, a meta description, a canonical URL, Open Graph
-tags and JSON-LD taken from the export. `SITE_URL` overrides the public address
+tags with a PNG social image (a section's card, or the app icon — social platforms
+ignore an SVG) and JSON-LD taken from the export, including breadcrumbs on puzzle
+pages and a `WebApplication` entry for the site. `SITE_URL` overrides the public address
 (default: the GitHub Pages URL) for previews on another host. `prerender.mjs` keeps the
 pages as data (`renderPages`) and only writes them in `prerender`, so
 `web/scripts/prerender.test.ts` checks their HTML from a two-puzzle fixture at build time
@@ -118,3 +121,53 @@ Ranking depends mostly on who links to you, and there is no shortcut:
 - "awesome" lists such as awesome-constraint-programming
 
 Link `/murdoku/` for players and the repository for developers.
+
+## Observability: is anyone actually playing?
+
+GitHub Pages keeps no access logs, so the site cannot measure itself. The build has
+one opt-in, cookie-free counter; a clone that never sets it sends nothing at all.
+
+| Signal | Where it comes from |
+|---|---|
+| Views per puzzle and per family | the counter's paths, `/p/<id>/` |
+| Completed puzzles | one `puzzle-solved/<id>` event per browser, on a successful Check |
+| Search demand | Search Console queries, impressions and CTR per URL |
+| Deploy health | the Pages workflow run |
+
+### Turning it on
+
+1. Create a free GoatCounter site at <https://www.goatcounter.com/> (non-commercial
+   use) and note its count endpoint, `https://<code>.goatcounter.com/count`.
+2. Set a repository **variable**, not a secret:
+   `gh variable set ANALYTICS_URL --body "https://<code>.goatcounter.com/count"`.
+3. Re-run the Pages workflow, or push a commit. `ANALYTICS_URL=... npm run build`
+   in `web/` shows the same tags in `dist/`.
+4. Switch it off again with `gh variable delete ANALYTICS_URL`; the next build drops
+   the script.
+
+The app counts one view per route — the index at `/` and each puzzle at its
+canonical `/p/<id>/`, however it was opened (link, hash or the offline shell) — so
+the counter is told where the player already went instead of counting a second
+time. The static Murdoku landing page counts itself on load.
+
+GoatCounter stores no cookies, no IP addresses and no visitor ids; the path or
+event name is all it receives. Check your jurisdiction's rules anyway and keep the
+site's privacy wording in step. Alternatives, if the choice changes: Cloudflare Web
+Analytics (free, page views only), Plausible or Umami (events, paid or
+self-hosted). All are cookie-free and none is enabled by default.
+
+### What to read
+
+- **Counter:** paths ordered by views and the `puzzle-solved/` events. Lots of
+  views without solves means a puzzle is too hard or has a player problem; a
+  family nobody opens needs a better card or a link.
+- **Search Console:** queries with impressions but few clicks mean the title or
+  description can say more; *Pages* shows what is not indexed yet. Submit the
+  sitemap once (above) and re-check monthly.
+- **Pages workflow:** a red deploy leaves the catalogue stale even when the last
+  build was fine.
+- **GitHub Insights → Traffic** counts views of the repository, not of the site.
+
+Offline use is not measured: a page view cannot be sent without a network. A
+follow-up is to remember an offline launch locally and send it on the next
+`online` event.

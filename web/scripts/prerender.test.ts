@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  analyticsAddress,
+  analyticsTags,
   appManifest,
   APP_NAME,
   APP_SHORT_NAME,
@@ -77,6 +79,7 @@ describe("renderPages", () => {
       "murdoku/index.html",
       "p/first-case/index.html",
       "p/sudoku_1/index.html",
+      "404.html",
       "sitemap.xml",
       "robots.txt",
       "manifest.json",
@@ -88,7 +91,7 @@ describe("renderPages", () => {
     expect(home).toContain('src="./assets/index-abc.js"');
     expect(home).toContain('href="./assets/index-abc.css"');
     expect(home).toContain("<title>Human reasoning puzzles – play Murdoku, Sudoku, Queens and more online</title>");
-    expect(home).toContain(`Play 2 free logic puzzles online`);
+    expect(home).toContain(`Play 2 free logic puzzles offline or online`);
     expect(home).toContain('<main id="app">');
     expect(home).toContain('<a href="p/first-case/">The first case</a>');
     expect(home).toContain('<a href="p/sudoku_1/">Sudoku 1 &amp; friends</a>');
@@ -98,7 +101,13 @@ describe("renderPages", () => {
     expect(home).toMatch(/<section class="family" id="family-[a-z0-9-]+">/);
     expect(home).toContain("hardest deduction this solver needed");
     expect(home).toContain('<meta property="og:url" content="https://operdeck.github.io/human-reasoning-puzzles/" />');
+    expect(home).toContain('<meta name="robots" content="index,follow,max-image-preview:large" />');
+    expect(home).toContain(
+      '<meta property="og:image" content="https://operdeck.github.io/human-reasoning-puzzles/icon-512.png" />',
+    );
     expect(home).toContain('"@type":"WebSite"');
+    expect(home).toContain('"@type":"WebApplication"');
+    expect(home).toContain('"applicationCategory":"GameApplication"');
   });
 
   it("adds the installable-app head tags to every page, with absolute paths", () => {
@@ -180,14 +189,34 @@ describe("renderPages", () => {
     expect(page).toContain("(difficulty: Forced moves)");
     expect(page).toContain("<p>Murdoku · Demo · 4×4 · Forced moves</p>");
     expect(page).toContain('<meta property="og:url" content="https://operdeck.github.io/human-reasoning-puzzles/p/first-case/" />');
-    expect(page).toContain('<meta property="og:image" content="https://operdeck.github.io/human-reasoning-puzzles/puzzles/first-case.svg" />');
-    expect(page).toContain('<meta name="twitter:card" content="summary_large_image" />');
+    // Social platforms ignore an SVG og:image; the app icon is the PNG fallback.
+    expect(page).toContain(
+      '<meta property="og:image" content="https://operdeck.github.io/human-reasoning-puzzles/icon-512.png" />',
+    );
+    expect(page).toContain(
+      '<meta property="og:image:alt" content="The first case, Murdoku murder mystery" />',
+    );
+    expect(page).toContain('<meta name="twitter:card" content="summary" />');
     const jsonLd = page.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1];
     expect(jsonLd).toBeDefined();
-    expect(JSON.parse(jsonLd!)).toMatchObject({
+    const graph = JSON.parse(jsonLd!)["@graph"];
+    expect(graph[0]).toMatchObject({
       "@type": "WebPage",
       name: "The first case",
       url: `${DEFAULT_SITE}/p/first-case/`,
+      isAccessibleForFree: true,
+      primaryImageOfPage: {
+        "@type": "ImageObject",
+        url: `${DEFAULT_SITE}/puzzles/first-case.svg`,
+      },
+    });
+    expect(graph[1]).toMatchObject({
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { position: 1, name: "All puzzles", item: `${DEFAULT_SITE}/` },
+        { position: 2, name: "Murdoku", item: `${DEFAULT_SITE}/murdoku/` },
+        { position: 3, name: "The first case", item: `${DEFAULT_SITE}/p/first-case/` },
+      ],
     });
     expect(page).toContain('<base href="../../" />');
     expect(page).toContain('<a href="./">← All puzzles</a>');
@@ -198,6 +227,38 @@ describe("renderPages", () => {
     expect(page).toContain('<a class="cta" href="./#first-case">Play this puzzle</a>');
     expect(page).toContain("<noscript><style>");
     expect(page).toContain(`<a href="${REPO}">human reasoning puzzles</a>`);
+  });
+
+  it("uses a section's PNG card as the social preview", () => {
+    const files = renderPages({
+      index: { ...index, puzzles: [{ ...sudoku, preview: "sudoku-card.png" }] },
+      built: shell,
+    });
+    const page = pageFor(files, "p/sudoku_1/index.html");
+    expect(page).toContain(
+      '<meta property="og:image" content="https://operdeck.github.io/human-reasoning-puzzles/puzzles/sudoku-card.png" />',
+    );
+    expect(page).toContain(
+      '<meta property="og:image:alt" content="Sudoku 1 &amp; friends, Sudoku puzzle" />',
+    );
+    // The exact puzzle stays available to search engines as an image.
+    expect(page).toContain(
+      '"primaryImageOfPage":{"@type":"ImageObject","url":"https://operdeck.github.io/human-reasoning-puzzles/puzzles/sudoku_1.svg"}',
+    );
+  });
+
+  it("links each puzzle page to its neighbours, and gives a removed puzzle a home", () => {
+    const files = render();
+    const first = pageFor(files, "p/first-case/index.html");
+    expect(first).toContain('<a href="p/sudoku_1/">Next: Sudoku 1 &amp; friends</a>');
+    expect(first).not.toContain("← Previous:");
+    const last = pageFor(files, "p/sudoku_1/index.html");
+    expect(last).toContain('<a href="p/first-case/">← Previous: The first case</a>');
+    expect(last).not.toContain("Next:");
+    const missing = pageFor(files, "404.html");
+    expect(missing).toContain('<meta name="robots" content="noindex,follow" />');
+    expect(missing).toContain('<base href="/human-reasoning-puzzles/" />');
+    expect(missing).toContain('<a href="./">full collection of free logic puzzles</a>');
   });
 
   it("states each section's family rules once, under its puzzles", () => {
@@ -336,6 +397,43 @@ describe("renderPages", () => {
   });
 });
 
+describe("analytics", () => {
+  const endpoint = "https://demo.goatcounter.com/count";
+
+  it("stays silent unless ANALYTICS_URL is set", () => {
+    for (const file of render()) {
+      expect(file.contents).not.toContain("goatcounter");
+    }
+    expect(analyticsTags("")).toBe("");
+    expect(analyticsTags(undefined)).toBe("");
+  });
+
+  it("counts each app route itself, and lets static pages count on load", () => {
+    const files = renderPages({ index, built: shell, analytics: endpoint });
+    const home = pageFor(files, "index.html");
+    const puzzle = pageFor(files, "p/first-case/index.html");
+    const landing = pageFor(files, "murdoku/index.html");
+    const script = `<script data-goatcounter="${endpoint}" async src="https://gc.zgo.at/count.js"></script>`;
+    for (const page of [home, puzzle, landing]) expect(page).toContain(script);
+    // The app counts its own route, so count.js must not count the canonical URL too.
+    expect(home).toContain("window.goatcounter = { no_onload: true };");
+    expect(puzzle).toContain("window.goatcounter = { no_onload: true };");
+    expect(landing).not.toContain("no_onload");
+  });
+
+  it("refuses an endpoint that is not plain https", () => {
+    for (const bad of [
+      "not a url",
+      "http://demo.goatcounter.com/count",
+      "https://user:pass@demo.goatcounter.com/count",
+      "https://demo.goatcounter.com/count\nUser-agent: *",
+    ]) {
+      expect(() => renderPages({ index, built: shell, analytics: bad })).toThrow(/ANALYTICS_URL/);
+    }
+    expect(analyticsAddress(endpoint)).toBe(endpoint);
+  });
+});
+
 describe("hostile input", () => {
   it("refuses puzzle ids that could leave the dist directory", () => {
     for (const id of ["../../escaped", "a/b", "..", ".", "", "a\\b", null, 42]) {
@@ -443,7 +541,7 @@ describe("prerender", () => {
     await writeFile(path.join(dist, "puzzles", "index.json"), JSON.stringify(index));
     const { puzzles, files } = await prerender({ distDir: dist });
     expect(puzzles).toBe(2);
-    expect(files).toHaveLength(8);
+    expect(files).toHaveLength(9);
     expect(await readFile(path.join(dist, "p", "first-case", "index.html"), "utf8")).toContain(
       "The first case",
     );
