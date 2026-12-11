@@ -251,7 +251,7 @@ export function placementConflict(bundle: Bundle, state: State, cell: CellId, it
   const neighbour = conflictingRegionColour(bundle, pieces, cell, item);
   if (neighbour) return { cell: neighbour };
   const pair = incompatiblePair(bundle, pieces, cell, item);
-  if (pair) return { cell: pair, description: bundle.language === "nl" ? "gedrukte relatie" : "printed relation" };
+  if (pair) return { cell: pair, description: bundle.language === "nl" ? "gedrukte aanwijzing" : "printed clue" };
   if (bundle.pathAdjacency) {
     const near = scopeCells(bundle, bundle.pathAdjacency === "king" ? "neighbors8" : "neighbors4", cell);
     const other = Object.entries(pieces).find(([at, value]) => at !== cell &&

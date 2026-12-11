@@ -47,7 +47,7 @@ describe("clue status", () => {
   it("warns about a partial excess while the cage itself stays neutral", () => {
     const state = with_(cage, { r1c1: "7" });
     expect(clueStatuses(cage, state)).toEqual([]);
-    expect(clueConflict(cage, state, "r1c1")).toMatch(/already pass 6/);
+    expect(clueConflict(cage, state, "r1c1")).toMatch(/already at 7, past its 6/);
     expect(clueConflict(cage, { ...state, warnings: false }, "r1c1")).toBeNull();
   });
 
@@ -91,7 +91,7 @@ describe("clue status", () => {
       }],
     });
     const state = with_(tents, { r1c1: "tent", r1c2: "tent" });
-    expect(clueConflict(tents, state, "r1c2")).toBe("Row 1 allows only 1.");
+    expect(clueConflict(tents, state, "r1c2")).toBe("r1c2: row 1 allows only 1.");
   });
 
   it("colours a numbered node by its links, and only with Auto-mark on", () => {
@@ -136,7 +136,7 @@ describe("clue status", () => {
     ] });
     const state = with_(sums, { r1c2: "2", r1c3: "3", r2c1: "5" }, { crosses: ["r3c1"] });
     expect(clueStatuses(sums, state)).toMatchObject([{ anchor: "across", status: "met" }]);
-    expect(clueConflict(sums, state, "r2c1")).toContain("already pass 4");
+    expect(clueConflict(sums, state, "r2c1")).toContain("already at 5, past its 4");
     expect(clueStatuses(sums, { ...state, placed: { ...state.placed, r3c1: "1" } }))
       .toMatchObject([{ anchor: "across", status: "met" }, { anchor: "down", status: "broken" }]);
   });
@@ -180,7 +180,7 @@ describe("clue status", () => {
     expect(clueStatuses(region, with_(region, { r2c1: "r1c1" }))).toEqual([]);
     const l = with_(region, { r2c1: "r1c1", r2c2: "r1c1" });
     expect(clueStatuses(region, l)[0].status).toBe("broken");
-    expect(clueConflict(region, l, "r2c2")).toContain("not a rectangle");
+    expect(clueConflict(region, l, "r2c2")).toContain("no longer one rectangle");
     expect(clueStatuses(region, with_(region, { r1c2: "r1c1", r1c3: "r1c1" }))[0].status).toBe("met");
   });
 });
@@ -204,7 +204,7 @@ describe("printed signs", () => {
 
   it("names a broken sign when the digit that breaks it is placed", () => {
     const state = with_(sign, { r1c1: "2", r1c2: "1" });
-    expect(clueConflict(sign, state, "r1c2")).toBe("These two digits break the printed sign.");
+    expect(clueConflict(sign, state, "r1c2")).toBe("r1c2: this digit breaks the printed sign to r1c1.");
     expect(clueConflict(sign, { ...state, warnings: false }, "r1c2")).toBeNull();
   });
 });

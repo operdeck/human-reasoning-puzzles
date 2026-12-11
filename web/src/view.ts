@@ -182,11 +182,21 @@ export function mineCounter(
   };
 }
 
-export function conflictText(item: string, cell: CellId, language: string, description?: string): string {
+/**
+ * A duplicate-piece warning: the entry at `cell` clashes with the one already at `at`.
+ * `description` names the rule the exporter attributes the clash to.
+ */
+export function conflictText(
+  item: string,
+  cell: CellId,
+  at: CellId,
+  language: string,
+  description?: string,
+): string {
   const reason = description ? ` (${description})` : "";
   return language === "nl"
-    ? `${item} botst met de waarde op ${cell}${reason}.`
-    : `${item} conflicts with the value at ${cell}${reason}.`;
+    ? `${cell}: ${item} botst met dezelfde waarde op ${at}${reason}.`
+    : `${cell}: ${item} conflicts with the one at ${at}${reason}.`;
 }
 
 const BALLOON_COLOURS = ["#e74c3c", "#f39c12", "#f1c40f", "#2ecc71", "#3498db", "#9b59b6", "#e84393"];
@@ -872,8 +882,8 @@ export class PuzzleView {
     if (conflict) {
       const nl = this.bundle.language === "nl";
       this.showWarning(nl
-        ? `${target.label} heeft te veel mensen (${conflict.count}/${conflict.capacity}).`
-        : `${target.label} holds too many people (${conflict.count}/${conflict.capacity}).`);
+        ? `${target.label} bevat ${conflict.count} mensen; de capaciteit is ${conflict.capacity}.`
+        : `${target.label} holds ${conflict.count} people; its capacity is ${conflict.capacity}.`);
     }
   }
 
@@ -1029,9 +1039,20 @@ export class PuzzleView {
     this.commit(next);
     if (conflict) {
       const nl = this.bundle.language === "nl";
-      this.showWarning(conflict.kind === "crossing"
-        ? (nl ? `Verbinding kruist ${conflict.at}.` : `Connection crosses ${conflict.at}.`)
-        : (nl ? `Te veel verbindingen bij ${conflict.at}.` : `Too many connections at ${conflict.at}.`));
+      if (conflict.kind === "crossing") {
+        this.showWarning(nl
+          ? `${id}: deze verbinding kruist ${conflict.at}.`
+          : `${id}: this connection crosses ${conflict.at}.`);
+      } else {
+        const links = this.bundle.links!;
+        const allowed = links.nodes.find((node) => node.id === conflict.at)?.total ?? 0;
+        const count = links.segments
+          .filter((segment) => segment.endpoints.includes(conflict.at))
+          .reduce((sum, segment) => sum + Number(next.placed[segment.id] ?? 0), 0);
+        this.showWarning(nl
+          ? `${id}: eiland ${conflict.at} komt zo op ${count} verbindingen; het laat er ${allowed} toe.`
+          : `${id}: island ${conflict.at} would have ${count} connections; it allows ${allowed}.`);
+      }
     } else if (next.placed[id]) {
       const message = clueConflict(this.bundle, next, id);
       if (message) this.showWarning(message);
@@ -1297,7 +1318,9 @@ export class PuzzleView {
       return;
     }
     if (conflict) {
-      this.showWarning(conflictText(this.tool, conflict.cell, this.bundle.language, conflict.description));
+      this.showWarning(conflictText(
+        this.tool, cell, conflict.cell, this.bundle.language, conflict.description,
+      ));
     }
   }
 
