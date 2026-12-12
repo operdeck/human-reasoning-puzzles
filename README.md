@@ -176,6 +176,9 @@ uv run python scripts/install_macos_app.py --build --force
 
 See [macOS app shortcut](docs/macos-app.md).
 
+<sub>Anonymous, cookie-free site usage is visible in the private
+[GoatCounter dashboard](https://prrrdoku.goatcounter.com/).</sub>
+
 ## Also from this maker
 
 [Chrono Groove](https://github.com/operdeck/ChronoGroove) is a free classical
