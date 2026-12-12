@@ -811,6 +811,9 @@ FILL = 'fill="currentColor"'
 SHAPES = {
     "wall": f'<rect width="100" height="100" {FILL}/>',
     "filled": f'<rect x="14" y="14" width="72" height="72" rx="4" {FILL}/>',
+    "square_black": f'<rect x="6" y="6" width="88" height="88" rx="14" {FILL}/>',
+    "square_white": '<rect x="6" y="6" width="88" height="88" rx="14" fill="#fff"'
+    ' stroke="currentColor" stroke-width="8"/>',
     "water": f'<path d="M14 50q9-12 18 0t18 0t18 0t18 0" {LINE} stroke-width="7"/>',
     "ship_single": f'<circle cx="50" cy="50" r="36" {FILL}/>',
     "ship_middle": f'<rect x="14" y="14" width="72" height="72" {FILL}/>',
@@ -912,6 +915,8 @@ REGISTRY: dict[str, Icon] = {
         ),
         Icon("disc_black", "\u25cf", "one", markup=SHAPES["disc_black"]),
         Icon("disc_white", "\u25cb", "zero", markup=SHAPES["disc_white"]),
+        Icon("square_black", "\u25a0", "filled square", markup=SHAPES["square_black"]),
+        Icon("square_white", "\u25a1", "outlined square", markup=SHAPES["square_white"]),
         Icon("equal", "=", "equal", markup=SHAPES["equal"]),
         Icon("different", "\u00d7", "different", markup=SHAPES["different"]),
         Icon("less", "<", "smaller than", markup=SHAPES["less"]),

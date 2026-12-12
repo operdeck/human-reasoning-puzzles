@@ -97,9 +97,16 @@ class Item:
     symbol: str = ""
     drawing: str = ""  # a ready-made SVG, for items that are not registry icons
     colour: str | None = None
+    tint: tuple[int, int, int] | None = None  # currentColor, e.g. Binairo's squares
 
     def to_json(self) -> dict[str, Any]:
-        picture = self.drawing or (icons.to_svg(self.icon) if self.icon else None)
+        picture: str | None
+        if self.drawing:
+            picture = self.drawing
+        elif self.icon and self.tint is not None:
+            picture = icons.to_svg(self.icon, tint=self.tint)
+        else:
+            picture = icons.to_svg(self.icon) if self.icon else None
         out: dict[str, Any] = {"id": self.id, "label": self.label}
         out["symbol"] = self.symbol or (icons.symbol(self.icon) if self.icon else self.id)
         if picture:
@@ -141,8 +148,8 @@ ITEMS = {
         for half in ("left", "right", "top", "bottom")
     ],
     "binairo": [
-        Item("1", "One", "disc_black", True),
-        Item("0", "Zero", "disc_white", False),
+        Item("1", "One", "square_black", True, tint=binairo.ONE_COLOUR),
+        Item("0", "Zero", "square_white", False, tint=binairo.ZERO_COLOUR),
     ],
 }
 

@@ -427,7 +427,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "generic.exclusion_pair": "{placement} → {values}",
         "generic.compared_equal": "{pairs}; the corresponding cells match",
         "generic.placed_elsewhere": "{variables} are already assigned values other than {value}",
-        "generic.binairo_legend": "Here 1 is black and 0 is white.",
+        "generic.binairo_legend": "Here 1 is a filled square and 0 an outlined square.",
         "generic.different_rows": "the rule that rows {first} and {second} must differ",
         "generic.different_columns": "the rule that columns {first} and {second} must differ",
         "generic.rule_out": "rule out",
@@ -1152,7 +1152,7 @@ PHRASES: dict[str, dict[str, str]] = {
         "generic.exclusion_pair": "{placement} → {values}",
         "generic.compared_equal": "{pairs}; de overeenkomstige vakjes zijn gelijk",
         "generic.placed_elsewhere": "{variables} al een andere waarde dan {value} hebben",
-        "generic.binairo_legend": "Hier is 1 zwart en 0 wit.",
+        "generic.binairo_legend": "Hier is 1 een gevuld vierkant en 0 een open vierkant.",
         "generic.different_rows": "de regel dat rij {first} en rij {second} moeten verschillen",
         "generic.different_columns": (
             "de regel dat kolom {first} en kolom {second} moeten verschillen"
