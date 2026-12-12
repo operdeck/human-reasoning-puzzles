@@ -183,6 +183,31 @@ describe("palette", () => {
     }
   });
 
+  it("gives a placed icon both attributes and style, so Safari sizes it to the cell", () => {
+    localStorage.setItem("hrp:v1:crossed-people", JSON.stringify({ placed: { r1c1: "filled" } }));
+    const root = mount({
+      family: "pattern",
+      palette: [{
+        id: "filled",
+        label: "Filled",
+        symbol: "■",
+        // Pattern's palette icon has its own 64-unit size; Safari would use it.
+        svg: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">' +
+          '<rect x="14" y="14" width="36" height="36" fill="currentColor"/></svg>',
+      }],
+      placement: { perCell: 1, blocked: [] },
+      solution: { r1c1: "filled" },
+    });
+    const icon = root.querySelector<SVGSVGElement>(".overlay .piece svg")!;
+    // Cell r1c1 is 50×50 at 0,0; 0.92 of a cell is 46 user units, centred.
+    expect(icon.getAttribute("width")).toBe("46");
+    expect(icon.getAttribute("height")).toBe("46");
+    expect(icon.getAttribute("x")).toBe("2");
+    expect(icon.getAttribute("y")).toBe("2");
+    expect(icon.style.width).toBe("46px");
+    expect(icon.style.height).toBe("46px");
+  });
+
   it("selects figures from their clue cards, which replace the palette's figure buttons", () => {
     const overrides: Partial<Bundle> = {
       clues: ["Bo's old clue"],

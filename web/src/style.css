@@ -490,7 +490,8 @@ footer .credit {
 }
 
 /*
- * The board rule above sizes the board itself; pieces set their own size inline,
+ * The board rule above sizes the board itself; pieces set their own size inline
+ * and by width/height attributes (Safari ignores the CSS on a nested <svg>),
  * because a placed icon must stay inside its cell and not stretch to the board.
  */
 

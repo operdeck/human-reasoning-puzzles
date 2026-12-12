@@ -1727,6 +1727,11 @@ export class PuzzleView {
       const copy = icon.cloneNode(true) as SVGSVGElement;
       copy.setAttribute("x", String(x + (w - size) / 2));
       copy.setAttribute("y", String(labelled ? y + h * 0.06 : y + (h - size) / 2));
+      // Set the geometry attributes as well as the inline style: Safari ignores the
+      // CSS width/height on a nested <svg> and falls back to the icon's intrinsic
+      // size, which draws a Pattern square a cell wide and shifts it up and left.
+      copy.setAttribute("width", String(size));
+      copy.setAttribute("height", String(size));
       // Inline, so the board's own `width: 100%` rule cannot stretch the piece.
       copy.style.width = `${size}px`;
       copy.style.height = `${size}px`;
