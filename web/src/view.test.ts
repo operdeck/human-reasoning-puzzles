@@ -1311,3 +1311,257 @@ describe("printed signs", () => {
     expect(sign.getAttribute("aria-description")).toBe("Sign broken");
   });
 });
+
+describe("celebration", () => {
+  const GRID_BOARD = `<svg viewBox="0 0 100 100"><g class="cells">
+    <rect class="cell" id="r1c1" x="0" y="0" width="50" height="50"/>
+    <rect class="cell" id="r1c2" x="50" y="0" width="50" height="50"/>
+  </g></svg>`;
+
+  const ROOM_BOARD = `<svg viewBox="0 0 200 100"><g class="cells">
+    <rect class="cell" id="r1c1" x="0" y="0" width="100" height="100"/>
+    <rect class="cell" id="r1c2" x="100" y="0" width="100" height="100"/>
+  </g></svg>`;
+
+  const LINK_BOARD = `<svg viewBox="0 0 100 100"><g class="cells">
+    <rect class="cell" id="r1c1" x="0" y="0" width="50" height="50"/>
+    <rect class="cell" id="r1c2" x="50" y="0" width="50" height="50"/>
+    <rect class="node" id="p1c1" x="-5" y="-5" width="10" height="10"/>
+    <rect class="node" id="p1c2" x="45" y="-5" width="10" height="10"/>
+  </g></svg>`;
+
+  function grid(overrides: Partial<Bundle> = {}): Bundle {
+    return {
+      schema: 3,
+      id: "celebrate-grid",
+      family: "pattern",
+      title: "One square",
+      grade: "single",
+      deductive: true,
+      static: "one-square.svg",
+      license: "",
+      language: "en",
+      size: [2, 2],
+      playable: true,
+      palette: [
+        { id: "Ada", label: "Ada", symbol: "A" },
+        { id: "Bo", label: "Bo", symbol: "B" },
+      ],
+      placement: { perItem: 1, perCell: 1, blocked: [] },
+      givens: {},
+      solution: { r1c1: "Ada" },
+      rules: [],
+      clues: [],
+      key: [],
+      question: "",
+      ...overrides,
+    };
+  }
+
+  function room(overrides: Partial<Bundle> = {}): Bundle {
+    return {
+      ...grid(),
+      id: "celebrate-rooms",
+      family: "rooms",
+      title: "Two rooms",
+      size: [1, 2],
+      palette: [],
+      placement: { blocked: [] },
+      solution: { Ada: "a", Ben: "b" },
+      clues: ["Ada is in the left room.", "Ben is in the right room."],
+      question: "Who is where?",
+      assign: {
+        items: [
+          { id: "Ada", label: "Ada", symbol: "Ad" },
+          { id: "Ben", label: "Ben", symbol: "Be" },
+        ],
+        targets: [
+          { id: "a", label: "Left room", capacity: 1, box: [0, 0, 100, 100], cells: ["r1c1"], slots: [[30, 60, 20]] },
+          { id: "b", label: "Right room", capacity: 1, box: [100, 0, 100, 100], cells: ["r1c2"], slots: [[130, 60, 20]] },
+        ],
+      },
+      ...overrides,
+    };
+  }
+
+  function link(overrides: Partial<Bundle> = {}): Bundle {
+    return {
+      ...grid(),
+      id: "celebrate-links",
+      family: "lattice",
+      title: "One line",
+      palette: [{ id: "1", label: "Line", symbol: "─" }],
+      placement: { blocked: [] },
+      solution: { h1c1: "1" },
+      links: {
+        nodes: [{ id: "p1c1" }, { id: "p1c2" }],
+        segments: [{
+          id: "h1c1",
+          endpoints: ["p1c1", "p1c2"],
+          values: ["0", "1"],
+          drawings: { "1": '<svg viewBox="0 0 100 100"><line x1="0" y1="0" x2="50" y2="0"/></svg>' },
+          target: [0, 0, 50, 0],
+          hitWidth: 20,
+          conflicts: [],
+        }],
+        instructions: "Tap a grid line to draw it.",
+      },
+      ...overrides,
+    };
+  }
+
+  function mount(bundle: Bundle, board: string, next?: { id: string; title: string }): HTMLElement {
+    const root = document.createElement("main");
+    document.body.append(root);
+    new PuzzleView(bundle, board, next ? { next } : {}).render(root);
+    return root;
+  }
+
+  function clickCell(root: HTMLElement, id: string): void {
+    const cell = root.querySelector<SVGRectElement>(`#${id}`)!;
+    const hit = vi.spyOn(document, "elementFromPoint").mockReturnValue(cell);
+    for (const type of ["pointerdown", "pointerup"]) {
+      cell.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerId: 1, pointerType: "mouse", button: 0,
+      }));
+    }
+    hit.mockRestore();
+  }
+
+  function clickSegment(root: HTMLElement, id: string): void {
+    root.querySelector(`[data-segment="${id}"]`)!.dispatchEvent(new Event("click", { bubbles: true }));
+  }
+
+  function clickRoom(root: HTMLElement, id: string): void {
+    root.querySelector(`[data-room="${id}"]`)!.dispatchEvent(new Event("click", { bubbles: true }));
+  }
+
+  function check(root: HTMLElement): void {
+    root.querySelector<HTMLButtonElement>(".controls .primary")!.click();
+  }
+
+  function clear(root: HTMLElement): void {
+    [...root.querySelectorAll<HTMLButtonElement>(".controls button")]
+      .find((button) => button.textContent === "Clear")!
+      .click();
+  }
+
+  function removeBalloons(): void {
+    document.querySelector(".balloons")?.remove();
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    document.body.replaceChildren();
+  });
+
+  it("celebrates the last grid move once and offers the next puzzle", () => {
+    const root = mount(grid(), GRID_BOARD, { id: "next", title: "Next case" });
+    clickCell(root, "r1c1");
+    expect(document.querySelector(".balloons")).not.toBeNull();
+    const verdict = root.querySelector<HTMLElement>(".verdict")!;
+    expect(verdict.textContent).toContain("Solved!");
+    expect(verdict.firstElementChild?.className).toBe("greeting");
+    expect(verdict.querySelector(".greeting")?.textContent).toBeTruthy();
+    const next = verdict.querySelector<HTMLAnchorElement>(".verdict-next a")!;
+    expect(next.textContent).toBe("Next puzzle");
+    expect(next.getAttribute("href")).toBe(new URL("p/next/", document.baseURI).href);
+
+    const greeting = verdict.querySelector(".greeting")!.textContent;
+    removeBalloons();
+    check(root);
+    expect(document.querySelector(".balloons")).toBeNull();
+    expect(verdict.querySelector(".greeting")?.textContent).toBe(greeting);
+    expect(verdict.textContent).toContain("Solved!");
+  });
+
+  it("keeps the solved message while a clue is ticked, and clears it when the board changes", () => {
+    const root = mount(grid({ clues: ["Ada goes in the first square."] }), GRID_BOARD);
+    clickCell(root, "r1c1");
+    const solved = root.querySelector(".verdict")!.textContent;
+    const box = root.querySelector<HTMLInputElement>(".clues input[type=checkbox]")!;
+    box.checked = true;
+    box.dispatchEvent(new Event("change"));
+    expect(root.querySelector(".verdict")?.textContent).toBe(solved);
+    clear(root);
+    expect(root.querySelector(".verdict")?.textContent).toBe("");
+  });
+
+  it("stays quiet while the board is wrong and celebrates when the piece is fixed", () => {
+    const root = mount(grid(), GRID_BOARD);
+    root.querySelector<HTMLButtonElement>('[data-base-title="Bo"]')!.click();
+    clickCell(root, "r1c1");
+    expect(document.querySelector(".balloons")).toBeNull();
+    expect(root.querySelector(".verdict")?.textContent).toBe("");
+    root.querySelector<HTMLButtonElement>('[data-base-title="Ada"]')!.click();
+    clickCell(root, "r1c1");
+    expect(document.querySelector(".balloons")).not.toBeNull();
+    expect(root.querySelector(".verdict")?.textContent).toContain("Solved!");
+  });
+
+  it("opens a saved solved puzzle quietly", () => {
+    localStorage.setItem("hrp:v1:celebrate-grid", JSON.stringify({
+      placed: { r1c1: "Ada" }, crosses: [], notes: {}, usedClues: [], auto: true, warnings: true,
+    }));
+    const root = mount(grid(), GRID_BOARD);
+    expect(document.querySelector(".balloons")).toBeNull();
+    expect(root.querySelector(".verdict")?.textContent).toBe("");
+    check(root);
+    expect(document.querySelector(".balloons")).toBeNull();
+    expect(root.querySelector(".verdict")?.textContent).toContain("Solved!");
+  });
+
+
+  it("links a last puzzle to the whole collection and keeps saved progress", () => {
+    const root = mount(grid(), GRID_BOARD);
+    clickCell(root, "r1c1");
+    const link = root.querySelector<HTMLAnchorElement>(".verdict-next a")!;
+    expect(link.textContent).toBe("All puzzles");
+    expect(link.getAttribute("href")).toBe("#");
+    expect(JSON.parse(localStorage.getItem("hrp:v1:celebrate-grid") ?? "{}").placed).toEqual({ r1c1: "Ada" });
+  });
+
+  it("rotates the greeting across puzzles and keeps its place in localStorage", () => {
+    const first = mount(grid(), GRID_BOARD);
+    clickCell(first, "r1c1");
+    const one = first.querySelector(".greeting")!.textContent;
+    document.body.replaceChildren();
+    localStorage.removeItem("hrp:v1:celebrate-grid");
+    const second = mount(grid({ id: "celebrate-grid-2" }), GRID_BOARD);
+    clickCell(second, "r1c1");
+    const two = second.querySelector(".greeting")!.textContent;
+    expect(one).toBeTruthy();
+    expect(two).toBeTruthy();
+    expect(two).not.toBe(one);
+  });
+
+  it("celebrates the segment that solves a links puzzle and never replays it", () => {
+    const root = mount(link(), LINK_BOARD);
+    clickSegment(root, "h1c1");
+    expect(document.querySelector(".balloons")).not.toBeNull();
+    expect(root.querySelector(".verdict")?.textContent).toContain("Solved!");
+    removeBalloons();
+    clickSegment(root, "h1c1");
+    expect(root.querySelector(".verdict")?.textContent).toBe("");
+    clickSegment(root, "h1c1");
+    expect(document.querySelector(".balloons")).toBeNull();
+    check(root);
+    expect(root.querySelector(".verdict")?.textContent).toContain("Solved!");
+    expect(document.querySelector(".balloons")).toBeNull();
+  });
+
+  it("celebrates the assignment that solves a room puzzle, once", () => {
+    const root = mount(room(), ROOM_BOARD);
+    const tray = root.querySelector<HTMLElement>(".assign-tray")!;
+    tray.querySelector<HTMLButtonElement>('[data-item="Ada"]')!.click();
+    clickRoom(root, "a");
+    expect(document.querySelector(".balloons")).toBeNull();
+    tray.querySelector<HTMLButtonElement>('[data-item="Ben"]')!.click();
+    clickRoom(root, "b");
+    expect(document.querySelector(".balloons")).not.toBeNull();
+    expect(root.querySelector(".verdict")?.textContent).toContain("Solved!");
+    removeBalloons();
+    check(root);
+    expect(document.querySelector(".balloons")).toBeNull();
+  });
+});
