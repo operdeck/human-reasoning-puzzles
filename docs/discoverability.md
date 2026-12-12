@@ -145,6 +145,9 @@ one opt-in, cookie-free counter; a clone that never sets it sends nothing at all
 4. Switch it off again with `gh variable delete ANALYTICS_URL`; the next build drops
    the script.
 
+The live dashboard is <https://prrrdoku.goatcounter.com/> and asks for a sign-in;
+the README links it so it is not forgotten.
+
 The app counts one view per route — the index at `/` and each puzzle at its
 canonical `/p/<id>/`, however it was opened (link, hash or the offline shell) — so
 the counter is told where the player already went instead of counting a second
