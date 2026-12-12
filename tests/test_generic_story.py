@@ -439,10 +439,10 @@ def test_binairo_case_shows_the_matching_cells(language, expected):
     narrative = cli.pattern_story("binairo", text, puzzle.model).markdown()
     assert expected in narrative
     if language == "en":
-        assert narrative.startswith("- Here 1 is black and 0 is white.")
+        assert narrative.startswith("- Here 1 is a filled square and 0 an outlined square.")
         assert "break *the rule that rows 1 and 2 must differ*" in narrative
     else:
-        assert narrative.startswith("- Hier is 1 zwart en 0 wit.")
+        assert narrative.startswith("- Hier is 1 een gevuld vierkant en 0 een open vierkant.")
         assert "de regel dat rij 1 en rij 2 moeten verschillen" in narrative
 
 

@@ -34,6 +34,7 @@ from . import icons
 from .akari import Puzzle as Akari
 from .akari import cell_name as akari_cell
 from .battleships import Puzzle as Battleships
+from .binairo import ONE_COLOUR, ZERO_COLOUR
 from .binairo import Puzzle as Binairo
 from .binairo import cell_name as binairo_cell
 from .bridges import Puzzle as Bridges
@@ -983,21 +984,22 @@ def binairo_picture(
     cell: int = 100,
     interactive: bool = False,
 ) -> Canvas:
-    """Draw ones as black discs and zeros as white discs, solved ones in blue.
+    """Draw ones as filled squares and zeros as outlined squares.
 
+    Givens keep the family's teal and orange; numbers the solver filled in are blue.
     Tango signs (equal and different) sit in a badge on the edge between their cells.
     """
     solution = None if interactive else solution
 
-    def disc(one: bool) -> Mark:
-        return Mark("disc_black" if one else "disc_white", 0.7)
+    def mark(one: bool) -> Mark:
+        return Mark("square_black" if one else "square_white", 0.94)
 
     def value(row: int, col: int) -> tuple[Value, RGB]:
         given = puzzle.givens[row][col]
         if given >= 0:
-            return disc(given == 1), INK
+            return mark(given == 1), ONE_COLOUR if given == 1 else ZERO_COLOUR
         chosen = (solution or {}).get(binairo_cell((row, col)))
-        return (disc(chosen), SOLVED) if chosen is not None else (None, INK)
+        return (mark(chosen), SOLVED) if chosen is not None else (None, INK)
 
     def overlay(canvas: Canvas) -> None:
         margin = cell // 2

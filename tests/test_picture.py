@@ -1481,6 +1481,16 @@ def test_tango_picture_marks_equal_and_different_signs(filename):
         )
 
 
+def test_binairo_picture_colours_givens_teal_and_orange():
+    from csp import binairo
+
+    puzzle = binairo.parse(example("binairo_3_4x4.txt").read_text())
+    image = _raster(drawing.binairo_picture(puzzle, cell=CELL))
+    colours = {colour for _, colour in image.getcolors(maxcolors=image.width * image.height) or []}
+    assert binairo.ONE_COLOUR in colours
+    assert binairo.ZERO_COLOUR in colours
+
+
 def test_touching_calcudoku_cages_never_share_a_colour():
     from csp import calcudoku
 

@@ -686,6 +686,17 @@ def test_display_aliases_keep_their_labels_and_rules(exported):
     assert binairo["familyLabel"] == "Binairo"
 
 
+def test_binairo_palette_carries_coloured_squares(exported):
+    from csp import binairo as binairo_family
+
+    bundle = _bundle(exported, "binairo_3_4x4")
+    palette = {item["id"]: item for item in bundle["palette"]}
+    assert palette["1"]["symbol"] == "■"
+    assert palette["0"]["symbol"] == "□"
+    assert svg.colour(binairo_family.ONE_COLOUR) in palette["1"]["svg"]
+    assert svg.colour(binairo_family.ZERO_COLOUR) in palette["0"]["svg"]
+
+
 def test_kakurasu_and_fleet_battleships_rules_are_precise(exported):
     kakurasu = _bundle(exported, "kakurasu_1_4x4")
     assert "column number to the row sum" in kakurasu["rules"][0]
