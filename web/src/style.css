@@ -782,6 +782,20 @@ g.sign[data-clue-status="broken"] ellipse {
   color: var(--good);
 }
 
+.verdict .greeting {
+  display: block;
+  font-size: 1.2em;
+}
+
+.verdict .verdict-next {
+  display: block;
+  margin-top: 0.35rem;
+}
+
+.verdict .verdict-next a {
+  color: inherit;
+}
+
 .verdict.wrong {
   color: var(--bad);
 }

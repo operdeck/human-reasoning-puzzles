@@ -3,6 +3,7 @@
 ## Unreleased
 
 **New**
+* Solving the last piece now celebrates by itself: balloons, a greeting that rotates through eight languages, and a Next puzzle link (All puzzles on the last one) appear as soon as the board is solved, without pressing Check. The solved message survives marking a clue as used, Check and undo/redo never replay the balloons, Clear lets the same puzzle celebrate again, and a puzzle reopened already solved stays quiet.
 * Binairo and Tango colour their two values: 1 is a filled teal square and 0 an outlined orange one, in the player, the SVG, the PNG and the booklet. The filled and outlined shapes stay distinct in black-and-white print, deduced cells in a solution stay blue, and the legend now says "filled square" and "outlined square" instead of black and white discs.
 * Placed icons keep their size in Safari: the player now sets `width`/`height` attributes as well as the inline CSS on a nested icon, so a Pattern square no longer draws a cell wide and shifted up and left. This covers every family whose pieces are SVG icons.
 * Battleships Auto-mark colours only the printed row and column totals: green at the target, red above it. It no longer rings or warns about adjacent ship cells, which may be part of the same ship. Printed givens, including `?` segments, keep their own drawing, and placed ships render as before.

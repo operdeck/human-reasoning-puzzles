@@ -226,6 +226,31 @@ export function celebrate(count = 18): void {
   window.setTimeout(() => layer.remove(), longest * 1000 + 200);
 }
 
+const GREETINGS = [
+  "Congratulations!",
+  "Gefeliciteerd!",
+  "Félicitations !",
+  "Glückwunsch!",
+  "¡Felicidades!",
+  "Congratulazioni!",
+  "Parabéns!",
+  "おめでとう！",
+];
+const GREETING_KEY = "hrp:greeting";
+
+/** The next greeting in the rotation; localStorage keeps its place across a page load. */
+function nextGreeting(): string {
+  let position = 0;
+  try {
+    const saved = Number(globalThis.localStorage?.getItem(GREETING_KEY));
+    if (Number.isInteger(saved) && saved >= 0) position = saved % GREETINGS.length;
+    globalThis.localStorage?.setItem(GREETING_KEY, String((position + 1) % GREETINGS.length));
+  } catch {
+    // Private mode can refuse storage; the first greeting still works.
+  }
+  return GREETINGS[position];
+}
+
 export class PuzzleView {
   private stopViewport: (() => void) | undefined;
   private history: History;
@@ -262,6 +287,9 @@ export class PuzzleView {
   private entryButtons = new Map<string, HTMLButtonElement>();
   private placementLabels = new Map<string, HTMLElement>();
   private namePattern: RegExp | null = null;
+  private celebrated = false;
+  private solvedShown = false;
+  private greeting = GREETINGS[0];
 
   constructor(
     private bundle: Bundle,
@@ -269,6 +297,8 @@ export class PuzzleView {
     private navigation: { previous?: PuzzleNavigationEntry; next?: PuzzleNavigationEntry } = {},
   ) {
     this.history = new History(load(bundle));
+    // A puzzle saved in a solved state opens quietly; Clear lets it celebrate again.
+    this.celebrated = bundle.playable && check(bundle, this.state).status === "solved";
     this.tool = bundle.palette?.[0]?.id ?? CROSS;
     const names = [...new Set(bundle.textNames ?? [])].filter(Boolean).sort((a, b) => b.length - a.length);
     if (names.length) {
@@ -712,6 +742,8 @@ export class PuzzleView {
     this.selectedNode = null;
     this.selectedItem = null;
     this.selectedRoom = null;
+    this.celebrated = false;
+    this.solvedShown = false;
     this.commit({ ...emptyState(this.bundle), auto: this.state.auto, warnings: this.state.warnings });
     this.clearVerdict();
   }
@@ -719,6 +751,10 @@ export class PuzzleView {
   private showVerdict(): void {
     this.warningShown = false;
     const verdict = check(this.bundle, this.state);
+    if (verdict.status === "solved" && this.bundle.playable) {
+      this.showSolved();
+      return;
+    }
     this.verdict.className = `verdict ${verdict.status}`;
     const missingItem = this.bundle.totals?.mine === undefined
       ? undefined
@@ -729,11 +765,42 @@ export class PuzzleView {
     this.verdict.replaceChildren(this.prose(verdictText(
       verdict, this.bundle.language, this.bundle.reveal, missingItem,
     )));
-    if (verdict.status === "solved") {
+  }
+
+  /** One solved message for the automatic last move and the Check button alike. */
+  private showSolved(): void {
+    if (!this.solvedShown) {
+      this.solvedShown = true;
+      this.greeting = nextGreeting();
+    }
+    if (!this.celebrated) {
+      this.celebrated = true;
       celebrate();
       // One anonymous completion per browser, so the views-vs-solves ratio means something.
       trackEvent(`puzzle-solved/${this.bundle.id}`, { once: true });
     }
+    const next = this.navigation.next;
+    const link = next ? puzzleLink(next.id) : el("a", { href: "#" });
+    link.textContent = next
+      ? this.bundle.language === "nl" ? "Volgende puzzel" : "Next puzzle"
+      : this.bundle.language === "nl" ? "Alle puzzels" : "All puzzles";
+    if (next) link.title = next.title;
+    this.verdict.className = "verdict solved";
+    this.verdict.replaceChildren(
+      el("span", { className: "greeting", textContent: this.greeting }),
+      this.prose(verdictText({ status: "solved" }, this.bundle.language, this.bundle.reveal)),
+      el("span", { className: "verdict-next" }, link),
+    );
+    this.scrollVerdictIntoView();
+  }
+
+  /** On a phone the verdict sits below the board; bring it back when the move hid it. */
+  private scrollVerdictIntoView(): void {
+    if (typeof window === "undefined") return;
+    const rect = this.verdict.getBoundingClientRect();
+    const viewport = window.innerHeight || document.documentElement.clientHeight;
+    if (rect.top >= 0 && rect.bottom <= viewport) return;
+    this.verdict.scrollIntoView?.({ block: "nearest" });
   }
 
   // --- state changes -------------------------------------------------------
@@ -754,18 +821,27 @@ export class PuzzleView {
 
   private changed(preferenceOnly = false): void {
     save(this.bundle, this.history.current);
-    if (!preferenceOnly || (this.warningShown && !this.state.warnings)) this.clearVerdict();
+    if (!preferenceOnly || (this.warningShown && !this.state.warnings)) {
+      if (this.bundle.playable && check(this.bundle, this.state).status === "solved") {
+        // The last move announces itself; a solved board that was merely reopened stays quiet.
+        if (!this.celebrated) this.showSolved();
+      } else {
+        this.clearVerdict();
+      }
+    }
     this.redraw();
   }
 
   private clearVerdict(): void {
     this.warningShown = false;
+    this.solvedShown = false;
     this.verdict.textContent = "";
     this.verdict.className = "verdict";
   }
 
   private showWarning(message: string): void {
     this.warningShown = true;
+    this.solvedShown = false;
     this.verdict.className = "verdict wrong";
     this.verdict.textContent = message;
   }
