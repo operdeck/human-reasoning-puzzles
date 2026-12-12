@@ -11,6 +11,11 @@ from .puzzlefile import read_sections
 
 type Cell = tuple[int, int]
 
+# The two values carry the family's colour: one is a filled teal square, zero an
+# outlined orange one. The shapes stay distinct in a black-and-white booklet.
+ONE_COLOUR = (47, 168, 196)
+ZERO_COLOUR = (224, 90, 69)
+
 
 @dataclass(frozen=True)
 class Sign:
@@ -231,9 +236,9 @@ def render(puzzle: Puzzle, model: Model, title: str, steps: Sequence[Step] = ())
             name = cell_name((row, col))
             chosen = model.chosen(name)
             mark = (
-                symbol("disc_black")
+                symbol("square_black")
                 if chosen is True
-                else symbol("disc_white")
+                else symbol("square_white")
                 if chosen is False
                 else "?"
             )
