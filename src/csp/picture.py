@@ -1750,8 +1750,8 @@ def pattern_picture(
 ) -> Canvas:
     """The grid, with each row's runs to its left and each column's above it.
 
-    Every fifth line is heavier, as in a printed nonogram; filled cells are blue squares in
-    the solution.
+    The outside border is heavier than the cell lines; filled cells are blue squares in the
+    solution.
     """
     solution = None if interactive else solution
     step = int(cell * 0.5)  # room for one run number
@@ -1776,7 +1776,7 @@ def pattern_picture(
             )
     for r in range(puzzle.rows + 1):
         y = top + r * cell
-        heavy = r % 5 == 0 or r == puzzle.rows
+        heavy = r in (0, puzzle.rows)
         canvas.line(
             (left, y, left + puzzle.cols * cell, y),
             fill=INK if heavy else THIN,
@@ -1784,7 +1784,7 @@ def pattern_picture(
         )
     for c in range(puzzle.cols + 1):
         x = left + c * cell
-        heavy = c % 5 == 0 or c == puzzle.cols
+        heavy = c in (0, puzzle.cols)
         canvas.line(
             (x, top, x, top + puzzle.rows * cell),
             fill=INK if heavy else THIN,
