@@ -1,8 +1,9 @@
 import random
+from xml.etree import ElementTree
 
 import pytest
 
-from csp import fresh
+from csp import fresh, picture
 from csp.bruteforce import pattern as brute
 from csp.core import Solver
 from csp.pattern import compile_puzzle, parse, runs
@@ -35,6 +36,17 @@ def test_runs_lists_the_lengths_of_filled_stretches():
     assert runs([False, False]) == ()
     assert runs([True, False, True, False, True]) == (1, 1, 1)
     assert runs([True, True, True]) == (3,)
+
+
+def test_pattern_picture_emphasizes_only_the_outer_border():
+    clues = "\n".join(["1"] * 6)
+    puzzle = parse(f"Family: pattern\nRows:\n{clues}\nColumns:\n{clues}\n")
+    root = ElementTree.fromstring(picture.pattern_picture(puzzle).to_svg())
+    lines = [element for element in root.iter() if element.tag.endswith("polyline")]
+
+    assert len(lines) == 14
+    assert [line.attrib["stroke"] for line in lines].count("#1a1a1a") == 4
+    assert [line.attrib["stroke"] for line in lines].count("#bebebe") == 10
 
 
 def test_the_model_is_boolean_cells_and_a_relation_per_line():
