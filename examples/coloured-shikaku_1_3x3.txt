@@ -1,0 +1,10 @@
+# Single, seed 6202: matching letters carry a colour to the other side of the board.
+Family: coloured-shikaku
+Clues:
+. . 3:A
+?:B . 1
+?:A . ?:B
+Givens:
+r1c3 red
+r2c1 green
+r2c3 yellow

@@ -212,6 +212,7 @@ def test_generate_refuses_murdoku(tmp_path, capsys):
         ("mosaic", 5, 0.5),
         ("dominosa", 3, 0.5),
         ("rectangles", 6, 0.5),
+        ("coloured-shikaku", 4, 0.65),
         ("magnets", 4, 0.5),
         ("undead", 4, 0.5),
         ("pattern", 5, 0.4),

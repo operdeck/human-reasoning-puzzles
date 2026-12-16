@@ -1,0 +1,13 @@
+# Subsumption, seed 4200: large numbered regions compete with five unnumbered markers.
+Family: coloured-shikaku
+Clues:
+. 12:A . . . .
+. . . . . .
+. . . . . .
+. 6:C ?:B . . .
+. . . . ? 1
+. . . ?:A ?:B ?:C
+Givens:
+r5c5 blue
+r6c5 yellow
+r6c6 green

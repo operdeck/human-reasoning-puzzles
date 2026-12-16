@@ -147,6 +147,29 @@ def test_bundles_carry_the_worked_solution_but_the_index_does_not(tmp_path, name
     assert "solutionSteps" not in index and told.paragraphs[0] not in index
 
 
+def test_coloured_shikaku_exports_a_playable_colour_grid_with_area_clues(tmp_path):
+    source = example("coloured-shikaku_3_4x4.txt")
+    assert cli.main([str(source), "--export", str(tmp_path)]) == 0
+
+    puzzle = _bundle(tmp_path, source.stem)
+    assert puzzle["playable"] and puzzle["placement"]["blocked"] == []
+    assert puzzle["familyLabel"] == "Coloured Shikaku"
+    assert {item["id"] for item in puzzle["palette"]} == {"red", "yellow", "green", "blue"}
+    assert puzzle["givens"] == {"r1c4": "blue", "r3c3": "yellow", "r4c2": "blue", "r4c3": "red"}
+    assert len(puzzle["solution"]) == 16
+    assert puzzle["solution"]["r3c1"] == puzzle["solution"]["r4c3"] == "red"
+    assert {rule["surface"]: rule["target"] for rule in puzzle["status"]} == {
+        "r1c4": 4,
+        "r2c1": 2,
+        "r4c2": 2,
+        "r4c4": 2,
+    }
+    board = (tmp_path / puzzle["static"]).read_text()
+    assert set(re.findall(r'data-clue="([^"]+)"', board)) == {
+        rule["anchor"] for rule in puzzle["status"]
+    }
+
+
 def test_rectangles_bundles_make_each_numbered_cell_a_given(exported):
     from csp import rectangles
 

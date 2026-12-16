@@ -42,9 +42,13 @@ Slitherlink starts at `count` and then jumps: its five samples go from `count` t
 `subsumption`, `cover3`, `closure` and `what_if`, with no `reach`/`cut`/`chains`
 board in between.
 
+Coloured Shikaku spans easy, medium and hard without `what_if` at 3 × 3 to
+6 × 6. The larger, sparsely clued boards can be expensive to grade because the
+cover rules have more rectangle-and-colour candidates to combine.
+
 ## Beyond deduction
 
-18 of the 213 published puzzles need this solver's *What if* trials
+18 of the 218 published puzzles need this solver's *What if* trials
 (`what_if`). `puzzle-lab rate` reports them as `deductive: false`, the web index
 badges them, and `tests/test_web.py` pins the list.
 

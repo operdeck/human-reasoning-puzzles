@@ -1,0 +1,12 @@
+# Subsumption, seed 3191: compare overlapping candidate covers.
+Family: coloured-shikaku
+Clues:
+. . . 4:D
+2:B . . .
+?:A ?:C ?:B .
+. 2:D ?:A 2:C
+Givens:
+r1c4 blue
+r3c3 yellow
+r4c2 blue
+r4c3 red
