@@ -1608,6 +1608,13 @@ PEER_RULE_LABELS = {
 
 def family_rules(text: str, kind: str) -> list[str]:
     """Player-facing rules from the same parsed variant semantics as the solver."""
+    if kind == "coloured-shikaku" and Wording.read(text).language == "nl":
+        return [
+            "Verdeel het rooster in gekleurde rechthoeken, elk met precies één markering. "
+            "Een getal geeft het aantal vakjes in de rechthoek; bij een vraagteken is dat vrij. "
+            "Rechthoeken met een gedeelde zijde hebben verschillende kleuren. "
+            "Gelijke letters hebben dezelfde kleur; vakjes met een stip zijn voorgekleurd."
+        ]
     if kind == "bridges" and Wording.read(text).language == "nl":
         return [
             "Verbind genummerde eilanden met hun dichtstbijzijnde horizontale of verticale "
@@ -1753,6 +1760,10 @@ FAMILY_RULES = {
     "shows its number as dots, the way a domino stone does; a cell without dots is a 0.",
     "rectangles": "Divide the grid into rectangles so that each contains exactly one number, "
     "equal to the number of cells in that rectangle.",
+    "coloured-shikaku": "Cover the grid with coloured rectangles, each containing exactly one "
+    "marker. A number gives its rectangle's area; a question mark leaves the area open. "
+    "Rectangles that share a side have different colours. Matching letters have the same "
+    "colour, and dotted cells start with their given colour.",
     "magnets": "Each domino is either a magnet, with one plus and one minus end, or neutral. "
     "The numbers count the plus (top, left) and minus (bottom, right) ends in each row and "
     "column, and touching cells of different dominoes never carry the same pole.",

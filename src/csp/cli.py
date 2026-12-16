@@ -22,6 +22,7 @@ from . import (
     bruteforce,
     calcudoku,
     collection,
+    coloured_shikaku,
     dominosa,
     futoshiki,
     generic_story,
@@ -156,6 +157,9 @@ def load(text: str, kind: str) -> Puzzle:
     if kind == "rectangles":
         model, rectangles_puzzle = rectangles.compile_puzzle(text)
         return Puzzle(kind, model, partial(rectangles.render, rectangles_puzzle))
+    if kind == "coloured-shikaku":
+        model, coloured_puzzle = coloured_shikaku.compile_puzzle(text)
+        return Puzzle(kind, model, partial(coloured_shikaku.render, coloured_puzzle))
     if kind == "dominosa":
         model, dominosa_puzzle = dominosa.compile_puzzle(text)
         return Puzzle(kind, model, partial(dominosa.render, dominosa_puzzle))
@@ -492,6 +496,7 @@ def make_image(
         "undead": (undead.parse, picture.undead_picture),
         "magnets": (magnets.parse, picture.magnets_picture),
         "rectangles": (rectangles.parse, picture.rectangles_picture),
+        "coloured-shikaku": (coloured_shikaku.parse, picture.coloured_shikaku_picture),
         "dominosa": (dominosa.parse, picture.dominosa_picture),
         "mosaic": (mosaic.parse, picture.mosaic_picture),
         "hitori": (hitori.parse, picture.hitori_picture),
