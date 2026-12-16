@@ -139,7 +139,6 @@ ITEMS = {
             name.capitalize(),
             value=name,
             drawing=svg.swatch(svg.MAP_COLOURS[name]),
-            colour=svg.colour(svg.MAP_COLOURS[name]),
         )
         for name in mapcolour.COLOURS
     ],

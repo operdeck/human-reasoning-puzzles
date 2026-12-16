@@ -1898,12 +1898,10 @@ def coloured_shikaku_picture(
                 outline=_darker(tint, 0.55),
                 width=2,
             )
-        if solution is None:
-            for (r, c), colour in puzzle.givens.items():
-                x, y = margin + c * cell, margin + r * cell
-                canvas.rectangle(
-                    (x + 2, y + 2, x + cell - 2, y + cell - 2), fill=MAP_COLOURS[colour]
-                )
+    if interactive or solution is None:
+        for (r, c), colour in puzzle.givens.items():
+            x, y = margin + c * cell, margin + r * cell
+            canvas.rectangle((x + 3, y + 3, x + cell - 3, y + cell - 3), fill=MAP_COLOURS[colour])
     with canvas.above():
         for r, c in puzzle.givens:
             x, y = margin + c * cell, margin + r * cell
