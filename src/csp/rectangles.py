@@ -15,7 +15,7 @@ constraint picks one; every grid cell is covered exactly once, an EXACTLY_ONE
 over every (clue, rectangle) literal that includes the cell.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 
 from .core import Kind, Model, Step
 from .puzzlefile import read_sections
@@ -55,6 +55,19 @@ def cells_of(rect: Rect) -> list[Cell]:
     return [(r, c) for r in range(top, bottom + 1) for c in range(left, right + 1)]
 
 
+def rects_through(cell: Cell, rows: int, cols: int, area: int | None) -> Iterator[Rect]:
+    """Yield in-bounds rectangles containing the cell, with the given area if specified."""
+    row, col = cell
+    for height in range(1, rows + 1):
+        widths = range(1, cols + 1) if area is None else (area // height,)
+        if area is not None and (area % height or not 1 <= widths[0] <= cols):
+            continue
+        for width in widths:
+            for top in range(max(0, row - height + 1), min(row, rows - height) + 1):
+                for left in range(max(0, col - width + 1), min(col, cols - width) + 1):
+                    yield top, left, top + height - 1, left + width - 1
+
+
 class Puzzle:
     def __init__(self, clues: list[list[int]]) -> None:
         self.clues = clues  # 0 where there is no number
@@ -68,19 +81,11 @@ class Puzzle:
     def candidates(self, cell: Cell) -> list[Rect]:
         """Every rectangle of the cell's area that contains it and no other number."""
         area = self.clues[cell[0]][cell[1]]
-        found: list[Rect] = []
-        for height in range(1, area + 1):
-            if area % height:
-                continue
-            width = area // height
-            for top in range(cell[0] - height + 1, cell[0] + 1):
-                for left in range(cell[1] - width + 1, cell[1] + 1):
-                    rect = (top, left, top + height - 1, left + width - 1)
-                    if top < 0 or left < 0 or rect[2] >= self.rows or rect[3] >= self.cols:
-                        continue
-                    if all(self.clues[r][c] == 0 or (r, c) == cell for r, c in cells_of(rect)):
-                        found.append(rect)
-        return found
+        return [
+            rect
+            for rect in rects_through(cell, self.rows, self.cols, area)
+            if all(self.clues[r][c] == 0 or (r, c) == cell for r, c in cells_of(rect))
+        ]
 
 
 def parse(text: str) -> Puzzle:
@@ -89,8 +94,11 @@ def parse(text: str) -> Puzzle:
     for required in ("Family", "Clues"):
         if required not in section:
             raise ValueError(f"puzzle file is missing a {required}: section")
-    if len(section["Family"]) != 1 or section["Family"][0].casefold() != "rectangles":
-        raise ValueError("Family must be 'rectangles'")
+    if len(section["Family"]) != 1 or section["Family"][0].casefold() not in {
+        "rectangles",
+        "shikaku",
+    }:
+        raise ValueError("Family must be 'rectangles' or 'shikaku'")
     rows = [line.split() for line in section["Clues"]]
     if not 2 <= len(rows) <= BIGGEST or any(len(row) != len(rows[0]) for row in rows):
         raise ValueError(f"Clues must be a rectangular grid of 2 to {BIGGEST} rows")
