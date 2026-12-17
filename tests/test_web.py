@@ -39,6 +39,7 @@ BEYOND_DEDUCTION = {
     "food-murdoku-3",
     "hitori_5_7x7",
     "slitherlink_5_7x7",
+    "square-jam_5_4x4",
     "menu-murdoku-3",
     "prrrdoku2",
     "pattern_4_10x10",
@@ -168,6 +169,18 @@ def test_coloured_shikaku_exports_a_playable_colour_grid_with_area_clues(tmp_pat
     assert set(re.findall(r'data-clue="([^"]+)"', board)) == {
         rule["anchor"] for rule in puzzle["status"]
     }
+
+
+def test_square_jam_exports_a_playable_colour_grid_with_its_givens(tmp_path):
+    source = example("square-jam_1_4x4.txt")
+    assert cli.main([str(source), "--export", str(tmp_path)]) == 0
+
+    puzzle = _bundle(tmp_path, source.stem)
+    assert puzzle["playable"] and puzzle["familyLabel"] == "Square Jam"
+    assert {item["id"] for item in puzzle["palette"]} == {"red", "yellow", "green", "blue"}
+    assert puzzle["givens"] == {"r1c1": "red", "r2c2": "yellow", "r3c3": "green"}
+    assert len(puzzle["solution"]) == 16
+    assert puzzle["solution"]["r1c1"] == puzzle["solution"]["r4c1"] == "red"
 
 
 def test_rectangles_bundles_make_each_numbered_cell_a_given(exported):
