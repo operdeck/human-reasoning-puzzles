@@ -439,6 +439,25 @@ Right:
 
 `Family:` is `rectangles` or `shikaku`. `Clues:` is a rectangular grid (2 to 16 on a side) of numbers and `.`. The numbers must add up to the number of cells. Each rectangle holds exactly one number, equal to its area. In the web player each number has its own coloured tile, and a cell is painted with the tile of the rectangle that contains it.
 
+### Coloured Shikaku
+
+`Family: coloured-shikaku` uses a `Clues:` grid (2 to 16 cells on a side). A
+`.` is not a marker, a positive number marks a rectangle of that area, and a
+`?` marks a rectangle of any area. Add `:A` through `:Z` to a marker to give it
+a letter, as in `4:A` or `?:A`. Every cell belongs to exactly one rectangle and
+every rectangle contains exactly one marker. The four available colours are
+`red`, `yellow`, `green` and `blue`. Optional `Givens:` lines such as `r2c3 red`
+fix the colour of the rectangle that covers that cell, even if it is not a
+marker. Side-adjacent rectangles differ in colour; matching letters on this
+board have the same colour. Different letters may also have the same colour.
+
+The engine chooses a rectangle and colour together for each marker, with exact
+cover per cell. The web player paints cells with four colours: a
+side-connected patch of one colour is one rectangle, even if that colour is
+used elsewhere on the board. Cross-puzzle letter constraints are not part of
+this format. See an [example board](images/coloured-shikaku_3_4x4.png) and its
+[solution](images/coloured-shikaku_3_4x4-solution.png).
+
 ### Magnets
 
 `Size:` is even, 4 to 10. `Dominoes:` is an N×N grid of ids, each appearing exactly twice in two touching cells (the board is pre-divided into dominoes). `PlusTop:` and `PlusLeft:` give the number of `+` cells in each column and row, `MinusBottom:` and `MinusRight:` the number of `-` cells, `.` for no clue. A domino is a magnet (one `+`, one `-`) or neutral (two `0`), and touching cells of different dominoes never share a pole. Optional `Givens:` uses `+`, `-`, `0` and `.`.

@@ -1,4 +1,4 @@
-import { occupied, parseCell, type Bundle, type CellId, type State } from "./game";
+import { cellId, occupied, parseCell, scopeCells, type Bundle, type CellId, type State } from "./game";
 
 /** A printed clue the exporter lets Auto-mark judge; the meaning is in the data, not here. */
 type RuleBase = {
@@ -46,6 +46,7 @@ export type StatusRule = RuleBase &
     | { kind: "runs"; cells: CellId[]; runs: number[]; item: string; anchor: string }
     | { kind: "binary"; cells: CellId[]; axis: "row" | "column"; anchor: string }
     | { kind: "rectangle"; item: string; target: number }
+    | { kind: "component-area"; surface: CellId; markers: CellId[]; target: number; anchor: string }
   );
 
 export type Status = "met" | "broken";
@@ -147,6 +148,34 @@ function rectangleStatus(rule: Extract<StatusRule, { kind: "rectangle" }>, piece
   return { cells, met: cells.length === rule.target && area === rule.target && cells.includes(rule.item) };
 }
 
+function componentArea(
+  bundle: Bundle, rule: Extract<StatusRule, { kind: "component-area" }>, pieces: Record<CellId, string>,
+) {
+  const colour = pieces[rule.surface];
+  if (!colour) return null;
+  const seen = new Set([rule.surface]);
+  const queue = [rule.surface];
+  for (const cell of queue) {
+    for (const next of scopeCells(bundle, "neighbors4", cell)) {
+      if (pieces[next] === colour && !seen.has(next)) {
+        seen.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  const rows = queue.map((cell) => parseCell(cell)[0]);
+  const cols = queue.map((cell) => parseCell(cell)[1]);
+  const bounds: CellId[] = [];
+  for (let r = Math.min(...rows); r <= Math.max(...rows); r++) {
+    for (let c = Math.min(...cols); c <= Math.max(...cols); c++) bounds.push(cellId(r, c));
+  }
+  // The bounding box must fit even if some of its cells are still blank.
+  const broken = bounds.length > rule.target || bounds.some((cell) =>
+    (pieces[cell] && pieces[cell] !== colour) || (cell !== rule.surface && rule.markers.includes(cell)));
+  if (broken) return { bounds, met: false };
+  return seen.size === rule.target ? { bounds, met: true } : null;
+}
+
 function nodeTotal(bundle: Bundle, state: State, node: CellId): number {
   return (bundle.links?.segments ?? [])
     .filter((segment) => segment.endpoints.includes(node))
@@ -197,6 +226,11 @@ export function clueStatuses(bundle: Bundle, state: State): ClueStatus[] {
     if (rule.kind === "rectangle") {
       const shape = rectangleStatus(rule, pieces);
       if (shape) add(shape.cells, shape.met);
+      continue;
+    }
+    if (rule.kind === "component-area") {
+      const shape = componentArea(bundle, rule, pieces);
+      if (shape) add([], shape.met, rule.anchor);
       continue;
     }
     if (rule.kind === "count") {
@@ -291,6 +325,14 @@ export function clueConflict(bundle: Bundle, state: State, cell: CellId): string
           `${cell}: dit gebied is groter dan zijn oppervlak van ${rule.target}.`)
         : said(bundle, `${cell}: this region is no longer one rectangle around its clue.`,
           `${cell}: dit gebied is geen rechthoek meer rond zijn aanwijzing.`);
+    }
+    if (rule.kind === "component-area") {
+      const shape = componentArea(bundle, rule, pieces);
+      if (shape && !shape.met && shape.bounds.includes(cell)) {
+        return said(bundle, `${cell}: this entry breaks the area clue at ${rule.surface}.`,
+          `${cell}: deze invoer maakt de gebiedsaanwijzing op ${rule.surface} onmogelijk.`);
+      }
+      continue;
     }
     if (!rule.cells.includes(cell)) continue;
     if (rule.kind === "binary" || rule.kind === "matches" || rule.kind === "runs") {

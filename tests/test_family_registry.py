@@ -25,6 +25,7 @@ from csp.puzzlefile import KINDS, detect
         ("dominosa", "dominosa"),
         ("rectangles", "rectangles"),
         ("shikaku", "rectangles"),
+        ("coloured-shikaku", "coloured-shikaku"),
         ("magnets", "magnets"),
         ("undead", "undead"),
         ("pattern", "pattern"),

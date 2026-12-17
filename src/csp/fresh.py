@@ -18,6 +18,7 @@ from csp import (
     battleships,
     bridges,
     bruteforce,
+    coloured_shikaku,
     dominosa,
     hidato,
     hitori,
@@ -60,6 +61,7 @@ FAMILIES = (
     "mosaic",
     "dominosa",
     "rectangles",
+    "coloured-shikaku",
     "magnets",
     "undead",
     "pattern",
@@ -1232,6 +1234,76 @@ def _candidate_total(text: str) -> int:
     return sum(len(puzzle.candidates(cell)) for cell in puzzle.numbered)
 
 
+def fresh_coloured_shikaku(
+    size: int, rng: random.Random, open_share: float, comment: str = ""
+) -> str | None:
+    """Plant a coloured tiling, pair some same-colour markers, and thin area and colour clues."""
+    if size not in range(3, rectangles.BIGGEST + 1):
+        raise ValueError(f"fresh Coloured Shikaku boards are 3 to {rectangles.BIGGEST} wide")
+    for _ in range(100):
+        pieces = _partition(size, max(2, round(2 + open_share * size)), rng)
+        if len(pieces) < 4:
+            continue
+        markers = [rng.choice(piece) for piece in pieces]
+        owner = {cell: str(i) for i, piece in enumerate(pieces) for cell in piece}
+        grid = [[owner[r, c] for c in range(size)] for r in range(size)]
+        shape = mapcolour.Puzzle(grid, {})
+        neighbours: dict[str, set[str]] = {region: set() for region in shape.regions}
+        for a, b in shape.borders:
+            neighbours[a].add(b)
+            neighbours[b].add(a)
+        colouring: dict[str, str] = {}
+        for region in rng.sample(shape.regions, len(pieces)):
+            free = [
+                colour
+                for colour in mapcolour.COLOURS
+                if all(colouring.get(other) != colour for other in neighbours[region])
+            ]
+            if not free:
+                break
+            colouring[region] = rng.choice(free)
+        if len(colouring) != len(pieces):
+            continue
+        colours = [colouring[str(i)] for i in range(len(pieces))]
+        pairs: list[tuple[int, int]] = []
+        for colour in mapcolour.COLOURS:
+            group = [i for i, value in enumerate(colours) if value == colour]
+            rng.shuffle(group)
+            pairs.extend(zip(group[::2], group[1::2], strict=False))
+        letters = {i: chr(ord("A") + j) for j, pair in enumerate(pairs[:26]) for i in pair}
+        if not letters:
+            continue
+        areas = [len(piece) for piece in pieces]
+
+        def build(
+            numbered: set[int],
+            given: set[int],
+            markers: list[Cell] = markers,
+            areas: list[int] = areas,
+            letters: dict[int, str] = letters,
+            colours: list[str] = colours,
+        ) -> str:
+            clues = [["."] * size for _ in range(size)]
+            for i, (r, c) in enumerate(markers):
+                label = str(areas[i]) if i in numbered else "?"
+                clues[r][c] = f"{label}:{letters[i]}" if i in letters else label
+            lines = _header(comment, f"Family: {coloured_shikaku.FAMILY}", "Clues:")
+            lines.extend(" ".join(row) for row in clues)
+            lines.append("Givens:")
+            lines.extend(f"{rectangles.cell_name(markers[i])} {colours[i]}" for i in sorted(given))
+            return "\n".join(lines) + "\n"
+
+        all_markers = set(range(len(pieces)))
+        if not is_unique(build(all_markers, all_markers)):
+            continue
+        floor = max(1, min(len(pieces) - 1, round((1 - open_share) * len(pieces))))
+        given = thin(all_markers, partial(build, all_markers), rng, keep_at_least=floor)
+        numbered = thin(all_markers, partial(build, given=given), rng, keep_at_least=floor)
+        if given != all_markers and numbered != all_markers:
+            return build(numbered, given)
+    return None
+
+
 def _thermometer_paths(size: int, rng: random.Random) -> list[list[Cell]] | None:
     """Cover a `size` x `size` board with random thermometer paths of 2 to 6 cells, or None."""
     owner: dict[Cell, int] = {}
@@ -1800,6 +1872,8 @@ def fresh(
         return fresh_dominosa(size, rng, comment)
     if family == "rectangles":
         return fresh_rectangles(size, rng, open_share, comment, tier)
+    if family == "coloured-shikaku":
+        return fresh_coloured_shikaku(size, rng, open_share, comment)
     if family == "magnets":
         return fresh_magnets(size, rng, open_share, comment)
     if family == "undead":

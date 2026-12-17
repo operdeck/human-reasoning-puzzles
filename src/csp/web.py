@@ -24,6 +24,7 @@ from . import (
     binairo,
     bridges,
     calcudoku,
+    coloured_shikaku,
     dominosa,
     futoshiki,
     hidato,
@@ -132,6 +133,15 @@ ITEMS = {
         Item(colour, colour.capitalize(), None, colour, "", svg.swatch(svg.MAP_COLOURS[colour]))
         for colour in mapcolour.COLOURS
     ],
+    "coloured-shikaku": [
+        Item(
+            name,
+            name.capitalize(),
+            value=name,
+            drawing=svg.swatch(svg.MAP_COLOURS[name]),
+        )
+        for name in mapcolour.COLOURS
+    ],
     "undead": [
         Item("ghost", "Ghost", "ghost", "G"),
         Item("vampire", "Vampire", "vampire", "V"),
@@ -158,6 +168,7 @@ ITEMS = {
 CELL_SOLUTIONS: dict[str, Callable[[str, Mapping[str, Any]], dict[str, Any]]] = {
     "dominosa": lambda text, values: dominosa.cell_assignment(values),
     "rectangles": lambda text, values: rectangles.cell_assignment(values),
+    "coloured-shikaku": lambda text, values: coloured_shikaku.cell_assignment(values),
     "map": lambda text, values: mapcolour.cell_assignment(mapcolour.parse(text), dict(values)),
     "hidato": lambda text, values: hidato.cell_assignment(values),
 }
@@ -734,7 +745,14 @@ def _family(
             scopes = NEIGHBOURS
         if kind in CELL_SOLUTIONS:
             solution = CELL_SOLUTIONS[kind](text, solution)
-            fixed = CELL_SOLUTIONS[kind](text, fixed)
+            fixed = (
+                {
+                    rectangles.cell_name(cell): colour
+                    for cell, colour in coloured_shikaku.parse(text).givens.items()
+                }
+                if kind == "coloured-shikaku"
+                else CELL_SOLUTIONS[kind](text, fixed)
+            )
             if kind == "rectangles":
                 puzzle = rectangles.parse(text)
                 own_cells = {
@@ -1028,6 +1046,22 @@ def _status(text: str, kind: str) -> list[dict[str, Any]]:
                 "target": plan.clues[cell[0]][cell[1]],
             }
             for cell in plan.numbered
+        ]
+    if kind == "coloured-shikaku":
+        markers = {
+            rectangles.cell_name(cell): marker
+            for cell, marker in coloured_shikaku.parse(text).markers.items()
+        }
+        return [
+            {
+                "kind": "component-area",
+                "surface": name,
+                "markers": list(markers),
+                "target": marker.area,
+                "anchor": f"marker-{name}",
+            }
+            for name, marker in markers.items()
+            if marker.area is not None
         ]
     if kind == "pattern":
         nonogram = pattern.parse(text)
@@ -1346,6 +1380,7 @@ SECTION_RULES: dict[str, list[str]] = {
         "not even diagonally."
     ],
     "Rectangles": [FAMILY_RULES["rectangles"]],
+    "Coloured Shikaku": [FAMILY_RULES["coloured-shikaku"]],
     "Rooms": [FAMILY_RULES["rooms"]],
     "Sandwich Sudoku": [
         SUDOKU_RULES["en"]["base"],

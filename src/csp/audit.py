@@ -12,7 +12,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from csp import bridges, bruteforce, cli, report
+from csp import bridges, bruteforce, cli, coloured_shikaku, rectangles, report
 from csp.collection import arrange
 from csp.core import DEFAULT_RULES, Solver
 from csp.puzzle_lab import family_of, rate
@@ -125,6 +125,14 @@ def solution_key(text: str, kind: str) -> object:
     found = bruteforce.solutions(text, kind, limit=1)
     if not found:
         return None
+    if kind == "coloured-shikaku":
+        colours = coloured_shikaku.cell_assignment(found[0])
+        return (
+            kind,
+            _canonical(
+                {rectangles.parse_cell(at): value for at, value in colours.items()}, relabel=True
+            ),
+        )
     if kind == "bridges":
         puzzle = bridges.parse(text)
         network = {(2 * r, 2 * c): "island" for r, c in puzzle.islands}
@@ -190,6 +198,14 @@ def layout_key(text: str, kind: str) -> object:
             kind,
             _canonical({cell: "island" for cell in bridges.parse(text).islands}),
         )
+    if kind == "coloured-shikaku":
+        puzzle = coloured_shikaku.parse(text)
+        grid = {
+            (r, c): "marker" if (r, c) in puzzle.markers else "."
+            for r in range(puzzle.rows)
+            for c in range(puzzle.cols)
+        }
+        return (kind, _canonical(grid))
     parts = []
     for name in LAYOUT_SECTIONS.get(kind, ()):
         lines = [line for line in sections.get(name, []) if line.strip()]

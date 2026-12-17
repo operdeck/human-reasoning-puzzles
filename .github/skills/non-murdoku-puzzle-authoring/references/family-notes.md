@@ -68,6 +68,17 @@ web player uses the generic `links` block with one-bit edges (`values: ["0", "1"
 and a pre-rendered line drawing, so no TypeScript change is needed for a new edge
 family.
 
+## Coloured Shikaku
+
+Start with `puzzle-lab sweep coloured-shikaku --size 4 --open-share 0.6`. The
+builder plants a four-coloured rectangular tiling, pairs some same-colour
+markers, and thins area numbers and colour givens while keeping a unique
+partition **and** colouring. Look for boards where removing the letter labels
+loses uniqueness, so the letters matter. Start at 3 × 3 to 6 × 6: larger boards
+with few givens can make the cover deductions expensive. Matching letters are
+local to one board. Do not copy published boards or use standard Shikaku
+statistics to grade this variant.
+
 ## Towers, Mosaic, Dominosa, Rectangles, Magnets, Undead, Pattern and Map
 
 These eight families share one authoring loop, and its lessons apply to any new

@@ -1,0 +1,13 @@
+# Chains, seed 4201: alternating links settle competing rectangle and colour options.
+Family: coloured-shikaku
+Clues:
+. 4:C . . . ?
+. . . . . .
+?:D ?:B . . . .
+. . . . ? .
+. . 2:A . ?:D .
+1:A . . . 3:C 3:B
+Givens:
+r1c6 red
+r3c1 blue
+r6c5 green

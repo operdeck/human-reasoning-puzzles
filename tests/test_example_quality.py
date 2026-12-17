@@ -175,7 +175,11 @@ def test_each_section_is_numbered_from_easy_to_hard():
     for item in arrange(kinds, {path: family_of(text) for path, text in texts.items()}):
         sections[item.section].append(item.path)
     for name, paths in sections.items():
-        numbers = [int(re.match(r"[a-z]+_(\d+)_", path.stem).group(1)) for path in paths]
+        numbers = []
+        for path in paths:
+            match = re.match(r"[a-z]+(?:-[a-z]+)*_(\d+)_", path.stem)
+            assert match, f"{path.name}: expected <family>_<n>_<size>..."
+            numbers.append(int(match.group(1)))
         assert numbers == list(range(1, len(paths) + 1)), (name, [p.name for p in paths])
         levels = [
             (audit.TIER_ORDER.index(_rating(p).tier), audit.GRADE_ORDER.index(_rating(p).grade))

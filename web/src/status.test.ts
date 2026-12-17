@@ -31,6 +31,25 @@ function with_(bundle: Bundle, placed: Record<string, string>, extra: Partial<St
 }
 
 describe("clue status", () => {
+  it("counts a coloured rectangle by its connected component, not its colour on the whole board", () => {
+    const region = base({
+      givens: { r1c1: "blue", r3c3: "blue" },
+      status: [{
+        kind: "component-area", surface: "r1c1", markers: ["r1c1", "r3c3"],
+        target: 4, anchor: "marker-r1c1",
+      }],
+    });
+    const partial = { r1c2: "blue", r2c1: "blue" };
+    expect(clueStatuses(region, with_(region, partial))).toEqual([]);
+    expect(clueStatuses(region, with_(region, { ...partial, r2c2: "blue" })))
+      .toMatchObject([{ anchor: "marker-r1c1", status: "met" }]);
+    const hole = with_(region, { ...partial, r2c2: "red" });
+    expect(clueStatuses(region, hole)).toMatchObject([{ anchor: "marker-r1c1", status: "broken" }]);
+    expect(clueConflict(region, hole, "r2c2")).toContain("area clue at r1c1");
+    const merged = with_(region, { ...partial, r2c2: "blue", r2c3: "blue" });
+    expect(clueStatuses(region, merged)).toMatchObject([{ anchor: "marker-r1c1", status: "broken" }]);
+  });
+
   it("judges a two-cell 6+ cage only when full, as one scope", () => {
     expect(clueStatuses(cage, with_(cage, { r1c1: "2" }))).toEqual([]);
     expect(clueStatuses(cage, with_(cage, { r1c1: "2", r1c2: "4" }))).toEqual([

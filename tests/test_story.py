@@ -142,6 +142,7 @@ ALLOWED = {
     "mosaic": {"core", "puzzlefile"},
     "dominosa": {"core", "puzzlefile"},
     "rectangles": {"core", "puzzlefile"},
+    "coloured_shikaku": {"core", "mapcolour", "puzzlefile", "rectangles"},
     "magnets": {"core", "puzzlefile"},
     "undead": {"core", "puzzlefile"},
     "pattern": {"core", "puzzlefile"},
@@ -161,6 +162,7 @@ ALLOWED = {
         "murdoku_expression_words",
         "murdoku_lower",
         "collection",
+        "coloured_shikaku",
         "core",
         "dominosa",
         "futoshiki",
@@ -189,6 +191,7 @@ ALLOWED = {
         "undead",
     },
     "picture": {
+        "coloured_shikaku",
         "murdoku",
         "bridges",
         "hitori",

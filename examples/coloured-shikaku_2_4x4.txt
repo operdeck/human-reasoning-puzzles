@@ -1,0 +1,12 @@
+# Single, seed 3193: four pairs of matching letters share colours.
+Family: coloured-shikaku
+Clues:
+?:A . . .
+3:D . . .
+1:B ?:A ?:B 3:C
+. 2:C . 1:D
+Givens:
+r1c1 red
+r3c4 green
+r3c2 red
+r4c4 blue
