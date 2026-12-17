@@ -79,6 +79,18 @@ with few givens can make the cover deductions expensive. Matching letters are
 local to one board. Do not copy published boards or use standard Shikaku
 statistics to grade this variant.
 
+## Square Jam
+
+Start with `puzzle-lab sweep square-jam --size 4 --open-share 0.6`. The builder
+tiles the grid with squares that never meet four at a corner, four-colours them,
+letters every cell by colour, then thins colour givens (keeping at least one)
+and letters while the tiling and colouring stay unique. `--open-share` near 1
+leaves few letters and hard boards; easy (`single`) boards appear only at 4 × 4
+with low open shares. Grading is the bottleneck, not uniqueness: sparse 5 × 5
+boards that need `what_if` take seconds to over a minute, and 6 × 6 ones minutes,
+so time a candidate with `uv run csp FILE` before choosing it. 4 × 4 `what_if`
+boards grade in about a second.
+
 ## Towers, Mosaic, Dominosa, Rectangles, Magnets, Undead, Pattern and Map
 
 These eight families share one authoring loop, and its lessons apply to any new

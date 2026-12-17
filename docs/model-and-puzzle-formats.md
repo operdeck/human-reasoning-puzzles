@@ -458,6 +458,25 @@ used elsewhere on the board. Cross-puzzle letter constraints are not part of
 this format. See an [example board](images/coloured-shikaku_3_4x4.png) and its
 [solution](images/coloured-shikaku_3_4x4-solution.png).
 
+### Square Jam
+
+`Family: square-jam` uses a `Grid:` (2 to 16 cells on a side) of `.` and
+capital letters `A` to `Z`. Cover the grid with squares of any size, each in
+one of `red`, `yellow`, `green` or `blue`. No four squares may meet at one
+corner, squares that share a side differ in colour, and cells with the same
+letter lie in squares of the same colour (different letters may still share a
+colour). Optional `Givens:` lines such as `r3c3 yellow` fix the colour of the
+square over that cell.
+
+Each cell is a variable whose value is `none` or the coloured square whose
+top-left corner it is; an `EXACTLY_ONE` per cell covers it once. At every inner
+grid point a `COUNT` requires at least one chosen square to hold two of the four
+cells around it, which is exactly "no four squares meet there". Side and letter
+rules are `AT_MOST_ONE` sets over the squares on either side. A 2 × 2 or 3 × 3
+board admits only one whole-board square, so useful boards start at 4 × 4. See an
+[example board](images/square-jam_3_6x6.png) and its
+[solution](images/square-jam_3_6x6-solution.png).
+
 ### Magnets
 
 `Size:` is even, 4 to 10. `Dominoes:` is an N×N grid of ids, each appearing exactly twice in two touching cells (the board is pre-divided into dominoes). `PlusTop:` and `PlusLeft:` give the number of `+` cells in each column and row, `MinusBottom:` and `MinusRight:` the number of `-` cells, `.` for no clue. A domino is a magnet (one `+`, one `-`) or neutral (two `0`), and touching cells of different dominoes never share a pole. Optional `Givens:` uses `+`, `-`, `0` and `.`.

@@ -48,9 +48,15 @@ Coloured Shikaku spans easy, medium and hard without `what_if` at 3 × 3 to
 6 × 6. The larger, sparsely clued boards can be expensive to grade because the
 cover rules have more rectangle-and-colour candidates to combine.
 
+Square Jam reaches easy (`single`) only at 4 × 4 with many letters; larger
+boards start at medium. Its hardest example, `square-jam_5_4x4`, needs
+`what_if`. Sparse 5 × 5 and 6 × 6 boards that need `what_if` take from several
+seconds to minutes to grade, so the series keeps its larger boards at medium and
+hard.
+
 ## Beyond deduction
 
-18 of the 218 published puzzles need this solver's *What if* trials
+19 of the 223 published puzzles need this solver's *What if* trials
 (`what_if`). `puzzle-lab rate` reports them as `deductive: false`, the web index
 badges them, and `tests/test_web.py` pins the list.
 
