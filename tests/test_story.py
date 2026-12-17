@@ -143,6 +143,7 @@ ALLOWED = {
     "dominosa": {"core", "puzzlefile"},
     "rectangles": {"core", "puzzlefile"},
     "coloured_shikaku": {"core", "mapcolour", "puzzlefile", "rectangles"},
+    "square_jam": {"coloured_shikaku", "core", "mapcolour", "puzzlefile", "rectangles"},
     "magnets": {"core", "puzzlefile"},
     "undead": {"core", "puzzlefile"},
     "pattern": {"core", "puzzlefile"},
@@ -181,6 +182,7 @@ ALLOWED = {
         "rectangles",
         "rooms",
         "slitherlink",
+        "square_jam",
         "starbattle",
         "story",
         "sudoku",
@@ -192,6 +194,7 @@ ALLOWED = {
     },
     "picture": {
         "coloured_shikaku",
+        "square_jam",
         "murdoku",
         "bridges",
         "hitori",

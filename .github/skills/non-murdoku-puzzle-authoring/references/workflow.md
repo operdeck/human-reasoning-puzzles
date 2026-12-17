@@ -83,7 +83,9 @@ Read this for the full non-Murdoku generate, rate, name and audit workflow.
    uv run puzzle-lab rate /tmp/candidate.txt --json
    ```
 
-   Only unique, deductively solved, nontrivial candidates qualify. Preserve the
+   Only unique, nontrivial candidates qualify, and they must be deductively
+   solved, except that one example per family (its last and hardest) may need
+   `what_if`. Preserve the
    reported family, grade, tier, and uniqueness status; never promote an
    unrated or invalid candidate by hand.
    Check for structural triviality too: Puzzle Lab marks Kakurasu trivial when

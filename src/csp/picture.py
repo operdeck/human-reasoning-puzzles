@@ -75,6 +75,8 @@ from .rooms import Room as RoomPlan
 from .slitherlink import Puzzle as Slitherlink
 from .slitherlink import cell_name as slitherlink_cell
 from .slitherlink import point_name as slitherlink_point
+from .square_jam import NONE as NO_SQUARE
+from .square_jam import Puzzle as SquareJam
 from .starbattle import Puzzle as StarBattle
 from .starbattle import cell_assignment as starbattle_cell_assignment
 from .starbattle import cell_name as starbattle_cell
@@ -1915,6 +1917,55 @@ def coloured_shikaku_picture(
                 anchor="mm",
                 halo=WHITE,
                 clue=f"marker-{cell_id(r, c)}" if interactive and marker.area is not None else None,
+            )
+    if interactive:
+        _rect_cells(canvas, puzzle.rows, puzzle.cols, margin, cell)
+    return canvas
+
+
+def square_jam_picture(
+    puzzle: SquareJam,
+    solution: Mapping[str, str] | None = None,
+    *,
+    cell: int = 64,
+    interactive: bool = False,
+) -> Canvas:
+    """Letters and dotted colour givens; the solution draws each coloured square as a tile."""
+    canvas, margin = _rect_canvas(puzzle.rows, puzzle.cols, cell)
+    if not interactive:
+        for value in (solution or {}).values():
+            if value == NO_SQUARE:
+                continue
+            (top, left, bottom, right), colour = coloured_placement(value)
+            tint = MAP_COLOURS[colour]
+            canvas.rounded_rectangle(
+                (
+                    margin + left * cell + 2,
+                    margin + top * cell + 2,
+                    margin + (right + 1) * cell - 2,
+                    margin + (bottom + 1) * cell - 2,
+                ),
+                cell // 9,
+                fill=tint,
+                outline=_darker(tint, 0.55),
+                width=2,
+            )
+    if interactive or solution is None:
+        for (r, c), colour in puzzle.givens.items():
+            x, y = margin + c * cell, margin + r * cell
+            canvas.rectangle((x + 3, y + 3, x + cell - 3, y + cell - 3), fill=MAP_COLOURS[colour])
+    with canvas.above():
+        for r, c in puzzle.givens:
+            x, y = margin + c * cell, margin + r * cell
+            icons.draw(canvas, "dot_black", (x + 6, y + 6, x + 13, y + 13))
+        for (r, c), letter in puzzle.letters.items():
+            canvas.text(
+                (margin + c * cell + cell / 2, margin + r * cell + cell * 0.53),
+                letter,
+                INK,
+                cell * 0.41,
+                anchor="mm",
+                halo=WHITE,
             )
     if interactive:
         _rect_cells(canvas, puzzle.rows, puzzle.cols, margin, cell)

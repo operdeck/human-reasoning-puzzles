@@ -481,7 +481,10 @@ direction: the benchmark imports `csp`, never the other way round.
 
 For a new family, ship **five** original examples of increasing difficulty —
 measured grade first, then size — and check every example for uniqueness and
-per-step soundness. Record any tier the ladder cannot reach in
+per-step soundness. At most one of the five, the last and hardest, may need
+`what_if`; the other four must close by deduction (`deductive: true`). A
+`what_if` example joins `BEYOND_DEDUCTION` in `tests/test_web.py` and the
+"N of the M published" counts. Record any tier the ladder cannot reach in
 `docs/puzzle-collection.md`. Add its example and
 solution visual to the root README's compact gallery, linked to its web index
 section, document its model/file syntax in

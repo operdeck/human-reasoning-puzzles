@@ -138,6 +138,9 @@ list of supported puzzle families.
 <td><strong><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-slitherlink">Slitherlink</a></strong><br>Draw one closed loop along the grid lines; each number counts how many of its cell's four sides are on the loop.<br><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-slitherlink"><img src="docs/images/slitherlink_1_5x5-solution.png" width="150" alt="Solved Slitherlink puzzle"></a></td>
 <td><strong><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-coloured-shikaku">Coloured Shikaku</a></strong><br>Tile the grid with rectangles. Matching letters share a colour; rectangles sharing a side don't.<br><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-coloured-shikaku"><img src="docs/images/coloured-shikaku_3_4x4-solution.png" width="150" alt="Solved Coloured Shikaku puzzle"></a></td>
 </tr>
+<tr>
+<td><strong><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-square-jam">Square Jam</a></strong><br>Cover the grid with coloured squares; no four meet at a corner, touching squares differ and matching letters share a colour.<br><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-square-jam"><img src="docs/images/square-jam_3_6x6-solution.png" width="150" alt="Solved Square Jam puzzle"></a></td>
+</tr>
 </table>
 
 ## Play offline
