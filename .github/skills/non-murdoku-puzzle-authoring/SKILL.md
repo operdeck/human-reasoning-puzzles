@@ -77,8 +77,10 @@ Full workflow, options and traps: [workflow notes](references/workflow.md).
    * The published `rooms_*` examples are the family's showcase: they use counts
      and single-room aliases on purpose, so `rooms-check` reports house-style
      deviations there. Do not "fix" them into the house style.
-4. Rate before adding or describing a candidate. Only unique, deductively solved,
-   nontrivial boards qualify; preserve family, grade, tier and uniqueness. Check
+4. Rate before adding or describing a candidate. Only unique, nontrivial boards
+   qualify, and they must be deductively solved — except that one example per
+   family, its last and hardest, may need `what_if` (see `AGENT.md`); preserve
+   family, grade, tier and uniqueness. Check
    structural triviality too (Puzzle Lab marks it). Never promote an unrated board.
 5. Search for coverage gaps and confirm the display family:
    `uv run puzzle-lab search examples --family tango --tier hard --json`.

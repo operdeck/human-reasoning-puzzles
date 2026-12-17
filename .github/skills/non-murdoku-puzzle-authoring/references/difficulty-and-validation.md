@@ -107,7 +107,8 @@ closes the puzzle only with `what_if`, so no deduction path exists. Read that
 field rather than parsing the grade, and use
 `puzzle-lab search --tier hard --deductive` to list the hard puzzles that need
 no fallback. Reserve `what_if`, the final fallback rule, for only
-the very hardest puzzles; ordinary hard examples should be solved by the other
+the very hardest puzzles: at most one example per family, its last and hardest,
+may need it; ordinary hard examples should be solved by the other
 deduction rules. A tier is not enough by itself: inspect the actual deductions
 and puzzle presentation, confirm that the puzzle is not simply prefilled, and
 report any limitation of the solver's grading ladder. A board with under a

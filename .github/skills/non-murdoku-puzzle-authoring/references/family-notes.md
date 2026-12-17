@@ -100,7 +100,8 @@ family:
    If it cannot, record the missing tier under coverage gaps in
    `docs/puzzle-collection.md` with the
    reason. Do not hand-edit a board, and do not relabel a neighbouring tier.
-3. A hard board that only `what_if` closes is allowed, but it joins the
+3. A hard board that only `what_if` closes is allowed as a family's last and
+   hardest example, never more than one per family, but it joins the
    beyond-deduction frontier: add it to `BEYOND_DEDUCTION` in `tests/test_web.py`
    and update both numbers of the "N of the M published" sentences in
    `docs/puzzle-collection.md` and `RELEASE_NOTES.md`
