@@ -1764,6 +1764,9 @@ FAMILY_RULES = {
     "marker. A number gives its rectangle's area; a question mark leaves the area open. "
     "Rectangles that share a side have different colours. Matching letters have the same "
     "colour, and dotted cells start with their given colour.",
+    "square-jam": "Cover the grid with coloured squares of any size. No four squares may "
+    "meet at one corner, and squares that share a side have different colours. Matching "
+    "letters have the same colour, and dotted cells start with their given colour.",
     "magnets": "Each domino is either a magnet, with one plus and one minus end, or neutral. "
     "The numbers count the plus (top, left) and minus (bottom, right) ends in each row and "
     "column, and touching cells of different dominoes never carry the same pole.",
