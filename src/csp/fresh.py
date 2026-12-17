@@ -9,6 +9,7 @@ import itertools
 import math
 import random
 import re
+import string
 import zlib
 from collections import Counter
 from collections.abc import Callable, Iterable
@@ -30,6 +31,7 @@ from csp import (
     rectangles,
     rooms,
     slitherlink,
+    square_jam,
     thermometers,
     towers,
     undead,
@@ -37,6 +39,7 @@ from csp import (
 from csp.puzzlefile import detect
 
 type Cell = tuple[int, int]
+type Rect = tuple[int, int, int, int]
 type Pair = tuple[Cell, Cell]
 
 FAMILIES = (
@@ -62,6 +65,7 @@ FAMILIES = (
     "dominosa",
     "rectangles",
     "coloured-shikaku",
+    "square-jam",
     "magnets",
     "undead",
     "pattern",
@@ -1304,6 +1308,142 @@ def fresh_coloured_shikaku(
     return None
 
 
+def _square_tiling(size: int, rng: random.Random, share: float) -> list[Rect] | None:
+    """Tile the board with random squares so that no four share a corner, or None."""
+    owner = [[-1] * size for _ in range(size)]
+    squares: list[Rect] = []
+    budget = [4000]
+
+    def clash(top: int, left: int, side: int) -> bool:
+        for r in range(max(0, top - 1), min(size - 1, top + side)):
+            for c in range(max(0, left - 1), min(size - 1, left + side)):
+                ids = {owner[r][c], owner[r][c + 1], owner[r + 1][c], owner[r + 1][c + 1]}
+                if -1 not in ids and len(ids) == 4:
+                    return True
+        return False
+
+    def grow(index: int) -> bool:
+        budget[0] -= 1
+        if budget[0] < 0:
+            return False
+        while index < size * size and owner[index // size][index % size] >= 0:
+            index += 1
+        if index == size * size:
+            return True
+        top, left = divmod(index, size)
+        sides = [1]
+        while (
+            top + sides[-1] < size
+            and left + sides[-1] < size
+            and sides[-1] < size - 1
+            and all(owner[top + i][left + sides[-1]] < 0 for i in range(sides[-1] + 1))
+            and all(owner[top + sides[-1]][left + i] < 0 for i in range(sides[-1] + 1))
+        ):
+            sides.append(sides[-1] + 1)
+        # Bigger squares are tried first with probability `share`, so it sets the grain.
+        sides.sort(key=lambda side: rng.random() * (side if rng.random() < share else 1 / side))
+        sides.reverse()
+        for side in sides:
+            squares.append((top, left, top + side - 1, left + side - 1))
+            for r in range(top, top + side):
+                for c in range(left, left + side):
+                    owner[r][c] = len(squares) - 1
+            if not clash(top, left, side) and grow(index + 1):
+                return True
+            for r in range(top, top + side):
+                for c in range(left, left + side):
+                    owner[r][c] = -1
+            squares.pop()
+        return False
+
+    return squares if grow(0) else None
+
+
+def _colour_squares(squares: list[Rect], rng: random.Random) -> dict[int, str] | None:
+    """Four-colour the squares so that no two sharing a side match, or None."""
+    owner = {cell: i for i, square in enumerate(squares) for cell in rectangles.cells_of(square)}
+    neighbours: dict[int, set[int]] = {i: set() for i in range(len(squares))}
+    for (r, c), i in owner.items():
+        for other in ((r, c + 1), (r + 1, c)):
+            j = owner.get(other)
+            if j is not None and j != i:
+                neighbours[i].add(j)
+                neighbours[j].add(i)
+    colouring: dict[int, str] = {}
+
+    def colour(order: list[int]) -> bool:
+        if not order:
+            return True
+        square, rest = order[0], order[1:]
+        for choice in rng.sample(mapcolour.COLOURS, len(mapcolour.COLOURS)):
+            if all(colouring.get(other) != choice for other in neighbours[square]):
+                colouring[square] = choice
+                if colour(rest):
+                    return True
+                del colouring[square]
+        return False
+
+    return colouring if colour(sorted(neighbours, key=lambda i: -len(neighbours[i]))) else None
+
+
+def _square_jam_clues(
+    size: int, colours: dict[Cell, str], rng: random.Random, open_share: float, comment: str
+) -> str:
+    """Thin colour givens, then letters, from a full colouring; `open_share` sets how far."""
+    names = dict(zip(mapcolour.COLOURS, rng.sample(string.ascii_uppercase, 4), strict=True))
+
+    def build(kept: set[tuple[str, Cell]]) -> str:
+        grid = [["."] * size for _ in range(size)]
+        for kind, (r, c) in kept:
+            if kind == "letter":
+                grid[r][c] = names[colours[r, c]]
+        lines = _header(comment, f"Family: {square_jam.FAMILY}", "Grid:")
+        lines.extend(" ".join(row) for row in grid)
+        lines.append("Givens:")
+        lines.extend(
+            f"{rectangles.cell_name(cell)} {colours[cell]}"
+            for kind, cell in sorted(kept)
+            if kind == "given"
+        )
+        return "\n".join(lines) + "\n"
+
+    # A full colouring is unique: same-coloured squares never share a side.
+    # Thin colours first, so the board leans on letters as the genre does.
+    letters = {("letter", cell) for cell in colours}
+    given = thin(
+        {("given", cell) for cell in colours}, lambda g: build(g | letters), rng, keep_at_least=1
+    )
+    floor = round((1 - open_share) * len(colours))
+    kept = thin(letters, lambda some: build(given | some), rng, keep_at_least=floor)
+    return build(given | kept)
+
+
+def fresh_square_jam(
+    size: int, rng: random.Random, open_share: float, comment: str = ""
+) -> str | None:
+    """Tile with squares, colour them, then thin a full colour-and-letter clue set.
+
+    `open_share` is the share of letter clues the thinning may drop: 1.0 leaves a
+    minimal (hard) board, lower values keep more letters and make it easier.
+    """
+    if size not in range(4, 11):
+        raise ValueError("fresh Square Jam boards are 4 to 10 wide")
+    for _ in range(60):
+        squares = _square_tiling(size, rng, open_share)
+        if not squares or len(squares) < size or len(squares) > size * size * 0.6:
+            continue
+        colouring = _colour_squares(squares, rng)
+        if colouring is None:
+            continue
+        colours = {
+            cell: colouring[i]
+            for i, square in enumerate(squares)
+            for cell in rectangles.cells_of(square)
+        }
+        return _square_jam_clues(size, colours, rng, open_share, comment)
+    return None
+
+
 def _thermometer_paths(size: int, rng: random.Random) -> list[list[Cell]] | None:
     """Cover a `size` x `size` board with random thermometer paths of 2 to 6 cells, or None."""
     owner: dict[Cell, int] = {}
@@ -1874,6 +2014,8 @@ def fresh(
         return fresh_rectangles(size, rng, open_share, comment, tier)
     if family == "coloured-shikaku":
         return fresh_coloured_shikaku(size, rng, open_share, comment)
+    if family == "square-jam":
+        return fresh_square_jam(size, rng, open_share, comment)
     if family == "magnets":
         return fresh_magnets(size, rng, open_share, comment)
     if family == "undead":

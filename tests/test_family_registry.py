@@ -26,6 +26,7 @@ from csp.puzzlefile import KINDS, detect
         ("rectangles", "rectangles"),
         ("shikaku", "rectangles"),
         ("coloured-shikaku", "coloured-shikaku"),
+        ("square-jam", "square-jam"),
         ("magnets", "magnets"),
         ("undead", "undead"),
         ("pattern", "pattern"),

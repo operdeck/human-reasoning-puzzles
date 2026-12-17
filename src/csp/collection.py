@@ -33,6 +33,7 @@ FAMILY_LABELS = {
     "dominosa": "Dominosa",
     "rectangles": "Rectangles",
     "coloured-shikaku": "Coloured Shikaku",
+    "square-jam": "Square Jam",
     "magnets": "Magnets",
     "undead": "Undead",
     "pattern": "Pattern",
