@@ -27,6 +27,8 @@ not universal human difficulty ratings. `search` lists examples by tier;
 `sweep` reports what a generator reaches. `audit` checks series order as well
 as shared layouts and solutions. Numbered filenames put each series in
 nondecreasing measured difficulty in both the web index and the booklet.
+For non-Murdoku examples, use `<family>_<n>_<size>...`; the family slug can
+contain hyphens, as in `coloured-shikaku_3_4x4.txt`.
 
 ## Coverage gaps
 
