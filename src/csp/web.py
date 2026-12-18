@@ -47,6 +47,7 @@ from . import (
     thermometers,
     towers,
     undead,
+    unique_marker,
 )
 from .collection import FAMILY_LABELS
 from .core import Kind, Model
@@ -152,6 +153,10 @@ ITEMS = {
         )
         for name in mapcolour.COLOURS
     ],
+    "unique-marker": [
+        Item(name, name.capitalize(), value=name, drawing=svg.swatch(svg.MAP_COLOURS[name]))
+        for name in mapcolour.COLOURS
+    ],
     "undead": [
         Item("ghost", "Ghost", "ghost", "G"),
         Item("vampire", "Vampire", "vampire", "V"),
@@ -180,6 +185,7 @@ CELL_SOLUTIONS: dict[str, Callable[[str, Mapping[str, Any]], dict[str, Any]]] = 
     "rectangles": lambda text, values: rectangles.cell_assignment(values),
     "coloured-shikaku": lambda text, values: coloured_shikaku.cell_assignment(values),
     "square-jam": lambda text, values: square_jam.cell_assignment(values),
+    "unique-marker": lambda text, values: unique_marker.cell_assignment(values),
     "map": lambda text, values: mapcolour.cell_assignment(mapcolour.parse(text), dict(values)),
     "hidato": lambda text, values: hidato.cell_assignment(values),
 }
@@ -767,6 +773,12 @@ def _family(
                     for cell, colour in square_jam.parse(text).givens.items()
                 }
                 if kind == "square-jam"
+                else {
+                    rectangles.cell_name(pos[0]): clue
+                    for pos, clue in unique_marker.parse(text).markers.items()
+                    if len(pos) == 1 and clue in mapcolour.COLOURS
+                }
+                if kind == "unique-marker"
                 else CELL_SOLUTIONS[kind](text, fixed)
             )
             if kind == "rectangles":
@@ -1398,6 +1410,7 @@ SECTION_RULES: dict[str, list[str]] = {
     "Rectangles": [FAMILY_RULES["rectangles"]],
     "Coloured Shikaku": [FAMILY_RULES["coloured-shikaku"]],
     "Square Jam": [FAMILY_RULES["square-jam"]],
+    "Unique Marker": [FAMILY_RULES["unique-marker"]],
     "Rooms": [FAMILY_RULES["rooms"]],
     "Sandwich Sudoku": [
         SUDOKU_RULES["en"]["base"],

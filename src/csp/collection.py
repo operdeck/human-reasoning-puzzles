@@ -34,6 +34,7 @@ FAMILY_LABELS = {
     "rectangles": "Rectangles",
     "coloured-shikaku": "Coloured Shikaku",
     "square-jam": "Square Jam",
+    "unique-marker": "Unique Marker",
     "magnets": "Magnets",
     "undead": "Undead",
     "pattern": "Pattern",
