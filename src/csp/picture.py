@@ -2000,11 +2000,15 @@ def unique_marker_picture(
             y = margin + cell * (sum(r for r, _ in position) / len(position) + 0.5)
             radius = cell * 0.21
             known = clue in MAP_COLOURS
-            canvas.ellipse(
-                (x - radius, y - radius, x + radius, y + radius),
-                fill=MAP_COLOURS[clue] if known else WHITE,
-                outline=INK,
-                width=2,
+            icons.draw(
+                canvas, "dot_black", (x - radius, y - radius, x + radius, y + radius), tint=INK
+            )
+            inner = radius - 2
+            icons.draw(
+                canvas,
+                "dot_black",
+                (x - inner, y - inner, x + inner, y + inner),
+                tint=MAP_COLOURS[clue] if known else WHITE,
             )
             if not known and clue != "?":
                 canvas.text((x, y + cell * 0.02), clue, INK, cell * 0.26, anchor="mm")

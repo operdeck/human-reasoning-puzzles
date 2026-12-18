@@ -145,7 +145,7 @@ ALLOWED = {
     "coloured_shikaku": {"core", "mapcolour", "puzzlefile", "rectangles"},
     "square_jam": {"coloured_shikaku", "core", "mapcolour", "puzzlefile", "rectangles"},
     "grid_position": set(),
-    "unique_marker": {"core", "grid_position", "mapcolour", "puzzlefile"},
+    "unique_marker": {"core", "grid_position", "icons", "mapcolour", "puzzlefile"},
     "magnets": {"core", "puzzlefile"},
     "undead": {"core", "puzzlefile"},
     "pattern": {"core", "puzzlefile"},

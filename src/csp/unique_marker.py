@@ -10,6 +10,7 @@ from itertools import combinations
 from . import grid_position as grid
 from .core import Kind, LiteralId, Model, Step
 from .grid_position import Cell, Position
+from .icons import symbol
 from .mapcolour import COLOURS
 from .puzzlefile import read_sections
 
@@ -203,11 +204,16 @@ def render(puzzle: Puzzle, model: Model, title: str, steps: Sequence[Step] = ())
         for c in range(puzzle.cols):
             name = grid.name(((r, c),))
             clue = puzzle.markers.get(((r, c),), ".")
+            if clue == "?":
+                clue = symbol("dot_black")
             colour = colours.get(name, "")
             label = f"{clue}:{colour[0].upper()}" if colour else clue
             row.append(f"{label:>7}{'*' if name in changed else ' '}")
         out.append("".join(row))
-    out.extend(
-        f"  {grid.name(pos)}: {clue}" for pos, clue in puzzle.markers.items() if len(pos) == 2
-    )
+    for pos, clue in puzzle.markers.items():
+        if len(pos) == 2:
+            name = grid.name(pos)
+            value = chosen.get(name)
+            state = " (border)" if value == INACTIVE else f" ({unpack(value)[1]})" if value else ""
+            out.append(f"  {name}: {symbol('dot_black') if clue == '?' else clue}{state}")
     return "\n".join(out)

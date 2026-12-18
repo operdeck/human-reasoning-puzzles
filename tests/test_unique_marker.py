@@ -1,9 +1,19 @@
 import pytest
 
 from csp import bruteforce, unique_marker
-from csp.core import Solver
+from csp.core import Contradiction, Solver
 
 BOARD = "Family: unique-marker\nSize: 2x2\nMarkers:\n"
+BORDER = """Family: unique-marker
+Size: 4x4
+Markers:
+r2c3-r3c3 K
+r1c4 blue
+r2c2 red
+r3c3 red
+r3c3-r3c4 K
+r4c1 yellow
+"""
 
 
 def test_all_fixed_tetrominoes_are_generated():
@@ -25,6 +35,36 @@ def test_two_active_markers_cannot_share_a_piece():
     assert not bruteforce.solutions(text)
     with pytest.raises(ValueError, match="no tetromino"):
         unique_marker.compile_puzzle(text)
+
+
+def test_border_markers_are_inactive_in_the_unique_cover():
+    (answer,) = bruteforce.solutions(BORDER)
+    model, _ = unique_marker.compile_puzzle(BORDER)
+    assert Solver(model).solve().assignment == answer
+    assert answer["r2c3-r3c3"] == answer["r3c3-r3c4"] == unique_marker.INACTIVE
+
+
+def test_inactive_first_letter_does_not_exempt_later_active_markers():
+    text = BORDER.replace("r2c2 red", "r2c2 K").replace("r3c3 red", "r3c3 K")
+    (answer,) = bruteforce.solutions(BORDER)
+    alternative = answer["r3c3"].replace("/red", "/green")
+
+    def fix_cover(second_letter):
+        model, _ = unique_marker.compile_puzzle(text.replace("r3c3 K", f"r3c3 {second_letter}"))
+        for marker, value in (answer | {"r3c3": alternative}).items():
+            model.assign(model.literal(marker, value), "test", "fixed cover")
+        return Solver(model).solve()
+
+    assert fix_cover("J").solved
+    with pytest.raises(Contradiction, match="already ruled out"):
+        fix_cover("K")
+
+
+def test_same_coloured_tetrominoes_cannot_share_a_side():
+    text = BOARD.replace("2x2", "2x4") + "r1c1 red\nr2c4 red\n"
+    assert not bruteforce.solutions(text)
+    model, _ = unique_marker.compile_puzzle(text)
+    assert not Solver(model).solve().solved
 
 
 @pytest.mark.parametrize(
