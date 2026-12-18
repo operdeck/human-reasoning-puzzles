@@ -183,6 +183,22 @@ def test_square_jam_exports_a_playable_colour_grid_with_its_givens(tmp_path):
     assert puzzle["solution"]["r1c1"] == puzzle["solution"]["r4c1"] == "red"
 
 
+def test_unique_marker_exports_colour_cells_and_click_through_edge_clues(tmp_path):
+    source = example("unique-marker_3_6x6.txt")
+    assert cli.main([str(source), "--export", str(tmp_path)]) == 0
+
+    puzzle = _bundle(tmp_path, source.stem)
+    assert puzzle["playable"] and puzzle["familyLabel"] == "Unique Marker"
+    assert {item["id"] for item in puzzle["palette"]} == {"red", "yellow", "green", "blue"}
+    assert puzzle["givens"] == {"r4c4": "red", "r6c3": "red"}
+    assert len(puzzle["solution"]) == 36
+    assert puzzle["solution"]["r1c5"] == puzzle["solution"]["r1c6"] == "blue"
+    assert puzzle["solution"]["r5c3"] != puzzle["solution"]["r6c3"]
+    board = (tmp_path / puzzle["static"]).read_text()
+    overlay = board.split('<g class="above" pointer-events="none">', 1)[1]
+    assert 'aria-label="D"' in overlay
+
+
 def test_rectangles_bundles_make_each_numbered_cell_a_given(exported):
     from csp import rectangles
 

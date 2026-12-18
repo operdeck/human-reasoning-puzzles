@@ -12,7 +12,16 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from csp import bridges, bruteforce, cli, coloured_shikaku, rectangles, report, square_jam
+from csp import (
+    bridges,
+    bruteforce,
+    cli,
+    coloured_shikaku,
+    rectangles,
+    report,
+    square_jam,
+    unique_marker,
+)
 from csp.collection import arrange
 from csp.core import DEFAULT_RULES, Solver
 from csp.puzzle_lab import family_of, rate
@@ -125,8 +134,12 @@ def solution_key(text: str, kind: str) -> object:
     found = bruteforce.solutions(text, kind, limit=1)
     if not found:
         return None
-    if kind in {"coloured-shikaku", "square-jam"}:
-        module = coloured_shikaku if kind == "coloured-shikaku" else square_jam
+    if kind in {"coloured-shikaku", "square-jam", "unique-marker"}:
+        module = {
+            "coloured-shikaku": coloured_shikaku,
+            "square-jam": square_jam,
+            "unique-marker": unique_marker,
+        }[kind]
         colours = module.cell_assignment(found[0])
         return (
             kind,
@@ -215,6 +228,18 @@ def layout_key(text: str, kind: str) -> object:
             for cell in jam.cells
         }
         return (kind, _canonical({cell: clue or "." for cell, clue in clues.items()}))
+    if kind == "unique-marker":
+        marker_board = unique_marker.parse(text)
+        grid = {
+            (r, c): "."
+            for r in range(2 * marker_board.rows - 1)
+            for c in range(2 * marker_board.cols - 1)
+        }
+        for pos in marker_board.markers:
+            grid[sum(r for r, _ in pos) * 2 // len(pos), sum(c for _, c in pos) * 2 // len(pos)] = (
+                "marker"
+            )
+        return (kind, _canonical(grid))
     parts = []
     for name in LAYOUT_SECTIONS.get(kind, ()):
         lines = [line for line in sections.get(name, []) if line.strip()]

@@ -477,6 +477,30 @@ board admits only one whole-board square, so useful boards start at 4 × 4. See 
 [example board](images/square-jam_3_6x6.png) and its
 [solution](images/square-jam_3_6x6-solution.png).
 
+### Unique Marker
+
+Use `Family: unique-marker` and `Size: ROWSxCOLS` before the `Markers:` block.
+Each side has 2 to 16 cells, and the total must be divisible by four. A marker
+line is a position and a clue, for example `r2c3 blue`, `r1c1-r1c2 A`, or
+`r3c4 ?`. Positions are distinct; either endpoint order is valid on an edge,
+but its two cells must be side-adjacent. Clues are `red`, `yellow`, `green`,
+`blue`, `A` to `Z`, or `?` for no clue.
+
+Cover the board with coloured, side-connected pieces of four cells
+(tetrominoes). Each piece contains exactly one active marker. Cell markers
+are always active; edge markers count only if both endpoints are in the same
+piece. The active marker gives its piece's colour if fixed, and active markers
+with matching letters share a colour. Pieces sharing a side have different
+colours. In the web player, each side-connected patch of one colour is a piece.
+
+The model gives each marker a variable for its coloured tetromino placement.
+An edge marker also has an `inactive` option. Only placements with exactly one
+active marker are admitted. Exact cover fills every cell once; at-most-one
+constraints forbid same-colour neighbours and mismatched active letters. Letter
+constraints compare every pair because any one edge marker can be inactive.
+See the [example board](images/unique-marker_3_6x6.png) and
+[solution](images/unique-marker_3_6x6-solution.png).
+
 ### Magnets
 
 `Size:` is even, 4 to 10. `Dominoes:` is an N×N grid of ids, each appearing exactly twice in two touching cells (the board is pre-divided into dominoes). `PlusTop:` and `PlusLeft:` give the number of `+` cells in each column and row, `MinusBottom:` and `MinusRight:` the number of `-` cells, `.` for no clue. A domino is a magnet (one `+`, one `-`) or neutral (two `0`), and touching cells of different dominoes never share a pole. Optional `Givens:` uses `+`, `-`, `0` and `.`.

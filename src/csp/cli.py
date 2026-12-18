@@ -56,6 +56,7 @@ from . import (
     thermometers,
     towers,
     undead,
+    unique_marker,
     web,
 )
 from .bruteforce import murdoku_expr as expression_brute
@@ -164,6 +165,9 @@ def load(text: str, kind: str) -> Puzzle:
     if kind == "square-jam":
         model, square_puzzle = square_jam.compile_puzzle(text)
         return Puzzle(kind, model, partial(square_jam.render, square_puzzle))
+    if kind == "unique-marker":
+        model, marker_puzzle = unique_marker.compile_puzzle(text)
+        return Puzzle(kind, model, partial(unique_marker.render, marker_puzzle))
     if kind == "dominosa":
         model, dominosa_puzzle = dominosa.compile_puzzle(text)
         return Puzzle(kind, model, partial(dominosa.render, dominosa_puzzle))
@@ -502,6 +506,7 @@ def make_image(
         "rectangles": (rectangles.parse, picture.rectangles_picture),
         "coloured-shikaku": (coloured_shikaku.parse, picture.coloured_shikaku_picture),
         "square-jam": (square_jam.parse, picture.square_jam_picture),
+        "unique-marker": (unique_marker.parse, picture.unique_marker_picture),
         "dominosa": (dominosa.parse, picture.dominosa_picture),
         "mosaic": (mosaic.parse, picture.mosaic_picture),
         "hitori": (hitori.parse, picture.hitori_picture),

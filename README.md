@@ -140,6 +140,7 @@ list of supported puzzle families.
 </tr>
 <tr>
 <td><strong><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-square-jam">Square Jam</a></strong><br>Cover the grid with coloured squares; no four meet at a corner, touching squares differ and matching letters share a colour.<br><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-square-jam"><img src="docs/images/square-jam_3_6x6-solution.png" width="150" alt="Solved Square Jam puzzle"></a></td>
+<td><strong><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-unique-marker">Unique Marker</a></strong><br>Tile the grid with coloured tetrominoes. Each has one active marker; markers between pieces don't count.<br><a href="https://operdeck.github.io/human-reasoning-puzzles/#family-unique-marker"><img src="docs/images/unique-marker_3_6x6-solution.png" width="150" alt="Solved Unique Marker puzzle"></a></td>
 </tr>
 </table>
 

@@ -1,0 +1,14 @@
+# Cover2, seed 708, open share 0: generated with puzzle-lab sweep unique-marker.
+Family: unique-marker
+Size: 6x6
+Markers:
+r1c5-r1c6 blue
+r2c1-r3c1 green
+r2c2-r2c3 blue
+r2c4-r2c5 green
+r3c3-r3c4 yellow
+r4c4 red
+r4c6-r5c6 green
+r5c3-r6c3 D
+r6c3 red
+r6c4-r6c5 yellow

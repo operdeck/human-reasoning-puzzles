@@ -93,6 +93,9 @@ from .towers import Puzzle as Towers
 from .towers import cell_name as towers_cell
 from .undead import Puzzle as Undead
 from .undead import cell_name as undead_cell
+from .unique_marker import INACTIVE
+from .unique_marker import Puzzle as UniqueMarker
+from .unique_marker import unpack as tetromino_placement
 
 INK = (26, 26, 26)
 WHITE = (255, 255, 255)
@@ -1967,6 +1970,48 @@ def square_jam_picture(
                 anchor="mm",
                 halo=WHITE,
             )
+    if interactive:
+        _rect_cells(canvas, puzzle.rows, puzzle.cols, margin, cell)
+    return canvas
+
+
+def unique_marker_picture(
+    puzzle: UniqueMarker,
+    solution: Mapping[str, str] | None = None,
+    *,
+    cell: int = 64,
+    interactive: bool = False,
+) -> Canvas:
+    """Draw colour patches below the original cell and edge clues."""
+    canvas, margin = _rect_canvas(puzzle.rows, puzzle.cols, cell)
+    if solution is not None and not interactive:
+        for value in solution.values():
+            if value != INACTIVE:
+                piece, colour = tetromino_placement(value)
+                for r, c in sorted(piece):
+                    left, top = margin + c * cell, margin + r * cell
+                    canvas.rectangle(
+                        (left + 1, top + 1, left + cell - 1, top + cell - 1),
+                        fill=MAP_COLOURS[colour],
+                    )
+    with canvas.above():
+        for position, clue in puzzle.markers.items():
+            x = margin + cell * (sum(c for _, c in position) / len(position) + 0.5)
+            y = margin + cell * (sum(r for r, _ in position) / len(position) + 0.5)
+            radius = cell * 0.21
+            known = clue in MAP_COLOURS
+            icons.draw(
+                canvas, "dot_black", (x - radius, y - radius, x + radius, y + radius), tint=INK
+            )
+            inner = radius - 2
+            icons.draw(
+                canvas,
+                "dot_black",
+                (x - inner, y - inner, x + inner, y + inner),
+                tint=MAP_COLOURS[clue] if known else WHITE,
+            )
+            if not known and clue != "?":
+                canvas.text((x, y + cell * 0.02), clue, INK, cell * 0.26, anchor="mm")
     if interactive:
         _rect_cells(canvas, puzzle.rows, puzzle.cols, margin, cell)
     return canvas

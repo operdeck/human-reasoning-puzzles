@@ -21,6 +21,7 @@ from csp import (
     bruteforce,
     coloured_shikaku,
     dominosa,
+    grid_position,
     hidato,
     hitori,
     kakuro,
@@ -35,6 +36,7 @@ from csp import (
     thermometers,
     towers,
     undead,
+    unique_marker,
 )
 from csp.puzzlefile import detect
 
@@ -66,6 +68,7 @@ FAMILIES = (
     "rectangles",
     "coloured-shikaku",
     "square-jam",
+    "unique-marker",
     "magnets",
     "undead",
     "pattern",
@@ -1360,9 +1363,13 @@ def _square_tiling(size: int, rng: random.Random, share: float) -> list[Rect] | 
 
 
 def _colour_squares(squares: list[Rect], rng: random.Random) -> dict[int, str] | None:
-    """Four-colour the squares so that no two sharing a side match, or None."""
-    owner = {cell: i for i, square in enumerate(squares) for cell in rectangles.cells_of(square)}
-    neighbours: dict[int, set[int]] = {i: set() for i in range(len(squares))}
+    return _colour_pieces((rectangles.cells_of(square) for square in squares), rng)
+
+
+def _colour_pieces(pieces: Iterable[Iterable[Cell]], rng: random.Random) -> dict[int, str] | None:
+    """Four-colour a tiling so that no two pieces sharing a side match, or None."""
+    owner = {cell: i for i, piece in enumerate(pieces) for cell in piece}
+    neighbours: dict[int, set[int]] = {i: set() for i in sorted(set(owner.values()))}
     for (r, c), i in owner.items():
         for other in ((r, c + 1), (r + 1, c)):
             j = owner.get(other)
@@ -1384,6 +1391,112 @@ def _colour_squares(squares: list[Rect], rng: random.Random) -> dict[int, str] |
         return False
 
     return colouring if colour(sorted(neighbours, key=lambda i: -len(neighbours[i]))) else None
+
+
+def _tetromino_tiling(size: int, rng: random.Random) -> list[unique_marker.Piece] | None:
+    cells = _cells(size)
+    options: dict[Cell, list[unique_marker.Piece]] = {cell: [] for cell in cells}
+    for piece in unique_marker.placements(size, size):
+        for cell in piece:
+            options[cell].append(piece)
+    for choices in options.values():
+        rng.shuffle(choices)
+    covered: set[Cell] = set()
+    pieces: list[unique_marker.Piece] = []
+    budget = 4000
+
+    def tile() -> bool:
+        nonlocal budget
+        budget -= 1
+        if budget < 0:
+            return False
+        cell = next((cell for cell in cells if cell not in covered), None)
+        if cell is None:
+            return True
+        for piece in options[cell]:
+            if not piece.isdisjoint(covered):
+                continue
+            covered.update(piece)
+            pieces.append(piece)
+            if tile():
+                return True
+            pieces.pop()
+            covered.difference_update(piece)
+        return False
+
+    return pieces if tile() else None
+
+
+def _marker_clues(
+    size: int,
+    pieces: list[unique_marker.Piece],
+    colours: dict[int, str],
+    rng: random.Random,
+    open_share: float,
+    comment: str,
+) -> str | None:
+    markers: dict[grid_position.Position, str] = {}
+    owner = {cell: index for index, piece in enumerate(pieces) for cell in piece}
+    for index, piece in enumerate(pieces):
+        cells = sorted(piece)
+        edges = [(a, b) for a in cells for b in grid_position.neighbours(a) if a < b and b in piece]
+        position = rng.choice(edges) if rng.random() < 0.5 else (rng.choice(cells),)
+        markers[position] = colours[index]
+    borders = sorted(
+        (a, b)
+        for a in owner
+        for b in grid_position.neighbours(a)
+        if a < b and b in owner and owner[a] != owner[b]
+    )
+    labels = dict(zip(mapcolour.COLOURS, rng.sample(string.ascii_uppercase, 4), strict=True))
+    decoys = {
+        pos: rng.choice(list(labels.values()))
+        for pos in rng.sample(borders, max(1, round(len(pieces) * open_share)))
+    }
+
+    def build(fixed: set[grid_position.Position], named: set[grid_position.Position]) -> str:
+        lines = _header(
+            comment, f"Family: {unique_marker.FAMILY}", f"Size: {size}x{size}", "Markers:"
+        )
+        for pos in sorted(markers.keys() | decoys.keys()):
+            clue = (
+                decoys[pos]
+                if pos in decoys
+                else markers[pos]
+                if pos in fixed
+                else labels[markers[pos]]
+                if pos in named
+                else "?"
+            )
+            lines.append(f"{grid_position.name(pos)} {clue}")
+        return "\n".join(lines) + "\n"
+
+    if not is_unique(build(set(markers), set(markers))):
+        return None
+    fixed = thin(
+        markers,
+        lambda kept: build(kept, set(markers)),
+        rng,
+        keep_at_least=max(1, round(len(markers) * (1 - open_share))),
+    )
+    named = thin(set(markers) - fixed, lambda kept: build(fixed, kept), rng)
+    return build(fixed, named)
+
+
+def fresh_unique_marker(
+    size: int, rng: random.Random, open_share: float, comment: str
+) -> str | None:
+    if not 4 <= size <= 16 or size % 2:
+        raise ValueError("Unique Marker needs an even side from 4 to 16")
+    for _ in range(24):
+        pieces = _tetromino_tiling(size, rng)
+        if (
+            pieces is not None
+            and (colours := _colour_pieces(pieces, rng)) is not None
+            and (text := _marker_clues(size, pieces, colours, rng, open_share, comment)) is not None
+        ):
+            return text
+    return None
 
 
 def _square_jam_clues(
@@ -2016,6 +2129,8 @@ def fresh(
         return fresh_coloured_shikaku(size, rng, open_share, comment)
     if family == "square-jam":
         return fresh_square_jam(size, rng, open_share, comment)
+    if family == "unique-marker":
+        return fresh_unique_marker(size, rng, open_share, comment)
     if family == "magnets":
         return fresh_magnets(size, rng, open_share, comment)
     if family == "undead":

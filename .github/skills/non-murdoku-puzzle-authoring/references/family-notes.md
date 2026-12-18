@@ -91,6 +91,17 @@ boards that need `what_if` take seconds to over a minute, and 6 × 6 ones minute
 so time a candidate with `uv run csp FILE` before choosing it. 4 × 4 `what_if`
 boards grade in about a second.
 
+## Unique Marker
+
+Start with `puzzle-lab sweep unique-marker --size 4 --open-share 0`. The
+builder tiles the board with tetrominoes, assigns each one a colour and a cell
+or internal-edge marker, and adds lettered decoys on borders. It replaces
+some fixed colours with letters or `?` only while the tiling and colouring
+remain jointly unique. Higher `--open-share` allows more decoys and fewer fixed
+colours. For larger boards, start with one decoy and measure the solver's
+grading time before choosing examples. Check that the independent solution
+marks at least one lettered edge `inactive` across the published examples.
+
 ## Towers, Mosaic, Dominosa, Rectangles, Magnets, Undead, Pattern and Map
 
 These eight families share one authoring loop, and its lessons apply to any new

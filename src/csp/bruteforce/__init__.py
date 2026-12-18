@@ -48,6 +48,7 @@ from . import (
     thermometers,
     towers,
     undead,
+    unique_marker,
 )
 
 SOLVERS: dict[str, Callable[[str, int], list[dict[str, Any]]]] = {
@@ -68,6 +69,7 @@ SOLVERS: dict[str, Callable[[str, int], list[dict[str, Any]]]] = {
     "rectangles": rectangles.solutions,
     "coloured-shikaku": coloured_shikaku.solutions,
     "square-jam": square_jam.solutions,
+    "unique-marker": unique_marker.solutions,
     "rooms": rooms.solutions,
     "magnets": magnets.solutions,
     "undead": undead.solutions,
