@@ -1,0 +1,10 @@
+# Subsumption, seed 105, open share 0.6: generated with puzzle-lab sweep unique-marker.
+Family: unique-marker
+Size: 4x4
+Markers:
+r3c2-r4c2 green
+r3c3-r3c4 T
+r3c3-r4c3 blue
+r4c1 yellow
+r4c2-r4c3 N
+r4c4 red

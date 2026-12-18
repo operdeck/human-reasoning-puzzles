@@ -54,9 +54,13 @@ boards start at medium. Its hardest example, `square-jam_5_4x4`, needs
 seconds to minutes to grade, so the series keeps its larger boards at medium and
 hard.
 
+Unique Marker has easy, medium and hard originals, all solved without
+`what_if`. The 6 × 6 sweep with one border decoy reached medium; the easy and
+hard examples are 4 × 4.
+
 ## Beyond deduction
 
-19 of the 223 published puzzles need this solver's *What if* trials
+19 of the 228 published puzzles need this solver's *What if* trials
 (`what_if`). `puzzle-lab rate` reports them as `deductive: false`, the web index
 badges them, and `tests/test_web.py` pins the list.
 

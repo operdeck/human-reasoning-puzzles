@@ -1,0 +1,9 @@
+# Single, seed 502, open share 0: generated with puzzle-lab sweep unique-marker.
+Family: unique-marker
+Size: 4x4
+Markers:
+r1c1-r2c1 green
+r2c1-r3c1 M
+r3c1-r3c2 red
+r3c3-r3c4 blue
+r4c2-r4c3 yellow

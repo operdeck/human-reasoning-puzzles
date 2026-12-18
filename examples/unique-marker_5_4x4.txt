@@ -1,0 +1,10 @@
+# Chains, seed 102, open share 0.6: generated with puzzle-lab sweep unique-marker.
+Family: unique-marker
+Size: 4x4
+Markers:
+r1c4 blue
+r2c2 red
+r2c3-r3c3 K
+r3c3 red
+r3c3-r3c4 K
+r4c1 yellow
