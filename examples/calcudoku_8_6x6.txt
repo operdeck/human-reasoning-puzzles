@@ -1,0 +1,22 @@
+# Calcudoku - Medium 6x6: needs a pair or X-Wing style deduction (cover2). Fresh board, seed 40045; uniqueness checked by an independent brute force.
+Size: 6
+Grid:
+cage0 cage0 cage0 cage1 cage1 cage2
+cage0 cage3 cage1 cage1 cage2 cage2
+cage4 cage3 cage5 cage6 cage6 cage6
+cage4 cage5 cage5 cage5 cage6 cage7
+cage8 cage8 cage9 cage10 cage11 cage7
+cage8 cage9 cage9 cage10 cage11 cage11
+Cages:
+cage0: 24x
+cage1: 14+
+cage2: 11+
+cage3: 4-
+cage4: 9+
+cage5: 72x
+cage6: 60x
+cage7: 5+
+cage8: 9x
+cage9: 11+
+cage10: 3/
+cage11: 14+

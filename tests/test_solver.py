@@ -3050,8 +3050,8 @@ CALCUDOKUS = [
     ("calcudoku_1_4x4.txt", "relations"),
     ("calcudoku_3_6x6.txt", "relations"),
     ("calcudoku_4_6x6.txt", "cover2"),
-    ("calcudoku_6_6x6.txt", "what_if"),
-    ("calcudoku_5_7x7.txt", "cover3"),
+    ("calcudoku_12_6x6.txt", "what_if"),
+    ("calcudoku_11_7x7.txt", "cover3"),
 ]
 
 

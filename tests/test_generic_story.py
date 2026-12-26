@@ -309,7 +309,7 @@ def test_boolean_cells_are_grouped_into_runs_in_family_words():
 
 
 def test_a_what_if_names_the_rule_it_breaks_and_the_intermediate_placements():
-    story = told("calcudoku_6_6x6.txt")
+    story = told("calcudoku_12_6x6.txt")
     assert story.complete
 
     def case(assumed):
@@ -384,7 +384,7 @@ def test_a_what_if_names_the_rule_it_breaks_and_the_intermediate_placements():
     ],
 )
 def test_calcudoku_case_cites_shared_line_uniqueness(language, premise, case):
-    text = f"Language: {language}\n" + example("calcudoku_6_6x6.txt").read_text()
+    text = f"Language: {language}\n" + example("calcudoku_12_6x6.txt").read_text()
     puzzle = cli.load(text, "calcudoku")
     narrative = cli.pattern_story("calcudoku", text, puzzle.model).markdown()
     assert premise in narrative
@@ -393,7 +393,7 @@ def test_calcudoku_case_cites_shared_line_uniqueness(language, premise, case):
 
 
 def test_case_contradiction_shows_candidates_in_dutch():
-    text = told("calcudoku_6_6x6.txt", "nl").markdown()
+    text = told("calcudoku_12_6x6.txt", "nl").markdown()
     assert "Eerder sloot r1c3 = 4 het volgende uit: r1c2 = 4, door *4 once in row 1*" in text
     assert ("r1c5 = 1, 2 of 6, r1c6 = 1, 2 of 6 en r2c6 = 3 met *9+ cage r1c5 r1c6 r2c6*") in text
     assert "**Vervolg van de aanname r2c2 = 6.** Verder: " in text
