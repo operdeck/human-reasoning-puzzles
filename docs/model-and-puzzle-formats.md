@@ -486,12 +486,16 @@ line is a position and a clue, for example `r2c3 blue`, `r1c1-r1c2 A`, or
 but its two cells must be side-adjacent. Clues are `red`, `yellow`, `green`,
 `blue`, `A` to `Z`, or `?` for no clue.
 
-Cover the board with coloured, side-connected pieces of four cells
-(tetrominoes). Each piece contains exactly one active marker. Cell markers
-are always active; edge markers count only if both endpoints are in the same
-piece. The active marker gives its piece's colour if fixed, and active markers
-with matching letters share a colour. Pieces sharing a side have different
-colours. In the web player, each side-connected patch of one colour is a piece.
+Divide the board into tetrominoes (four side-connected cells each), so every
+cell is in exactly one piece and each piece contains exactly one active marker.
+A marker in a cell is always active; a marker on the border between two cells
+counts only if both cells are in the same piece, and is ignored on a border
+between pieces. The answer is the tiling together with the colouring. A fixed
+colour marker gives its piece that colour; active markers with matching letters
+share a colour; different letters are not linked; a question mark gives no
+colour. Pieces sharing a side have different colours, so each piece is one
+connected patch of one colour. In the web player, each side-connected patch of
+one colour is a piece.
 
 The model gives each marker a variable for its coloured tetromino placement.
 An edge marker also has an `inactive` option. Only placements with exactly one

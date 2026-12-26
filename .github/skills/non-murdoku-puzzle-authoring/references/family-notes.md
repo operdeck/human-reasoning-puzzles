@@ -100,7 +100,12 @@ some fixed colours with letters or `?` only while the tiling and colouring
 remain jointly unique. Higher `--open-share` allows more decoys and fewer fixed
 colours. For larger boards, start with one decoy and measure the solver's
 grading time before choosing examples. Check that the independent solution
-marks at least one lettered edge `inactive` across the published examples.
+marks at least one lettered edge `inactive` across the published examples, and
+that at least one matching letter pair is **active**: the same letter on two
+pieces that must share a colour. The builder can thin until every active letter
+is gone and only border decoys remain, so inspect the solutions and adjust a
+clue or pick another seed until an active pair is load-bearing. The family tests
+check both properties over the published examples.
 
 ## Towers, Mosaic, Dominosa, Rectangles, Magnets, Undead, Pattern and Map
 
