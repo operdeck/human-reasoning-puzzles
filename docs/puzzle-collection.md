@@ -54,15 +54,15 @@ boards start at medium. Its hardest example, `square-jam_5_4x4`, needs
 seconds to minutes to grade, so the series keeps its larger boards at medium and
 hard.
 
-Unique Marker has easy, medium and hard originals, all solved without
-`what_if`. The 6 × 6 example carries an active matching-letter pair (`A` on two
-yellow pieces) as well as a border decoy, so the letter rule is part of the
-solve; the smaller boards keep their lettered border decoys. The 6 × 6 sweep
-with one border decoy reached medium; the easy and hard examples are 4 × 4.
+Unique Marker now has eight originals: one easy, five medium and two hard,
+all solved without `what_if`. The three new medium 6 × 6 boards and the existing
+6 × 6 cover2 board each use an active matching-letter pair (`A`) and a lettered
+border decoy, so the letter equality is load-bearing. The easy and hard examples
+are 4 × 4.
 
 ## Beyond deduction
 
-19 of the 228 published puzzles need this solver's *What if* trials
+19 of the 231 published puzzles need this solver's *What if* trials
 (`what_if`). `puzzle-lab rate` reports them as `deductive: false`, the web index
 badges them, and `tests/test_web.py` pins the list.
 

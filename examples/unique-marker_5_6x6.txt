@@ -1,0 +1,14 @@
+# Subsumption with an active matching-letter pair; seed 6097, open share 0.
+Family: unique-marker
+Size: 6x6
+Markers:
+r2c1-r3c1 A
+r2c3-r2c4 red
+r2c6-r3c6 red
+r3c3-r3c4 green
+r3c5 blue
+r4c2-r4c3 red
+r4c3-r4c4 U
+r4c5 A
+r5c6 green
+r6c3-r6c4 blue

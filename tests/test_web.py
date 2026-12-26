@@ -184,7 +184,7 @@ def test_square_jam_exports_a_playable_colour_grid_with_its_givens(tmp_path):
 
 
 def test_unique_marker_exports_colour_cells_and_click_through_edge_clues(tmp_path):
-    source = example("unique-marker_3_6x6.txt")
+    source = example("unique-marker_6_6x6.txt")
     assert cli.main([str(source), "--export", str(tmp_path)]) == 0
 
     puzzle = _bundle(tmp_path, source.stem)

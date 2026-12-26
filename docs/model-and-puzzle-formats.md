@@ -502,8 +502,8 @@ An edge marker also has an `inactive` option. Only placements with exactly one
 active marker are admitted. Exact cover fills every cell once; at-most-one
 constraints forbid same-colour neighbours and mismatched active letters. Letter
 constraints compare every pair because any one edge marker can be inactive.
-See the [example board](images/unique-marker_3_6x6.png) and
-[solution](images/unique-marker_3_6x6-solution.png).
+See the [example board](images/unique-marker_6_6x6.png) and
+[solution](images/unique-marker_6_6x6-solution.png).
 
 ### Magnets
 

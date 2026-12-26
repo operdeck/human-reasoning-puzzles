@@ -4,7 +4,7 @@ from csp import bruteforce, grid_position, unique_marker
 from csp.core import Contradiction, Solver
 from csp.mapcolour import COLOURS
 from csp.puzzlefile import detect
-from tests.examples import example, played_examples
+from tests.examples import played_examples
 
 BOARD = "Family: unique-marker\nSize: 2x2\nMarkers:\n"
 BORDER = """Family: unique-marker
@@ -101,8 +101,8 @@ def _connected(piece: unique_marker.Piece) -> bool:
 def test_published_examples_are_valid_and_demonstrate_the_letter_rule():
     """Check every example by the printed rules, not only by the solver's model."""
     paths = [path for path in played_examples() if detect(path.read_text()) == "unique-marker"]
-    assert len(paths) >= 5
-    active_letters: dict[str, list[str]] = {}
+    assert len(paths) >= 8
+    active_groups = 0
     border_letters: list[tuple[object, grid_position.Position, str]] = []
     for path in paths:
         text = path.read_text()
@@ -123,6 +123,7 @@ def test_published_examples_are_valid_and_demonstrate_the_letter_rule():
         for piece in pieces:
             active = [position for position in puzzle.markers if piece.issuperset(position)]
             assert len(active) == 1, (path, piece, active)
+        letters: dict[str, list[tuple[grid_position.Position, str]]] = {}
         for position, clue in puzzle.markers.items():
             piece = next((item for item in pieces if item.issuperset(position)), None)
             if piece is None:
@@ -132,7 +133,23 @@ def test_published_examples_are_valid_and_demonstrate_the_letter_rule():
             if clue in COLOURS:
                 assert colours[piece] == clue, (path, position, clue, colours[piece])
             elif len(clue) == 1 and clue != "?":
-                active_letters.setdefault(clue, []).append(colours[piece])
+                letters.setdefault(clue, []).append((position, colours[piece]))
+        for letter, entries in letters.items():
+            assert len({colour for _, colour in entries}) == 1, (path, letter, entries)
+            if len(entries) < 2:
+                continue
+            active_groups += 1
+            for position, _ in entries:
+                changed = text.replace(
+                    f"{grid_position.name(position)} {letter}",
+                    f"{grid_position.name(position)} ?",
+                )
+                assert changed != text
+                assert len(bruteforce.solutions(changed, limit=2)) == 2, (
+                    path,
+                    letter,
+                    position,
+                )
         for index, first in enumerate(pieces):
             for second in pieces[index + 1 :]:
                 if any(
@@ -141,15 +158,5 @@ def test_published_examples_are_valid_and_demonstrate_the_letter_rule():
                     for neighbour in grid_position.neighbours(cell)
                 ):
                     assert colours[first] != colours[second], (path, first, second)
-    assert all(len(set(group)) == 1 for group in active_letters.values())
-    assert any(len(group) >= 2 for group in active_letters.values()), active_letters
+    assert active_groups >= 4
     assert border_letters
-
-
-def test_the_published_letter_pair_is_needed_for_uniqueness():
-    text = example("unique-marker_3_6x6.txt").read_text()
-    assert len(bruteforce.solutions(text, limit=2)) == 1
-    for position in ("r3c3-r3c4", "r6c4-r6c5"):
-        changed = text.replace(f"{position} A", f"{position} ?")
-        assert changed != text
-        assert len(bruteforce.solutions(changed, limit=2)) == 2
