@@ -110,3 +110,18 @@ def test_every_readme_card_picture_links_to_its_family_section():
             assert linked in line, f"{anchor}: {name} does not link to {href}"
         wrapped = len(re.findall(rf'<a href="{re.escape(href)}"><img ', line))
         assert wrapped == line.count("<img "), f"{anchor}: an unlinked picture"
+
+
+def test_readme_card_descriptions_repeat_the_family_rules():
+    """The card blurb is the same text as the family's “How to play” block."""
+    from csp import web
+
+    sections = {_anchor(label): label for label in web.SECTION_RULES}
+    for anchor, _href, line in _readme_cards():
+        description = re.search(r"</strong><br>(.*?)<br>", line)
+        assert description, anchor
+        section = sections[anchor]
+        assert description.group(1) == " ".join(web.SECTION_RULES[section]), (
+            anchor,
+            section,
+        )

@@ -136,8 +136,11 @@ cookie-free usage counter.
   no card (the Murdoku series and the Sudoku variants have none). The wheel shows
   one section's card at a time; the prerendered home page shows them all. Adding a
   card means updating that mapping and the README row together; a test parses the
-  gallery and fails when they disagree. Most cards are solved pictures, so a
-  preview gives that one puzzle away by design.
+  gallery and fails when they disagree. The card's text is the section's family
+  rule text, not a separate summary: `tests/test_collection.py` checks that the
+  README description and the “How to play” block say exactly the same thing.
+  Most cards are solved pictures, so a preview gives that one puzzle away by
+  design.
 
 ## Installable app (PWA)
 

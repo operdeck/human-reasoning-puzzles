@@ -1767,10 +1767,15 @@ FAMILY_RULES = {
     "square-jam": "Cover the grid with coloured squares of any size. No four squares may "
     "meet at one corner, and squares that share a side have different colours. Matching "
     "letters have the same colour, and dotted cells start with their given colour.",
-    "unique-marker": "Tile the board with side-connected pieces of four cells. Each piece "
-    "contains one active marker: a cell marker, or an edge marker with both cells in that "
-    "piece. Ignore markers on borders between pieces. A piece takes its active marker's "
-    "colour, matching active letters share a colour, and pieces sharing a side differ.",
+    "unique-marker": "Divide the grid into tetrominoes, four side-connected cells each, "
+    "so every cell belongs to exactly one piece and every piece contains exactly one active "
+    "marker. A marker printed in a cell is always active. A marker printed on the border "
+    "between two cells is active only if both cells belong to the same piece; on a border "
+    "between pieces it is ignored. Give both the tiling and the colouring. Each piece takes "
+    "its active marker's colour: a fixed-colour marker gives that colour, active markers "
+    "with the same letter share a colour, different letters are not linked, and a question "
+    "mark gives no colour. Pieces that share a side must have different colours, so each "
+    "piece is one connected patch of one colour.",
     "magnets": "Each domino is either a magnet, with one plus and one minus end, or neutral. "
     "The numbers count the plus (top, left) and minus (bottom, right) ends in each row and "
     "column, and touching cells of different dominoes never carry the same pole.",
