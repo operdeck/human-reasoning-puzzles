@@ -55,8 +55,10 @@ seconds to minutes to grade, so the series keeps its larger boards at medium and
 hard.
 
 Unique Marker has easy, medium and hard originals, all solved without
-`what_if`. The 6 × 6 sweep with one border decoy reached medium; the easy and
-hard examples are 4 × 4.
+`what_if`. The 6 × 6 example carries an active matching-letter pair (`A` on two
+yellow pieces) as well as a border decoy, so the letter rule is part of the
+solve; the smaller boards keep their lettered border decoys. The 6 × 6 sweep
+with one border decoy reached medium; the easy and hard examples are 4 × 4.
 
 ## Beyond deduction
 

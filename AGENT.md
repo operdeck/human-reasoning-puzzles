@@ -515,7 +515,10 @@ the site and marks the section's first entry with `preview`, and the app and the
 prerendered pages fall back to the entry's unsolved `static` picture only when a
 section has no card. Most cards are solved pictures, which is why the index reads
 as colourful as the README; a test parses the README gallery to keep the two in
-step, so never draw a one-off thumbnail. A card's picture links to the same
+step, so never draw a one-off thumbnail. A card's description is the section's
+family rule text, not a separate hand-written summary: `tests/test_collection.py`
+parses the gallery and fails when the README text and the web “How to play”
+block differ. A card's picture links to the same
 `#family-…` anchor as its title, so a reader who taps the image reaches the
 family's puzzle list. Show one preview per `section`, including
 each Murdoku series, not one image per puzzle or one for all Murdoku. Keep the
