@@ -1494,7 +1494,7 @@ def test_binairo_picture_colours_givens_teal_and_orange():
 def test_touching_calcudoku_cages_never_share_a_colour():
     from csp import calcudoku
 
-    for name in ("calcudoku_1_4x4.txt", "calcudoku_5_7x7.txt"):
+    for name in ("calcudoku_1_4x4.txt", "calcudoku_11_7x7.txt"):
         puzzle = calcudoku.parse((example(name)).read_text())
         fills = picture._cage_fills(puzzle)
         at = puzzle.cage_at

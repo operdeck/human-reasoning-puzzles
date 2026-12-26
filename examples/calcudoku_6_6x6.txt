@@ -1,26 +1,25 @@
-# Calcudoku - Fiendish 6x6: needs case splits (what_if).
-# Singleton-free variation, seed 13506; independently checked for uniqueness.
-
+# Calcudoku - Medium 6x6: needs a pair or X-Wing style deduction (cover2). Fresh board, seed 30037; uniqueness checked by an independent brute force.
 Size: 6
-
 Grid:
-cage0 cage0 cage1 cage1 cage2 cage2
-cage0 cage3 cage3 cage4 cage4 cage2
-cage5 cage5 cage3 cage4 cage6 cage6
-cage7 cage8 cage8 cage9 cage9 cage6
-cage7 cage8 cage10 cage11 cage11 cage12
-cage7 cage7 cage10 cage11 cage12 cage12
+cage0 cage0 cage1 cage2 cage2 cage3
+cage0 cage4 cage1 cage5 cage6 cage3
+cage7 cage4 cage8 cage5 cage6 cage3
+cage7 cage9 cage8 cage10 cage10 cage3
+cage11 cage9 cage12 cage12 cage13 cage13
+cage11 cage11 cage11 cage14 cage14 cage14
 Cages:
-cage0: 13+
-cage1: 1-
-cage2: 9+
-cage3: 18x
-cage4: 12+
-cage5: 7+
-cage6: 20x
-cage7: 14+
-cage8: 4x
-cage9: 9+
-cage10: 11+
-cage11: 9+
-cage12: 12x
+cage0: 75x
+cage1: 2-
+cage2: 1-
+cage3: 16+
+cage4: 4/
+cage5: 1-
+cage6: 9+
+cage7: 2/
+cage8: 5/
+cage9: 4-
+cage10: 2-
+cage11: 15+
+cage12: 1-
+cage13: 4-
+cage14: 10+

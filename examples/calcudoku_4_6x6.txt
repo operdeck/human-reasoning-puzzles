@@ -1,4 +1,4 @@
-# Calcudoku - Hard 6x6: needs a pair or X-Wing style deduction (cover2).
+# Calcudoku - Medium 6x6: needs a pair or X-Wing style deduction (cover2).
 # Generated; uniqueness checked by an independent brute-force search.
 
 Size: 6

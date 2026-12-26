@@ -500,7 +500,7 @@ def test_sudoku_booklet_falls_back_to_the_generic_story(tmp_path):
 
 def test_calcudoku_booklet_keeps_case_continuations_separate(tmp_path):
     out = tmp_path / "calcudoku.docx"
-    assert main([str(example("calcudoku_6_6x6.txt")), "--docx", str(out)]) == 0
+    assert main([str(example("calcudoku_12_6x6.txt")), "--docx", str(out)]) == 0
     paragraphs = Document(str(out)).paragraphs
     first = next(i for i, p in enumerate(paragraphs) if p.text.startswith("Suppose r2c2 = 6."))
     assert paragraphs[first + 1].text.startswith("Continuing the case r2c2 = 6.")

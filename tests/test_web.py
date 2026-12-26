@@ -33,7 +33,7 @@ def _bundle(out: Path, name: str) -> dict:
 BEYOND_DEDUCTION = {
     "arrow_4_6x6",
     "binairo_3_4x4",
-    "calcudoku_6_6x6",
+    "calcudoku_12_6x6",
     "killer_5_6x6",
     "skyscrapersudoku_3_6x6",
     "food-murdoku-3",
@@ -126,7 +126,7 @@ def test_every_published_section_has_family_rules():
     [
         "berghut/berghut-murdoku-1.txt",
         "sudoku_17_9x9_pointing.txt",
-        "calcudoku_6_6x6.txt",
+        "calcudoku_12_6x6.txt",
         "akari_1_6x6.txt",
         "binairo_3_4x4.txt",
     ],

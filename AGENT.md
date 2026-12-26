@@ -578,11 +578,17 @@ Numbers from actual runs, not estimates:
 | `prrrdoku1.txt` | solved, 14 iterations | `single` 7, `relations` 4, `subsumption` 2 |
 | `prrrdoku2.txt` | solved, 36 iterations | `single` 17, `count` 1, `relations` 14, `chains` 2, `what_if` 1 |
 | `prrrdoku3.txt` | solved, 242 iterations | `single` 99, `count` 63, `relations` 67, `subsumption` 5, `cover2` 2, `what_if` 5 |
-| `calcudoku_1_4x4.txt` | solved, 22 iterations | `single` 15, `relations` 6 |
-| `calcudoku_3_6x6.txt` | solved, 57 iterations | `single` 35, `relations` 21 |
+| `calcudoku_1_4x4.txt` | solved, 23 iterations | `single` 16, `relations` 6 |
+| `calcudoku_3_6x6.txt` | solved, 55 iterations | `single` 36, `relations` 18 |
 | `calcudoku_4_6x6.txt` | solved, 60 iterations | `single` 36, `relations` 20, `cover2` 3 |
-| `calcudoku_6_6x6.txt` | solved, 73 iterations | `single` 35, `relations` 30, `cover2` 4, `what_if` 3 |
-| `calcudoku_5_7x7.txt` | solved, 80 iterations | `single` 47, `relations` 26, `cover2` 4, `cover3` 2 |
+| `calcudoku_5_6x6.txt` | solved, 58 iterations | `single` 36, `relations` 18, `cover2` 3 |
+| `calcudoku_6_6x6.txt` | solved, 58 iterations | `single` 36, `relations` 18, `cover2` 3 |
+| `calcudoku_7_6x6.txt` | solved, 60 iterations | `single` 36, `relations` 20, `cover2` 3 |
+| `calcudoku_8_6x6.txt` | solved, 60 iterations | `single` 36, `relations` 20, `cover2` 3 |
+| `calcudoku_9_6x6.txt` | solved, 61 iterations | `single` 36, `relations` 21, `cover2` 3 |
+| `calcudoku_10_6x6.txt` | solved, 63 iterations | `single` 36, `relations` 23, `cover2` 3 |
+| `calcudoku_11_7x7.txt` | solved, 82 iterations | `single` 49, `relations` 26, `cover2` 4, `cover3` 2 |
+| `calcudoku_12_6x6.txt` | solved, 74 iterations | `single` 36, `relations` 30, `cover2` 2, `chains` 2, `what_if` 3 |
 
 The Murdoku rows use expression compilation. Counts include propagation of
 hidden gates, not just human placements; migration preserves the hardest rule
