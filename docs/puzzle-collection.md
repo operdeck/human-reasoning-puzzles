@@ -62,7 +62,7 @@ with one border decoy reached medium; the easy and hard examples are 4 × 4.
 
 ## Beyond deduction
 
-19 of the 234 published puzzles need this solver's *What if* trials
+19 of the 235 published puzzles need this solver's *What if* trials
 (`what_if`). `puzzle-lab rate` reports them as `deductive: false`, the web index
 badges them, and `tests/test_web.py` pins the list.
 
