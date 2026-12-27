@@ -2907,13 +2907,13 @@ LEGEND_WORDS = {
     "en": {"door": "Door", "window": "Window", "point": "Point", "cells": "cells",
            "alone": "alone in area", "not_alone": "shares area with someone", "global": "Global",
            "maybe": "maybe", "apart": "at most one of these per area", "one": "a {name}",
-           "of_anyone": "of anyone"},
+           "one_person": "one person", "people": "{count} people"},
     "nl": {"door": "Deur", "window": "Raam", "point": "Punt", "cells": "vakjes",
            "alone": "alleen in het gebied", "not_alone": "deelt het gebied met iemand",
            "global": "Telling",
            "maybe": "misschien",
            "apart": "niet meer dan 1 hiervan per gebied", "one": "een {name}",
-           "of_anyone": "van iedereen"},
+           "one_person": "één persoon", "people": "{count} personen"},
 }  # fmt: skip
 
 
@@ -3156,7 +3156,10 @@ class _Legend:
             and len(role.allowed_counts) == 1
         ):
             # Every person is a candidate: give the count, not a list of everyone.
-            parts.append(f"{next(iter(role.allowed_counts))} {self.words['of_anyone']}")
+            count = next(iter(role.allowed_counts))
+            parts.append(
+                self.words["one_person"] if count == 1 else self.words["people"].format(count=count)
+            )
         elif unknown:
             maybe = ", ".join(unknown)
             parts.append(f"{self.words['maybe']} {maybe}" if present else maybe)

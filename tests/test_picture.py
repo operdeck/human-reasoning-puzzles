@@ -722,8 +722,10 @@ def test_role_legend_gives_a_count_instead_of_listing_everyone():
         roles=[RoleSpec("moordenaar", frozenset({1}))],
     )
     line = picture._Legend(board, CELL)._role_line("moordenaar")
-    assert "Moordenaar: 1" in line
+    assert "Moordenaar: one person" in line
     assert "Ada" not in line and "Ben" not in line
+    dutch = picture._Legend(board, CELL, language="nl")._role_line("moordenaar")
+    assert "Moordenaar: één persoon" in dutch
 
 
 def test_cli_initial_png_receives_compile_time_role_states(tmp_path, monkeypatch):
