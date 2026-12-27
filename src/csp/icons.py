@@ -1222,8 +1222,7 @@ CATALOGUE: dict[str, str] = {
     "souvenirs": "1f6cd", "souvenir": "1f6cd", "shopping_bags": "1f6cd",
     "ezel": "1f3a8", "easel": "1f3a8", "palet": "1f3a8", "palette": "1f3a8",
     # Christmas inn
-    "gifbeker": "1f377", "wijnglas": "1f377", "wine_glass": "1f377", "wine": "1f377",
-    "flesje": "1f9ea", "vial": "1f9ea", "test_tube": "1f9ea", "testtube": "1f9ea",
+    "rendierpoep": "1f4a9", "drol": "1f4a9", "poep": "1f4a9", "poop": "1f4a9",
 }  # fmt: skip
 
 
