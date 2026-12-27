@@ -1,0 +1,40 @@
+# Spec for: uv run puzzle-lab murdoku-board specs/murdoku/kerstherberg-6x6.txt --avoid examples --no-pictures
+# Kerst in Herberg Het Rendier, episode 1: "Het gif in de punch" (6x6).
+#
+# A board-only draft. The episode rules are added to the generated file by hand,
+# because the spec format has no rule: key:
+#
+#   Attributes:
+#   rendier: Comet Vixen
+#
+#   Roles:
+#   gifmenger: 1
+#
+#   Rules:
+#   count (people in area of Kerstman) = 1 + 1 and every ((people except Kerstman) in area of Kerstman) is role:gifmenger
+#   not Sinterklaas dir:areas Kerstman = 0
+#   not Mevrouw_Kerstman dir:areas Kerstman = 0
+#   every ?p in attribute:rendier: count (people in area of ?p) >= 2
+#   (people on object:gifbeker) = role:gifmenger
+#
+# The gifbeker objects are standable decoys: exactly one is occupied, and its
+# occupant is the gifmenger. The Kerstman is in no clue and is resolved last.
+# The clues are chosen after the rules are added, so this spec has no key clues.
+# First draft: core props only (punch bowl, poison glasses, bottle, clock). The
+# sleigh, hay bale, trees, candles and other furniture come after a board passes
+# the filters; the 6x6 board has no room for the full wish list at once.
+theme: kerstherberg-6x6
+size: 6
+language: nl
+areas: gelagkamer keuken kantoor hal stal sneeuwerf
+colours: gelagkamer=#F4CBC3 keuken=#F7EFA8 kantoor=#E3D0F0 hal=#C4DCF2 stal=#FADFB5 sneeuwerf=#BFE8E0
+people: Mevrouw_Kerstman Sinterklaas Fien Comet Vixen
+late: Kerstman
+object: punchkom standable in gelagkamer
+object: flesje blocking in kantoor
+object: klok blocking in hal
+object: gifbeker standable x3
+template: auto
+candidates: 40
+keep: 8
+seed: 1
