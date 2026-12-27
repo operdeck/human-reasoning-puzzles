@@ -34,7 +34,7 @@ key_clue: Sinterklaas in area:kantoor
 key_clue: Vixen in area:stal
 object: punchkom standable in gelagkamer
 object: emmer blocking in kantoor
-object: klok blocking in hal
+object: wandklok blocking in hal
 object: rendierpoep standable x3
 template: free
 candidates: 2

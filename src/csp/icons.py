@@ -735,6 +735,35 @@ PUNCH_BOWL = (
     '<circle cx="86" cy="27" r="6" fill="#c9a227"/>'
     '<path d="M30 88h40" stroke="#5e1f1f" stroke-width="5" stroke-linecap="round"/>'
 )
+# A round wall clock, stopped at midnight: a cream face, a gold ring and two hands.
+WALL_CLOCK = (
+    '<circle cx="50" cy="54" r="34" fill="#f7f1e3" stroke="#4a3f33" stroke-width="5"/>'
+    '<circle cx="50" cy="54" r="27" fill="none" stroke="#c9a227" stroke-width="2"/>'
+    '<g stroke="#4a3f33" stroke-linecap="round">'
+    '<line x1="50" y1="54" x2="50" y2="36" stroke-width="4"/>'
+    '<line x1="50" y1="54" x2="50" y2="28" stroke-width="3"/>'
+    "</g>"
+    '<circle cx="50" cy="54" r="4" fill="#c9a227"/>'
+    '<path d="M50 20v6M50 82v6M16 54h6M78 54h6" stroke="#4a3f33" stroke-width="3"'
+    ' stroke-linecap="round"/>'
+)
+# Five small brown pellets: the reindeer droppings the guests track inside.
+REINDEER_DROPPINGS = (
+    '<g stroke="#3f2a1a" stroke-width="2.5">'
+    '<ellipse cx="30" cy="68" rx="8" ry="6" fill="#6b4423"/>'
+    '<ellipse cx="48" cy="70" rx="9" ry="6.5" fill="#7d4f28"/>'
+    '<ellipse cx="64" cy="60" rx="8.5" ry="6" fill="#6b4423"/>'
+    '<ellipse cx="38" cy="52" rx="9" ry="6.5" fill="#8b5a2b"/>'
+    '<ellipse cx="55" cy="44" rx="8" ry="6" fill="#7d4f28"/>'
+    "</g>"
+    '<g fill="#a9743f" opacity="0.8">'
+    '<ellipse cx="27" cy="66" rx="2.5" ry="1.5"/>'
+    '<ellipse cx="45" cy="68" rx="2.5" ry="1.5"/>'
+    '<ellipse cx="61" cy="58" rx="2.5" ry="1.5"/>'
+    '<ellipse cx="35" cy="50" rx="2.5" ry="1.5"/>'
+    '<ellipse cx="52" cy="42" rx="2.5" ry="1.5"/>'
+    "</g>"
+)
 
 # A claw hammer, for a room with tools.
 HAMMER = (
@@ -942,6 +971,8 @@ REGISTRY: dict[str, Icon] = {
         Icon("hammer", "\u2692", "hammer", markup=HAMMER),
         Icon("pepernoten", "\u25cf", "pepernoten", markup=PEPERNOTEN),
         Icon("punch_bowl", "\u25cb", "punch bowl", markup=PUNCH_BOWL),
+        Icon("wall_clock", "\u25f4", "wall clock", markup=WALL_CLOCK),
+        Icon("reindeer_droppings", "\u25cf", "reindeer droppings", markup=REINDEER_DROPPINGS),
         Icon("staircase", "\u21d7", "staircase", markup=STAIRCASE),
         Icon("counter", "\u25a4", "reception counter", markup=COUNTER),
         Icon("table", "\u25a4", "table", markup=TABLE),
@@ -1085,7 +1116,12 @@ OBJECT_ICONS = {"bench": "bench", "bankje": "bench", "parkbank": "bench",
                 "jumpsuit": "jumpsuit", "overall": "jumpsuit",
                 "wagen": "van", "busje": "van", "van": "van",
                 "neon": "neon", "neonbord": "neon", "uithangbord": "signboard",
-                "punchkom": "punch_bowl", "punch_bowl": "punch_bowl"}  # fmt: skip
+                "punchkom": "punch_bowl", "punch_bowl": "punch_bowl",
+                "wandklok": "wall_clock", "wall_clock": "wall_clock",
+                "rendierpoep": "reindeer_droppings",
+                "reindeer_droppings": "reindeer_droppings",
+                "drol": "reindeer_droppings", "poep": "reindeer_droppings",
+                "poop": "reindeer_droppings"}  # fmt: skip
 
 # Dutch names as used in the puzzles, plus English synonyms.
 CATALOGUE: dict[str, str] = {
@@ -1221,8 +1257,6 @@ CATALOGUE: dict[str, str] = {
     "schedel": "1f480", "skull": "1f480",
     "souvenirs": "1f6cd", "souvenir": "1f6cd", "shopping_bags": "1f6cd",
     "ezel": "1f3a8", "easel": "1f3a8", "palet": "1f3a8", "palette": "1f3a8",
-    # Christmas inn
-    "rendierpoep": "1f4a9", "drol": "1f4a9", "poep": "1f4a9", "poop": "1f4a9",
 }  # fmt: skip
 
 
