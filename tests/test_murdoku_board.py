@@ -37,6 +37,37 @@ def test_read_spec_keeps_hex_colours_and_drops_comments():
     ]
 
 
+def test_read_spec_keeps_generic_attributes_roles_and_rules():
+    spec = mb.read_spec(
+        SPEC
+        + "attribute: dier Ann Bob\n"
+        + "role: helper 1\n"
+        + "rule: count (people in area:West) >= 1\n"
+    )
+    assert spec.attributes == ("dier: Ann Bob",)
+    assert spec.roles == ("helper: 1",)
+    assert spec.rules == ("count (people in area:West) >= 1",)
+
+
+def test_draft_text_writes_generic_declarations_only_with_rules():
+    spec = mb.read_spec(
+        SPEC
+        + "attribute: dier Ann Bob\n"
+        + "role: helper 1\n"
+        + "rule: count (people in area:West) >= 1\n"
+    )
+    layout = ((0, 0, 0, 1, 1),) * 2 + ((0, 0, 2, 1, 1),) * 3
+    colours = ["#F4CBC3", "#CBE6B9", "#C4DCF2"]
+    draft = mb.draft_text(spec, layout, colours, [])
+    assert "Attributes:\ndier: Ann Bob\ncompanion: Ann" in draft
+    assert "Roles:\nhelper: 1" in draft
+    assert "Rules:\n" in draft and "count (people in area:West) >= 1" in draft
+    base = mb.draft_text(spec, layout, colours, [], rules=False)
+    assert "Attributes:" not in base
+    assert "Roles:" not in base
+    assert "Rules:" not in base
+
+
 @pytest.mark.parametrize("name", ["japan-6x6", "vietnam-5x5", "vietnam-6x6", "vietnam-7x7"])
 def test_published_specs_use_expression_key_clues_by_default(name):
     source = Path(__file__).parents[1] / "specs" / "murdoku" / f"{name}.txt"

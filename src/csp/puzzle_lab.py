@@ -874,7 +874,7 @@ def _murdoku_board_command(args: argparse.Namespace) -> int:
     if args.suggest:
         kept = found.candidates[: spec.keep]
         for i, item in enumerate(kept):
-            kept[i] = murdoku_board.close(spec, item)
+            kept[i] = murdoku_board.close(spec, item, timeout=args.close_timeout)
             print(f"closing #{item.index}: {kept[i].closing}", file=sys.stderr, flush=True)
         found.candidates[: spec.keep] = kept
     folder = Path(args.output or f"drafts/murdoku-board/{spec.theme}")
@@ -1168,6 +1168,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--suggest",
         action="store_true",
         help="close each kept draft with csp.clue_search suggest and report clue count and grade",
+    )
+    board_parser.add_argument(
+        "--close-timeout",
+        type=float,
+        default=5.0,
+        help="seconds per trial while closing a kept draft with --suggest",
     )
     board_parser.set_defaults(run=_murdoku_board_command)
 
