@@ -723,6 +723,18 @@ PEPERNOTEN = (
     '<circle cx="66" cy="46" r="2.6"/><circle cx="37" cy="53" r="2.2"/>'
     '<circle cx="57" cy="54" r="2.2"/></g>'
 )
+# A punch bowl: a red bowl with a gold rim, a ladle and a small foot.
+PUNCH_BOWL = (
+    '<path d="M12 52h76c0 22-16 36-38 36S12 74 12 52Z" fill="#b83232" stroke="#5e1f1f"'
+    ' stroke-width="4"/>'
+    '<ellipse cx="50" cy="52" rx="38" ry="10" fill="#e04b4b" stroke="#5e1f1f"'
+    ' stroke-width="3"/>'
+    '<path d="M18 48h64" stroke="#c9a227" stroke-width="4" stroke-linecap="round"/>'
+    '<path d="M58 38c8-14 20-18 26-10" fill="none" stroke="#c9a227" stroke-width="4"'
+    ' stroke-linecap="round"/>'
+    '<circle cx="86" cy="27" r="6" fill="#c9a227"/>'
+    '<path d="M30 88h40" stroke="#5e1f1f" stroke-width="5" stroke-linecap="round"/>'
+)
 
 # A claw hammer, for a room with tools.
 HAMMER = (
@@ -929,6 +941,7 @@ REGISTRY: dict[str, Icon] = {
         Icon("radio", "\u266b", "radio", markup=RADIO),
         Icon("hammer", "\u2692", "hammer", markup=HAMMER),
         Icon("pepernoten", "\u25cf", "pepernoten", markup=PEPERNOTEN),
+        Icon("punch_bowl", "\u25cb", "punch bowl", markup=PUNCH_BOWL),
         Icon("staircase", "\u21d7", "staircase", markup=STAIRCASE),
         Icon("counter", "\u25a4", "reception counter", markup=COUNTER),
         Icon("table", "\u25a4", "table", markup=TABLE),
@@ -1071,7 +1084,8 @@ OBJECT_ICONS = {"bench": "bench", "bankje": "bench", "parkbank": "bench",
                 "gereedschap": "hammer", "tools": "hammer", "toolbox": "hammer",
                 "jumpsuit": "jumpsuit", "overall": "jumpsuit",
                 "wagen": "van", "busje": "van", "van": "van",
-                "neon": "neon", "neonbord": "neon", "uithangbord": "signboard"}  # fmt: skip
+                "neon": "neon", "neonbord": "neon", "uithangbord": "signboard",
+                "punchkom": "punch_bowl", "punch_bowl": "punch_bowl"}  # fmt: skip
 
 # Dutch names as used in the puzzles, plus English synonyms.
 CATALOGUE: dict[str, str] = {
@@ -1207,6 +1221,9 @@ CATALOGUE: dict[str, str] = {
     "schedel": "1f480", "skull": "1f480",
     "souvenirs": "1f6cd", "souvenir": "1f6cd", "shopping_bags": "1f6cd",
     "ezel": "1f3a8", "easel": "1f3a8", "palet": "1f3a8", "palette": "1f3a8",
+    # Christmas inn
+    "gifbeker": "1f377", "wijnglas": "1f377", "wine_glass": "1f377", "wine": "1f377",
+    "flesje": "1f9ea", "vial": "1f9ea", "test_tube": "1f9ea", "testtube": "1f9ea",
 }  # fmt: skip
 
 
