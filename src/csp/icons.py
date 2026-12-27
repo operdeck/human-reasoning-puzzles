@@ -910,6 +910,19 @@ CLIMBING_HELMET_PORTRAIT = (
     ' stroke-linecap="round"/>'
 )
 
+SINTERKLAAS_PORTRAIT = (
+    '<path d="M14 96c4-18 18-27 36-27s32 9 36 27" fill="#b83232"/>'
+    '<ellipse cx="50" cy="58" rx="27" ry="31" fill="#f0c9a0"/>'
+    '<path d="M24 50c-2-26 8-40 26-40s28 14 26 40H24Z" fill="#b83232"/>'
+    '<path d="M50 8l6 11 12 2-9 9 2 12-11-6-11 6 2-12-9-9 12-2Z" fill="#c9a227"/>'
+    '<path d="M27 66c4 22 42 22 46 0" fill="#f7f3ea"/>'
+    '<path d="M38 56l8-2m8 0l8 2" stroke="#6b4423" stroke-width="3" stroke-linecap="round"/>'
+    '<g fill="#322a27"><circle cx="40" cy="60" r="2.5"/><circle cx="60" cy="60" r="2.5"/></g>'
+    '<path d="M44 82c4 3 8 3 12 0" fill="none" stroke="#c98a6a" stroke-width="3"'
+    ' stroke-linecap="round"/>'
+    '<path d="M12 96h76" stroke="#c9a227" stroke-width="4" stroke-linecap="round"/>'
+)
+
 REGISTRY: dict[str, Icon] = {
     icon.name: icon
     for icon in (
@@ -1038,6 +1051,7 @@ REGISTRY: dict[str, Icon] = {
             "person in a red climbing helmet",
             markup=CLIMBING_HELMET_PORTRAIT,
         ),
+        Icon("sinterklaas_portrait", "\u265d", "Sinterklaas", markup=SINTERKLAAS_PORTRAIT),
         Icon("mattress", "\U0001f6cf", "mattress", markup=MATTRESS),
         Icon("locker", "\U0001f5c4", "locker", markup=LOCKER),
         Icon("round_table", "\u25cb", "round table", markup=ROUND_TABLE),
@@ -1093,6 +1107,7 @@ OBJECT_ICONS = {"bench": "bench", "bankje": "bench", "parkbank": "bench",
                 "fuji_meer": "mount_fuji", "fuji_zee": "mount_fuji",
                 "beanie_portrait": "beanie_portrait",
                 "climbing_helmet_portrait": "climbing_helmet_portrait",
+                "sinterklaas_portrait": "sinterklaas_portrait",
                 "matras": "mattress", "mattress": "mattress",
                 "locker": "locker", "kluis": "locker",
                 "rondetafel": "round_table", "round_table": "round_table",

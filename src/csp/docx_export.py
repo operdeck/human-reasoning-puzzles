@@ -187,11 +187,12 @@ def _figure_clues(
             image_cm = SMALL_FIGURE_IMAGE_CM if small else FIGURE_IMAGE_CM
             portrait.paragraphs[0].add_run().add_picture(source_image, height=Cm(image_cm))
         paragraph = content.paragraphs[0]
-        paragraph.add_run(figure.name).bold = True
+        display = figure.name.replace("_", " ")
+        paragraph.add_run(display).bold = True
         if figure.description:
             paragraph.add_run(f" ({figure.description})")
         for index, clue in enumerate(figure.clues):
-            predicate = _figure_clue_text(figure.name, clue.text, inline=index == 0)
+            predicate = _figure_clue_text(display, clue.text, inline=index == 0)
             if index == 0 and predicate != clue.text:
                 _runs(paragraph, f" {predicate}")
             else:

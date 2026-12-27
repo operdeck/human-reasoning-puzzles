@@ -1,0 +1,109 @@
+# Kerst in Herberg Het Rendier 1: De rendierpoep (6x6)
+#
+# Kerstavond in Herberg Het Rendier. De wandklok staat stil, de punch staat klaar
+# en iemand heeft rendierpoep naar binnen gelopen. De Kerstman vertrekt om
+# middernacht en neemt precies één metgezel mee: de poepvoet.
+#
+# Oplossing: Mevrouw_Kerstman r1c5, Comet r2c1, Sinterklaas r3c2, Vixen r4c3,
+# Fien r5c6, Kerstman r6c4. Vixen is de poepvoet en gaat mee.
+#
+# Thema-clue: Vixen in de stal.
+
+Size: 6
+Language: nl
+
+Regions:
+a: gelagkamer #F4CBC3
+b: keuken #F7EFA8
+c: kantoor #E3D0F0
+d: hal #C4DCF2
+e: stal #FADFB5
+f: sneeuwerf #BFE8E0
+
+Grid:
+c b b b a a
+c c b b a a
+c c b b d a
+c c e e d d
+f f e e d d
+f f e e d d
+
+Objects:
+punchkom: standable r1c6
+emmer: blocking r3c1
+wandklok: blocking r6c6
+rendierpoep: standable r4c3
+rendierpoep: standable r3c4
+rendierpoep: standable r5c1
+
+People:
+Mevrouw_Kerstman
+Sinterklaas
+Fien
+Comet
+Vixen
+Kerstman
+
+Attributes:
+rendier: Comet Vixen
+
+Roles:
+poepvoet: 1
+
+Rules:
+(people on object:rendierpoep) = role:poepvoet
+count (people in area of Kerstman) = 1 + 1 and every ((people except Kerstman) in area of Kerstman) is role:poepvoet
+not Sinterklaas dir:areas Kerstman = 0
+not Mevrouw_Kerstman dir:areas Kerstman = 0
+every ?p in attribute:rendier: count (people in area of ?p) >= 2
+
+Clues:
+Sinterklaas in area:kantoor
+Vixen in area:stal
+Fien in area:hal
+Mevrouw_Kerstman dir:cols Sinterklaas = 3
+Comet beside object:emmer
+Mevrouw_Kerstman in rows:1
+Comet in columns:1
+
+Title:
+Kerst in Herberg Het Rendier 1: De rendierpoep
+
+Intro:
+Kerstavond in Herberg Het Rendier. Buiten ligt de sneeuw hoog; binnen staat de wandklok stil en ligt er rendierpoep op de vloer. Mevrouw Kerstman runt de herberg, Sinterklaas is te gast en de Kerstman komt om middernacht zijn slee ophalen. Hij neemt precies één metgezel mee naar de Noordpool.
+Zet iedereen op een vrij vakje, met één persoon per rij en per kolom. De punchkom en de drollen zijn begaanbaar; de emmer en de wandklok blokkeren. Wie op een drol staat, heeft de rendierpoep aan de schoenen; precies één persoon is de poepvoet. De Kerstman staat in geen enkele aanwijzing en deelt zijn kamer met de poepvoet. Sinterklaas en Mevrouw Kerstman komen nooit in zijn kamer. Een rendier is nooit alleen.
+
+Figures:
+Mevrouw_Kerstman: de waardin van Het Rendier ; icon=U+1F936
+Kerstman: wordt als laatste geplaatst, zonder eigen aanwijzingen ; icon=U+1F385
+Sinterklaas: de goedheiligman op bezoek, mijdt de Kerstman ; icon=sinterklaas_portrait
+Fien: de klusjesvrouw van de herberg ; icon=U+1F9D1
+Comet: het snelste rendier ; icon=U+1F98C
+Vixen: het nieuwsgierige rendier ; icon=U+1F98C
+
+Pronouns:
+Mevrouw_Kerstman: zij haar haar
+Kerstman: hij hem zijn
+Sinterklaas: hij hem zijn
+Fien: zij haar haar
+Comet: hij hem zijn
+Vixen: zij haar haar
+
+Question:
+Wie heeft de rendierpoep aan de schoenen — en wie gaat er met de Kerstman mee naar de Noordpool?
+
+Reveal:
+Vixen, het rendier, is de poepvoet: zij heeft de rendierpoep aan haar hoeven, staat op de drol in de stal en deelt de stal met de Kerstman. Daarom gaat Vixen met hem mee; op de Noordpool ligt geen rendierpoep.
+
+Words:
+Mevrouw_Kerstman: De Kerstvrouw
+gelagkamer: in de gelagkamer
+keuken: in de keuken
+kantoor: in het kantoor
+hal: in de hal
+stal: in de stal
+sneeuwerf: op het sneeuwerf
+punchkom: de punchkom
+emmer: de emmer
+rendierpoep: de rendierpoep
+wandklok: de wandklok
