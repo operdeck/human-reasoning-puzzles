@@ -135,7 +135,7 @@ def test_the_poepvoet_role_has_one_holder(name):
 
 def test_explain_uses_the_display_name():
     worked = story.explain(_text(FILES[0]))
-    assert "Mevrouw Kerstman" in worked
+    assert "De Kerstvrouw" in worked
     assert "Mevrouw_Kerstman" not in worked
 
 

@@ -172,6 +172,7 @@ def _figure_clues(
     from docx.shared import Cm, Pt
 
     document.add_heading(phrase(text, "doc.figure_clues"), level=2)
+    names = Wording.read(text).words
     table = document.add_table(rows=0, cols=2)
     table.autofit = False
     table.columns[0].width = Cm(1.0)
@@ -187,7 +188,7 @@ def _figure_clues(
             image_cm = SMALL_FIGURE_IMAGE_CM if small else FIGURE_IMAGE_CM
             portrait.paragraphs[0].add_run().add_picture(source_image, height=Cm(image_cm))
         paragraph = content.paragraphs[0]
-        display = figure.name.replace("_", " ")
+        display = names.get(figure.name, figure.name.replace("_", " "))
         paragraph.add_run(display).bold = True
         if figure.description:
             paragraph.add_run(f" ({figure.description})")
