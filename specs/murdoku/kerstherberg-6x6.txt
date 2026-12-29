@@ -1,21 +1,16 @@
-# Spec for: uv run puzzle-lab murdoku-board specs/murdoku/kerstherberg-6x6.txt --template free --seed 4 --candidates 2 --keep 1 --suggest --close-timeout 15 --avoid examples --no-pictures
+# Spec for: uv run puzzle-lab murdoku-board specs/murdoku/kerstherberg-6x6.txt --no-pictures
 # Kerst in Herberg Het Rendier, episode 1: "De rendierpoep" (6x6).
 #
-# The generator writes the cast, declarations and rules into every draft, and
-# --suggest closes the clues under them and reports whether the Kerstman is the
-# late figure last.
-#
-# Chosen board: seed 4, candidate 1 (free). --suggest adds Fien in area:hal,
-# Mevrouw_Kerstman dir:cols Sinterklaas = 3 and Comet beside object:emmer.
-# The author adds Mevrouw_Kerstman in rows:1 and Comet in columns:1. The last
-# clue is kept for the late reveal even though report calls it removable on
-# uniqueness alone: dropping it loses late_last.
+# This spec records the cast, declarations, rules and props. It does not reproduce
+# the published board, and at seed 4 the layout and object filters reject both
+# candidates. The published board was chosen by searching prop placements for clues
+# that --suggest does not propose (alone, an empty area, "a reindeer on the punch
+# bowl").
 #
 # The rendierpoep objects are standable decoys: exactly one is occupied, and its
-# occupant is the poepvoet. The Kerstman is in no clue and must be resolved last.
-# First draft: core props only (punch bowl, droppings, bucket, clock). The
-# sleigh, hay bale, trees, candles and other furniture come after a board passes
-# the filters; the 6x6 board has no room for the full wish list at once.
+# occupant is the poepvoet. Everyone who is dronken leans on a blocking object. The
+# kerstboom and the vat each stand in two areas, so "beside a vat" does not give an
+# area away. The Kerstman is in no clue and must be resolved last.
 theme: kerstherberg-6x6
 size: 6
 language: nl
@@ -24,15 +19,19 @@ colours: gelagkamer=#F4CBC3 keuken=#F7EFA8 kantoor=#E3D0F0 hal=#C4DCF2 stal=#FAD
 people: Mevrouw_Kerstman Sinterklaas Fien Comet Vixen
 late: Kerstman
 attribute: rendier Comet Vixen
+attribute: dronken Sinterklaas Comet Vixen
 role: poepvoet 1
 rule: (people on object:rendierpoep) = role:poepvoet
 rule: count (people in area of Kerstman) = 1 + 1 and every ((people except Kerstman) in area of Kerstman) is role:poepvoet
 rule: not Sinterklaas dir:areas Kerstman = 0
 rule: not Mevrouw_Kerstman dir:areas Kerstman = 0
 rule: every ?p in attribute:rendier: count (people in area of ?p) >= 2
-key_clue: Sinterklaas in area:kantoor
-key_clue: Vixen in area:stal
+rule: every attribute:dronken beside object_kind:blocking
 object: punchkom standable in gelagkamer
+object: kerstboom blocking in gelagkamer
+object: kerstboom blocking in sneeuwerf
+object: vat blocking in keuken
+object: vat blocking in stal
 object: emmer blocking in kantoor
 object: wandklok blocking in hal
 object: rendierpoep standable x3

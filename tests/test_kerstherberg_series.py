@@ -14,6 +14,7 @@ pytestmark = pytest.mark.solutions
 
 FILES = ("kerstherberg-murdoku-1.txt",)
 ANSWERS = {"kerstherberg-murdoku-1.txt": "Vixen"}
+GRADES = {"kerstherberg-murdoku-1.txt": "subsumption"}
 TIMEOUT = 15
 
 
@@ -52,7 +53,7 @@ def test_board_size_matches_people(name):
 def test_puzzle_is_unique_and_deductive(name):
     result = clue_search.outcome(_text(name), TIMEOUT)
     assert result.good, (name, result)
-    assert result.grade == "relations", (name, result.grade)
+    assert result.grade == GRADES[name], (name, result.grade)
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -131,6 +132,34 @@ def test_the_poepvoet_role_has_one_holder(name):
     assert holders == [ANSWERS[name]]
     rules = "\n".join(_section(text, "Rules:"))
     assert "(people on object:rendierpoep) = role:poepvoet" in rules
+
+
+@pytest.mark.parametrize("name", FILES)
+def test_clues_do_not_hand_out_regions_or_lines(name):
+    for clue in clue_search.clue_lines(_text(name)):
+        expression = clue.partition("|")[0].strip()
+        assert not re.match(r"\w+ in (area|rows|columns):", expression), (name, clue)
+        assert not re.search(r"dir:[\w+]+ \S+ (=|<=|>=) [1-9]", expression), (name, clue)
+
+
+def test_every_drunk_leans_on_something():
+    text = _text(FILES[0])
+    solution = _solution(FILES[0])
+    board = load_board_layout(text)
+    blocking = {
+        Square(int(row) - 1, int(col) - 1)
+        for line in _section(text, "Objects:")
+        if ": blocking " in line
+        for row, col in re.findall(r"r(\d+)c(\d+)", line)
+    }
+    assert board.attributes["dronken"] == {"Sinterklaas", "Comet", "Vixen"}
+    for person in board.attributes["dronken"]:
+        square = solution[person]
+        assert any(
+            abs(square.row - other.row) + abs(square.col - other.col) == 1
+            and board.region_of(square) == board.region_of(other)
+            for other in blocking
+        ), person
 
 
 def test_explain_uses_the_display_name():
