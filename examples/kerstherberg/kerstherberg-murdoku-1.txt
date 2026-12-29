@@ -2,7 +2,7 @@
 #
 # Kerstavond in Herberg Het Rendier. De wandklok staat stil, de punch staat klaar
 # en iemand heeft rendierpoep naar binnen gelopen. De Kerstman vertrekt om
-# middernacht en neemt precies één metgezel mee: de poepvoet.
+# middernacht en neemt precies één metgezel mee: degene met poep aan zijn voet.
 #
 # Oplossing: Mevrouw_Kerstman r1c5, Comet r2c1, Sinterklaas r3c2, Vixen r4c3,
 # Fien r5c6, Kerstman r6c4. Vixen is de poepvoet en gaat mee.
@@ -71,7 +71,7 @@ Kerst in Herberg Het Rendier 1: De rendierpoep
 
 Intro:
 Het is kerstavond in Herberg Het Rendier. Buiten ligt de sneeuw hoog; binnen staat de wandklok stil en ligt er rendierpoep op de vloer. De Kerstvrouw runt de herberg, Sinterklaas is te gast en de Kerstman komt om middernacht zijn slee ophalen. Hij neemt precies één metgezel mee naar de Noordpool.
-Zet iedereen op een vrij vakje, met één persoon per rij en per kolom. De punchkom en de drollen zijn begaanbaar; de emmer en de wandklok blokkeren. Wie op een drol staat, heeft de rendierpoep aan de schoenen; precies één persoon is de poepvoet. De Kerstman staat in geen enkele aanwijzing en deelt zijn kamer met de poepvoet. Sinterklaas en Mevrouw Kerstman komen nooit in zijn kamer. Een rendier is nooit alleen.
+Zet iedereen op een vrij vakje, met één persoon per rij en per kolom. De punchkom en de drollen zijn begaanbaar; de emmer en de wandklok blokkeren. Wie op een drol staat, heeft de rendierpoep aan de schoenen; precies één persoon staat in de poep. De Kerstman staat in geen enkele aanwijzing en deelt zijn kamer met diegene. Sinterklaas en Mevrouw de Kerstman komen nooit in zijn kamer. Een rendier is nooit alleen.
 
 Figures:
 Mevrouw_Kerstman: de waardin van Het Rendier ; icon=U+1F936
