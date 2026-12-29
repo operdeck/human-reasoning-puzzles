@@ -83,7 +83,7 @@ Kerst in Herberg Het Rendier 1: De rendierpoep
 Intro:
 Kerstavond in Herberg Het Rendier. Om acht uur ging het eerste vat glühwein open. Om negen uur sprak Sinterklaas een kerstboom aan met "beste paard". Om tien uur bleek Comet, de bob van vanavond, al sinds half negen dronken, en sindsdien danst Vixen op muziek die niemand anders hoort. De wandklok is er van schrik mee opgehouden. De punch smaakt naar rendier, maar wordt gewoon nog geschonken. En nu heeft iemand ook nog rendierpoep door de hele herberg gelopen. Iedereen wijst naar iedereen, voor zover ze nog recht kunnen wijzen.
 Om middernacht haalt de Kerstman zijn slee op. Hij neemt precies één metgezel mee naar de Noordpool: degene die in de poep heeft gestaan, op twee benen of op vier, want de Kerstvrouw wil die niet langer op haar tapijt.
-Zet iedereen op een vrij vakje, met één persoon per rij en per kolom. Het noorden is boven. Dronken zijn Sinterklaas, Comet en Vixen; de laatste twee zijn de rendieren. In de punchkom en in de rendierpoep kun je staan; de kerstbomen, de vaten, de emmer en de wandklok blokkeren.
+Zet iedereen op een vrij vakje, met één persoon per rij en per kolom. Het noorden is boven.
 
 Figures:
 Mevrouw_Kerstman: de waardin, broodnuchter, met de barrekening in haar hand ; icon=U+1F936
