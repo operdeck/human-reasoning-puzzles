@@ -30,6 +30,8 @@ from .story import (
 )
 
 BOLD = re.compile(r"\*\*(.+?)\*\*")
+# A quoted rule or clue in a worked solution: single stars that hug their text.
+ITALIC = re.compile(r"(?<![\w*])\*(?![\s*])([^*]+)(?<!\s)\*(?![\w*])")
 TEXT_WIDTH_CM = 17.4
 PAGE_BODY_CM = 26.4
 # The title, subtitle and credit above a board, and the smallest board
@@ -57,13 +59,18 @@ GENERIC_BOARD_WIDTH_CM = 14.0
 
 
 def _runs(paragraph: Any, text: str) -> None:
-    """Add `text` to a paragraph, turning **bold** markers into bold runs."""
-    position = 0
-    for match in BOLD.finditer(text):
-        paragraph.add_run(text[position : match.start()])
-        paragraph.add_run(match[1]).bold = True
-        position = match.end()
-    paragraph.add_run(text[position:])
+    """Add `text` to a paragraph, turning **bold** and *italic* markers into runs."""
+
+    def add(part: str, bold: bool) -> None:
+        # `split` alternates between plain text and the text of an italic marker.
+        for index, piece in enumerate(ITALIC.split(part)):
+            if piece:
+                run = paragraph.add_run(piece)
+                run.bold = bold or None
+                run.italic = index % 2 == 1 or None
+
+    for index, part in enumerate(BOLD.split(text)):
+        add(part, bold=index % 2 == 1)
 
 
 def _picture_stream(
@@ -619,7 +626,7 @@ def _add_solution(document: Any, entry: Entry, title: str, bookmark: str | None 
     else:
         blocks = [b.strip().removeprefix("- ") for b in explain(text, numbered=False).split("\n\n")]
     blocks = [b for b in blocks if b]
-    lines = sum(-(-len(BOLD.sub(r"\1", b)) // CLUE_LINE_CHARS) for b in blocks)
+    lines = sum(-(-len(ITALIC.sub(r"\1", BOLD.sub(r"\1", b))) // CLUE_LINE_CHARS) for b in blocks)
     points = 7.5 if lines > VERY_MANY_SOLUTION_LINES else 8 if lines > MANY_SOLUTION_LINES else None
     document.add_picture(stream, width=Cm(_board_page_width(aspect)))
     document.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER

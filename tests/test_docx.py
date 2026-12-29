@@ -984,6 +984,30 @@ def test_booklet_highlights_the_unnumbered_line_and_population_conclusions(tmp_p
     assert "alleen Tatsuya zit in Okinawa" in bold
 
 
+def test_worked_solution_sets_quoted_rules_in_italics(tmp_path):
+    output = tmp_path / "quotes.docx"
+    assert main([str(example("kerstherberg-murdoku-1.txt")), "--docx", str(output)]) == 0
+    runs = [run for p in Document(str(output)).paragraphs for run in p.runs]
+    assert any(run.italic and run.text.startswith("Wie dronken is, moet") for run in runs)
+    assert "*" not in _text(output)
+
+
+def test_markers_become_bold_and_italic_runs_but_a_loose_star_stays():
+    from csp.docx_export import _runs
+
+    paragraph = Document().add_paragraph()
+    _runs(paragraph, "By *rule 1*, **A is *not* here**; 2 * 3 * 4.")
+    assert [(run.text, bool(run.bold), bool(run.italic)) for run in paragraph.runs] == [
+        ("By ", False, False),
+        ("rule 1", False, True),
+        (", ", False, False),
+        ("A is ", True, False),
+        ("not", True, True),
+        (" here", True, False),
+        ("; 2 * 3 * 4.", False, False),
+    ]
+
+
 def test_solution_text_size_ignores_bold_markers(tmp_path, monkeypatch):
     import csp.docx_export as docx_export
 
@@ -999,7 +1023,7 @@ def test_solution_text_size_ignores_bold_markers(tmp_path, monkeypatch):
         assert len(steps) == 20
         return {run.font.size for step in steps for run in step.runs}
 
-    assert text_size(text) == text_size(f"**{text}**") == {None}
+    assert text_size(text) == text_size(f"**{text}**") == text_size(f"*{text}*") == {None}
 
 
 def test_repeated_premises_are_merged():

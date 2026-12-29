@@ -647,6 +647,28 @@ social: r1c1 ; not_alone
     assert "deelt het gebied met iemand" in dutch
 
 
+def test_name_tags_use_the_display_name_without_its_article(monkeypatch):
+    board = load_board_layout(
+        "Size: 2\nRegions:\na: room\nGrid:\na a\na a\nPeople:\nMrs_Claus\nLion\n"
+    )
+    placed = {"Mrs_Claus": Square(0, 0), "Lion": Square(1, 1)}
+    drawn = []
+    real = drawing._centred_text
+
+    def spy(canvas, text, *args, **kwargs):
+        drawn.append(text)
+        real(canvas, text, *args, **kwargs)
+
+    monkeypatch.setattr(drawing, "_centred_text", spy)
+    names = {"Mrs_Claus": "The Hostess", "Lion": "the lion"}
+    drawing.murdoku_picture(board, placed, legend=False, names=names)
+    assert {"Hostess", "Lion"} <= set(drawn)
+    assert "Mrs Claus" not in drawn
+    drawn.clear()
+    drawing.murdoku_picture(board, placed, legend=False)
+    assert {"Mrs Claus", "Lion"} <= set(drawn)
+
+
 def test_conditioned_marks_get_a_dashed_cue_by_dash_style_and_colour():
     import re
 

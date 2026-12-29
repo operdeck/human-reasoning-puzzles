@@ -180,7 +180,8 @@ def murdoku_picture(
     `show_marks` or `show_attributes` it leaves their keys out too, for a
     document that states them in the rules or in a list beside the board.
     Without `area_tags` it leaves out the area tags (for documents that state
-    them). `language` ("en" or "nl") sets the legend wording; `count_texts` gives
+    them). `names` gives the display names (`Words:`) for people's tags and the
+    legend. `language` ("en" or "nl") sets the legend wording; `count_texts` gives
     the plain-language global counts (from `story`), else their clue syntax.
     By default the surrounding clues or rules state the counts. Set `count_lines`
     to include them in a standalone picture. An interactive picture has no
@@ -352,7 +353,8 @@ def murdoku_picture(
         _region_labels(canvas, board, box, cell, set(placed.values()))
     standable = board.squares_of(obj.name for obj in board.standable_objects)
     for person, sq in placed.items():
-        _name_tag(canvas, person, box(sq), cell, low=sq in standable)
+        shown = upper_first(_bare_name((names or {}).get(person, person)))
+        _name_tag(canvas, shown, box(sq), cell, low=sq in standable)
 
     if coordinates:
         _coordinates(canvas, board.size, margin, cell, gap=cell // 4 if reach else None)
