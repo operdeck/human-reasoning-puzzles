@@ -92,7 +92,7 @@ def test_layouts_differ():
 
 
 @pytest.mark.parametrize("name", FILES)
-def test_kerstman_shares_his_area_with_the_poepvoet(name):
+def test_kerstman_shares_his_area_with_the_drollentrapper(name):
     text = _text(name)
     solution = _solution(name)
     board = load_board_layout(text)
@@ -124,14 +124,14 @@ def test_reindeer_are_never_alone(name):
 
 
 @pytest.mark.parametrize("name", FILES)
-def test_the_poepvoet_role_has_one_holder(name):
+def test_the_drollentrapper_role_has_one_holder(name):
     text = _text(name)
     solution = _solution(name)
     board = load_board_layout(text)
-    holders = [person for person in board.people if solution[f"{person} has role poepvoet"]]
+    holders = [person for person in board.people if solution[f"{person} has role drollentrapper"]]
     assert holders == [ANSWERS[name]]
     rules = "\n".join(_section(text, "Rules:"))
-    assert "(people on object:rendierpoep) = role:poepvoet" in rules
+    assert "(people on object:rendierpoep) = role:drollentrapper" in rules
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -174,5 +174,5 @@ def test_the_reveal_and_question_name_the_case(name):
     reveal = " ".join(_section(text, "Reveal:"))
     question = " ".join(_section(text, "Question:"))
     assert ANSWERS[name] in reveal
-    assert "poepvoet" in reveal.lower()
+    assert "drollentrapper" in reveal.lower()
     assert "rendierpoep" in question.lower()

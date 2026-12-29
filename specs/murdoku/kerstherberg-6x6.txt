@@ -8,7 +8,7 @@
 # bowl").
 #
 # The rendierpoep objects are standable decoys: exactly one is occupied, and its
-# occupant is the poepvoet. Everyone who is dronken leans on a blocking object. The
+# occupant is the drollentrapper. Everyone who is dronken leans on a blocking object. The
 # kerstboom and the vat each stand in two areas, so "beside a vat" does not give an
 # area away. The Kerstman is in no clue and must be resolved last.
 theme: kerstherberg-6x6
@@ -20,9 +20,9 @@ people: Mevrouw_Kerstman Sinterklaas Fien Comet Vixen
 late: Kerstman
 attribute: rendier Comet Vixen
 attribute: dronken Sinterklaas Comet Vixen
-role: poepvoet 1
-rule: (people on object:rendierpoep) = role:poepvoet
-rule: count (people in area of Kerstman) = 1 + 1 and every ((people except Kerstman) in area of Kerstman) is role:poepvoet
+role: drollentrapper 1
+rule: (people on object:rendierpoep) = role:drollentrapper
+rule: count (people in area of Kerstman) = 1 + 1 and every ((people except Kerstman) in area of Kerstman) is role:drollentrapper
 rule: not Sinterklaas dir:areas Kerstman = 0
 rule: not Mevrouw_Kerstman dir:areas Kerstman = 0
 rule: every ?p in attribute:rendier: count (people in area of ?p) >= 2
