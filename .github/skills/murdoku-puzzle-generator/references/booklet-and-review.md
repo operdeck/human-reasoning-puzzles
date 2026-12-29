@@ -49,7 +49,7 @@ puzzle's `Intro:`.
 Title:
 Japanese Food Murdoku 6x6: Five dishes, one wolverine
 Intro:
-2-3 lines of story and rules (puzzle and solution must each fit one page).
+A few lines of story; they share a page with the board, so every line shrinks it.
 Figures:
 Name: meaningful description ; icon=U+1F35C
 Question:
@@ -58,6 +58,12 @@ Reveal:
 One or two lines, true for the verified solution (check against --explain).
 ```
 
+- **Two pages per puzzle, two per solution.** Page one holds the title, the intro
+  and the board at nearly the full text width; page two holds the rules, objects,
+  figures with their clues, other clues and the question. A solution is a board
+  page and a worked-solution page. Never shrink the board to squeeze a puzzle onto
+  one page: shorten the text instead. Keep the intro to about seven lines and do
+  not repeat in it what the object list or the figure descriptions already say.
 - No numbers like "0" in titles; the booklet numbers puzzles.
 - Figures: give everyone an icon. Leave the description empty (`Name: ; icon=...`)
   rather than a role-only filler like "a suspect", "the victim" or "een dier".
@@ -125,7 +131,9 @@ One or two lines, true for the verified solution (check against --explain).
   establishes that identity. Review the whole series for the same ambiguity
   and check the wording reaches both the web verdict and booklet solution.
 - Check `uv run csp FILE --docx /tmp/check.docx` (needs `uv sync --extra docx`):
-  one page per puzzle and solution, correct Dutch de/het, legible board. Add
+  a board page and a text page for the puzzle and again for its solution, no
+  spill onto a third page, a board of nearly the full width with its backdrop,
+  correct Dutch de/het. Add
   `--nosolution` to read only the puzzle pages of a puzzle the rules do not
   close yet. Never commit `.docx` files. Format details: `docs/model-and-puzzle-formats.md`.
 

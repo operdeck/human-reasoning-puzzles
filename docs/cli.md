@@ -27,7 +27,7 @@ detected from its sections unless `--type` overrides it.
 | `--png [FILE]` | Puzzle as PNG (default beside the input); solved runs also write `FILE-solution.png`. | `uv sync --extra png` |
 | `--svg [FILE]` | Puzzle as SVG; solved runs also write `FILE-solution.svg`. | `uv sync --extra svg` |
 | `--interactive` | With `--svg`: blank interactive board with ids for playable cells or link nodes, no solution. | `uv sync --extra svg` |
-| `--docx [FILE]` | Word booklet: puzzles then solutions, one page each, grouped and numbered; a glob makes one booklet. | `uv sync --extra docx` |
+| `--docx [FILE]` | Word booklet: puzzles then solutions, grouped and numbered (a Murdoku and its solution each take a full-width board page and a text page); a glob makes one booklet. | `uv sync --extra docx` |
 | `--pdf [FILE]` | The same booklet as PDF (LibreOffice, Word or Pages). | `uv sync --extra docx` |
 | `--nosolution` | Write only the puzzle, no solving or solution pages. | |
 | `--export DIR` | Per-puzzle JSON bundle and interactive SVG, plus `index.json` for the web player. | `uv sync --extra svg` |
