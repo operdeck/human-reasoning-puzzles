@@ -1,0 +1,140 @@
+# Kerst in Herberg Het Rendier 3: De nieuwjaarsduik (8x8)
+#
+# Oudejaarsnacht bij Herberg Het Rendier. Iedereen zegt in het ijsmeer gedoken te
+# hebben, maar er is er maar één nat. De Kerstman neemt degene in de plas mee.
+#
+# Oplossing: Mevrouw_Kerstman r1c3, Fien r2c7, Donner r3c1, Sinterklaas r4c5,
+# Vixen r5c2, Comet r6c4, Kerstman r7c8, Scrooge r8c6. Scrooge staat in de plas en
+# gaat mee.
+#
+# Geen enkele aanwijzing noemt een rij, kolom of afstand, of zegt in welk gebied
+# iemand staat. De kachels, vuurkorven en vuurpijlen staan elk in twee gebieden. De
+# kachelregel staat er per figuur, want dan is de brute force honderd keer sneller.
+# Het "some"-deel van de Kerstmanregel volgt al uit de telling, maar zorgt dat de
+# Kerstman als laatste valt.
+
+Size: 8
+Language: nl
+
+Regions:
+a: ijspaleis #D3E4F7
+b: steiger #E3CDB0
+c: ijsmeer #B5DCE8
+d: gelagkamer #F4CBC3
+e: keuken #F7EFA8
+f: hal #D5D0EC
+g: stal #FADFB5
+h: sauna #CFE3C6
+
+Grid:
+h h h h b b b b
+h h c c c b b b
+d c c c c g b b
+d d d a a g g g
+d d a a a g g g
+e e e a a f f g
+e e e e f f f f
+e e e f f f f f
+
+Objects:
+kachel: blocking r4c2
+kachel: blocking r1c1
+vuurkorf: blocking r2c6
+vuurkorf: blocking r5c5
+vuurpijl: blocking r8c7
+vuurpijl: blocking r2c3
+sneeuwpop: blocking r4c7
+snertpan: blocking r7c4
+ijstroon: standable r6c4
+plas: standable r8c6
+plas: standable r1c4
+plas: standable r7c3
+
+Backdrop:
+herberg
+
+People:
+Mevrouw_Kerstman
+Sinterklaas
+Fien
+Comet
+Vixen
+Donner
+Scrooge
+Kerstman
+
+Attributes:
+rendier: Comet Vixen Donner
+
+Rules:
+count (people on object:plas) = 1 | Er staat precies één iemand in een plas.
+count (people in area of Kerstman) = 1 + 1 and some (people except Kerstman) in area of Kerstman and every ((people except Kerstman) in area of Kerstman) on object:plas | De Kerstman deelt zijn gebied met precies één ander: degene die in de plas staat.
+not Sinterklaas dir:areas Kerstman = 0 | Sinterklaas en de Kerstman staan nooit in hetzelfde gebied: hun goede voornemen om aardig te doen gaat morgen pas in.
+not Mevrouw_Kerstman dir:areas Kerstman = 0 | De Kerstvrouw en de Kerstman staan nooit in hetzelfde gebied: hij zou vóór het nieuwe jaar afrekenen, en dat is het nu.
+every ?p in attribute:rendier: count (people in area of ?p) >= 2 | Een rendier is nooit alleen in een gebied: dan begint het aan goede voornemens.
+Sinterklaas beside object:kachel,vuurkorf | In Spanje duiken ze pas in juli, dus Sinterklaas staat naast een kachel of een vuurkorf.
+Fien beside object:kachel,vuurkorf | Fien staat naast een kachel of een vuurkorf en noemt dat onderhoud.
+Vixen beside object:kachel,vuurkorf | Vixen staat naast een kachel of een vuurkorf en vertelt het vuur haar levensverhaal.
+no attribute:rendier beside object:vuurpijl | Een rendier staat nooit naast een vuurpijl: dat is vorig jaar één keer misgegaan.
+
+Clues:
+some attribute:rendier on object:ijstroon | Er zit een rendier op de ijstroon, en het zit inmiddels vast.
+Donner dir:up Vixen | Donner staat noordelijker dan Vixen en beweert dat hij de hoogste duik had.
+Comet dir:left Fien | Comet staat westelijker dan Fien, die nog geld van hem krijgt.
+count (people in area of Mevrouw_Kerstman) = 1 | De Kerstvrouw is alleen in haar gebied: eindelijk rust, voor het eerst sinds Kerstavond.
+Scrooge beside object:vuurpijl | Scrooge staat naast een vuurpijl en rekent voor wat die gekost heeft.
+count (people in area:keuken) = 0 | In de keuken is niemand: de kok is nog steeds niet terug, en de kookwijn ook niet.
+Sinterklaas dir:areas Comet = 0 | Sinterklaas en Comet zijn in hetzelfde gebied en doen wie het hardst kan klappertanden.
+
+Title:
+Kerst in Herberg Het Rendier 3: De nieuwjaarsduik
+
+Intro:
+Oudejaarsavond. De hele herberg zou om middernacht in het ijsmeer duiken, want niemand durfde als eerste nee te zeggen. Een kwartier later schept iedereen op over hoe koud het was. Er is één probleem: ze zijn allemaal kurkdroog. Op één na. Fien is ook weer terug: ze had op de Noordpool de slee gerepareerd, en hij rijdt nu alleen nog achteruit.
+De Kerstman neemt degene mee die echt gedoken heeft, want zo iemand vindt het op de Noordpool wel meevallen.
+Zet iedereen op een vrij vakje, met één persoon per rij en per kolom. Het noorden is boven. Wie echt gedoken heeft, staat in een plas; de andere plassen zijn van de sneeuwpop, hopen we.
+
+Figures:
+Mevrouw_Kerstman: de waardin, deelde de handdoeken uit en hoeft er maar één te wassen ; icon=U+1F936
+Kerstman: kwam achteruit aanrijden, wordt als laatste geplaatst, zonder eigen aanwijzingen ; icon=U+1F385
+Sinterklaas: zegt dat hij gedoken heeft, met mijter en al ; icon=sinterklaas_portrait
+Fien: de klusjesvrouw, zegt dat ze gedoken heeft, met gereedschapskist ; icon=U+1F9D1
+Comet: een rendier, zegt dat het water best meeviel ; icon=U+1F98C
+Vixen: een rendier, zegt dat ze twee keer gedoken heeft ; icon=U+1F98C
+Donner: een rendier, zegt dat hij de bodem heeft aangetikt ; icon=U+1F98C
+Scrooge: zegt dat hij gedoken heeft en wil weten wie dat vergoedt ; icon=U+1F474
+
+Pronouns:
+Mevrouw_Kerstman: zij haar haar
+Kerstman: hij hem zijn
+Sinterklaas: hij hem zijn
+Fien: zij haar haar
+Comet: hij hem zijn
+Vixen: zij haar haar
+Donner: hij hem zijn
+Scrooge: hij hem zijn
+
+Question:
+Wie staat er in de plas, heeft dus echt gedoken en moet met de Kerstman mee naar de Noordpool?
+
+Reveal:
+Scrooge staat in de plas en druipt de hele hal onder. Hij is als enige echt gedoken, achter een euro aan die in het wak was gerold. De Kerstman neemt hem mee naar de Noordpool. Scrooge heeft de euro nog, en vraagt of de stookkosten daar inbegrepen zijn.
+
+Words:
+Mevrouw_Kerstman: De Kerstvrouw
+name.attribute: wie een {name} is
+ijspaleis: in het ijspaleis
+steiger: op de steiger
+ijsmeer: op het ijsmeer
+gelagkamer: in de gelagkamer
+keuken: in de keuken
+hal: in de hal
+stal: in de stal
+sauna: in de sauna
+kachel: een kachel
+vuurkorf: een vuurkorf
+vuurpijl: een vuurpijl
+sneeuwpop: de sneeuwpop
+snertpan: de snertpan
+ijstroon: de ijstroon
+plas: een plas

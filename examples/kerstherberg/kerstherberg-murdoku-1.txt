@@ -46,6 +46,9 @@ rendierpoep: standable r1c5
 rendierpoep: standable r4c5
 rendierpoep: standable r3c1
 
+Backdrop:
+herberg
+
 People:
 Mevrouw_Kerstman
 Sinterklaas

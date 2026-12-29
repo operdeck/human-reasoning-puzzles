@@ -1,4 +1,4 @@
-"""The Kerstherberg series: the 6x6 rendierpoep case and its rules."""
+"""The Kerstherberg series: three Christmas cases and their shared rules."""
 
 import re
 
@@ -7,14 +7,18 @@ import pytest
 from csp import audit, bruteforce, clue_search, story
 from csp.core import DEFAULT_RULES
 from csp.murdoku import Square
+from csp.murdoku_lang import upper_first
 from csp.puzzlefile import load_board_layout
 from tests.examples import example
 
 pytestmark = pytest.mark.solutions
 
-FILES = ("kerstherberg-murdoku-1.txt",)
-ANSWERS = {"kerstherberg-murdoku-1.txt": "Vixen"}
-GRADES = {"kerstherberg-murdoku-1.txt": "subsumption"}
+FILES = tuple(f"kerstherberg-murdoku-{number}.txt" for number in (1, 2, 3))
+SIZES = dict(zip(FILES, (6, 7, 8), strict=True))
+ANSWERS = dict(zip(FILES, ("Vixen", "Fien", "Scrooge"), strict=True))
+# The object only the Kerstman's companion stands on.
+TRACES = dict(zip(FILES, ("rendierpoep", "laken", "plas"), strict=True))
+GRADES = dict.fromkeys(FILES, "subsumption")
 TIMEOUT = 15
 
 
@@ -45,8 +49,8 @@ def _area_name(board, square: Square) -> str:
 @pytest.mark.parametrize("name", FILES)
 def test_board_size_matches_people(name):
     text = _text(name)
-    assert re.search(r"(?m)^Size: 6$", text), name
-    assert len(_section(text, "People:")) == 6, name
+    assert re.search(rf"(?m)^Size: {SIZES[name]}$", text), name
+    assert len(_section(text, "People:")) == SIZES[name], name
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -118,23 +122,24 @@ def test_reindeer_are_never_alone(name):
     text = _text(name)
     solution = _solution(name)
     board = load_board_layout(text)
-    for reindeer in ("Comet", "Vixen"):
+    for reindeer in board.attributes["rendier"]:
         area = _area_name(board, solution[reindeer])
         assert sum(_area_name(board, solution[person]) == area for person in board.people) >= 2
 
 
-def test_only_the_companion_stands_in_the_droppings():
-    text = _text(FILES[0])
-    solution = _solution(FILES[0])
-    droppings = {
+@pytest.mark.parametrize("name", FILES)
+def test_only_the_companion_stands_on_the_trace(name):
+    text = _text(name)
+    solution = _solution(name)
+    traces = {
         Square(int(row) - 1, int(col) - 1)
         for line in _section(text, "Objects:")
-        if line.startswith("rendierpoep:")
+        if line.startswith(f"{TRACES[name]}:")
         for row, col in re.findall(r"r(\d+)c(\d+)", line)
     }
     people = _section(text, "People:")
-    assert len(droppings) == 3
-    assert [person for person in people if solution[person] in droppings] == [ANSWERS[FILES[0]]]
+    assert len(traces) == 3
+    assert [person for person in people if solution[person] in traces] == [ANSWERS[name]]
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -165,8 +170,9 @@ def test_every_drunk_leans_on_something():
         ), person
 
 
-def test_explain_uses_the_display_name():
-    worked = story.explain(_text(FILES[0]))
+@pytest.mark.parametrize("name", FILES)
+def test_explain_uses_the_display_name(name):
+    worked = story.explain(_text(name))
     assert "De Kerstvrouw" in worked
     assert "Mevrouw_Kerstman" not in worked
 
@@ -177,5 +183,11 @@ def test_the_reveal_and_question_name_the_case(name):
     reveal = " ".join(_section(text, "Reveal:"))
     question = " ".join(_section(text, "Question:"))
     assert ANSWERS[name] in reveal
-    assert "rendierpoep" in reveal.lower()
-    assert "rendierpoep" in question.lower()
+    assert TRACES[name] in reveal.lower()
+    assert TRACES[name] in question.lower()
+
+
+def test_the_dutch_ij_is_capitalised_as_one_letter():
+    assert upper_first("ijsmeer") == "IJsmeer"
+    assert upper_first("ice lake") == "Ice lake"
+    assert upper_first("") == ""

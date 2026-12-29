@@ -1,0 +1,129 @@
+# Kerst in Herberg Het Rendier 2: De geest van het Verleden (7x7)
+#
+# Tweede Kerstdag in Herberg Het Rendier. Iedereen heeft een kater en er loopt een
+# spook onder een laken rond. Marley, de dode eerste eigenaar, was het niet. De
+# Kerstman neemt degene onder het laken mee.
+#
+# Oplossing: Fien r1c6, Kerstman r2c5, Marley r3c3, Vixen r4c2, Comet r5c4,
+# Mevrouw_Kerstman r6c7, Sinterklaas r7c1. Fien zit onder het laken en gaat mee.
+#
+# Geen enkele aanwijzing noemt een rij, kolom, afstand of gebied. De spiegels en
+# de kaarsen staan elk in twee gebieden. Het "some"-deel van de Kerstmanregel
+# volgt al uit de telling, maar zorgt dat de Kerstman als laatste valt.
+
+Size: 7
+Language: nl
+
+Regions:
+a: serre #CFE3C6
+b: gelagkamer #F4CBC3
+c: zolder #D9D2C2
+d: hal #C4DCF2
+e: stal #FADFB5
+f: sneeuwerf #BFE8E0
+g: kantoor #E3D0F0
+
+Grid:
+g g g g e e e
+g g g g e e e
+g d b b a a a
+d d b b b a a
+d d c b b a a
+d d c c f f f
+d c c c f f f
+
+Objects:
+spiegel: blocking r6c2
+spiegel: blocking r5c3
+kaars: blocking r3c7
+kaars: blocking r4c3
+schilderij: blocking r1c2
+sneeuwpop: blocking r7c7
+hooibaal: blocking r2c6
+schommelstoel: standable r5c4
+laken: standable r5c1
+laken: standable r7c3
+laken: standable r1c6
+
+Backdrop:
+herberg
+
+People:
+Mevrouw_Kerstman
+Sinterklaas
+Fien
+Comet
+Vixen
+Marley
+Kerstman
+
+Attributes:
+rendier: Comet Vixen
+kater: Sinterklaas Comet Vixen
+
+Rules:
+count (people on object:laken) = 1 | Er zit precies één iemand onder een laken.
+count (people in area of Kerstman) = 1 + 1 and some (people except Kerstman) in area of Kerstman and every ((people except Kerstman) in area of Kerstman) on object:laken | De Kerstman deelt zijn gebied met precies één ander: degene onder het laken.
+not Sinterklaas dir:areas Kerstman = 0 | Sinterklaas en de Kerstman staan nooit in hetzelfde gebied: Sinterklaas kan dat ho-ho-ho vandaag niet aan.
+not Mevrouw_Kerstman dir:areas Kerstman = 0 | De Kerstvrouw en de Kerstman staan nooit in hetzelfde gebied: de barrekening is inmiddels twee kantjes lang.
+every ?p in attribute:rendier: count (people in area of ?p) >= 2 | Een rendier is nooit alleen in een gebied: spijt hebben doe je samen.
+no attribute:kater beside object:spiegel,kaars | Wie een kater heeft, staat nooit naast een kaars of een spiegel: te veel licht, en te veel waarheid.
+
+Clues:
+some attribute:rendier on object:schommelstoel | Er zit een rendier in de schommelstoel, tegen beter weten in.
+Sinterklaas dir:areas Vixen = 0 | Sinterklaas en Vixen zijn in hetzelfde gebied en proberen te achterhalen wat ze elkaar beloofd hebben.
+Sinterklaas in corner:board | Sinterklaas staat in een hoek van het bord, met zijn mijter over zijn ogen.
+Marley dir:left Comet | Marley staat westelijker dan Comet en rammelt met zijn kettingen, maar niet te hard.
+Marley beside object:kaars | Marley staat naast een kaars, en je ziet het vlammetje dwars door hem heen.
+Fien dir:up+left Mevrouw_Kerstman | Fien staat noordelijker én westelijker dan de Kerstvrouw en doet alsof ze haar niet hoort roepen.
+not Mevrouw_Kerstman dir:areas Fien = 0 | De Kerstvrouw en Fien staan niet in hetzelfde gebied: de afwas staat er nog, en ze wachten allebei op de ander.
+
+Title:
+Kerst in Herberg Het Rendier 2: De geest van het Verleden
+
+Intro:
+Tweede Kerstdag, en de hele herberg heeft hoofdpijn. De Kerstman heeft Vixen alweer teruggebracht: na één avond liepen alle elfen op de Noordpool in polonaise. En nu spookt het ook nog. Er loopt iemand onder een laken door de gangen "boe" te roepen, zachtjes, want het moet wel leuk blijven. Iedereen verdenkt Marley, de eerste eigenaar van de herberg. Marley is al sinds 1843 dood en vindt dat een belediging: een echt spook heeft geen beddengoed nodig.
+Om middernacht komt de Kerstman. Hij neemt het spook mee naar de Noordpool, want daar valt een wit laken niet op.
+Zet iedereen op een vrij vakje, met één persoon per rij en per kolom. Het noorden is boven. Wie op een vakje met een laken staat, zit eronder.
+
+Figures:
+Mevrouw_Kerstman: de waardin, heeft als enige geteld hoeveel vaten er leeg zijn ; icon=U+1F936
+Kerstman: fluistert vandaag, wordt als laatste geplaatst, zonder eigen aanwijzingen ; icon=U+1F385
+Sinterklaas: heeft een kater en twijfelt aan zijn hele loopbaan ; icon=sinterklaas_portrait
+Fien: de klusjesvrouw, heeft als enige de polonaise gefilmd ; icon=U+1F9D1
+Comet: een rendier met een kater, drinkt nooit meer, tot vanavond ; icon=U+1F98C
+Vixen: een rendier met een kater, door de Noordpool retour gestuurd ; icon=U+1F98C
+Marley: dood sinds 1843, ziet er vandaag het best uit van allemaal ; icon=U+1F474
+
+Pronouns:
+Mevrouw_Kerstman: zij haar haar
+Kerstman: hij hem zijn
+Sinterklaas: hij hem zijn
+Fien: zij haar haar
+Comet: hij hem zijn
+Vixen: zij haar haar
+Marley: hij hem zijn
+
+Question:
+Wie zit er onder het laken, en moet dus met de Kerstman mee naar de Noordpool?
+
+Reveal:
+Fien zit onder het laken. Ze verstopte zich in de stal voor de afwas en riep "boe" zodra er iemand met een theedoek aankwam. De Kerstman neemt haar mee naar de Noordpool. Marley is opgelucht: zulk amateurwerk hoort niet in zijn herberg.
+
+Words:
+Mevrouw_Kerstman: De Kerstvrouw
+name.attribute: wie een {name} heeft
+serre: in de serre
+gelagkamer: in de gelagkamer
+zolder: op de zolder
+hal: in de hal
+stal: in de stal
+sneeuwerf: op het sneeuwerf
+kantoor: in het kantoor
+spiegel: een spiegel
+kaars: een kaars
+schilderij: het schilderij
+sneeuwpop: de sneeuwpop
+hooibaal: de hooibaal
+schommelstoel: de schommelstoel
+laken: een laken
