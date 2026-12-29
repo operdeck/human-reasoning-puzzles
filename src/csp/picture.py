@@ -64,8 +64,7 @@ from .minesweeper import Puzzle as Minesweeper
 from .minesweeper import cell_name as minesweeper_cell
 from .mosaic import Puzzle as Mosaic
 from .mosaic import cell_name as mosaic_cell
-from .murdoku import Board, Square
-from .murdoku_lang import upper_first
+from .murdoku import Board, Square, upper_first
 from .pattern import Puzzle as Pattern
 from .pattern import cell_name as pattern_cell
 from .rectangles import Puzzle as Rectangles

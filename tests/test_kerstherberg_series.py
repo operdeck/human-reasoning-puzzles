@@ -6,8 +6,7 @@ import pytest
 
 from csp import audit, bruteforce, clue_search, story
 from csp.core import DEFAULT_RULES
-from csp.murdoku import Square
-from csp.murdoku_lang import upper_first
+from csp.murdoku import Square, upper_first
 from csp.puzzlefile import load_board_layout
 from tests.examples import example
 

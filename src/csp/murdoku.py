@@ -504,6 +504,13 @@ type SquareTest = Callable[[Square], bool]
 type PairTest = Callable[[Square, Square], bool]
 
 
+def upper_first(text: str) -> str:
+    """Capitalise the first letter only, keeping names such as "El Greco"; the
+    Dutch "ij" is one letter, so "ijsmeer" becomes "IJsmeer"."""
+    count = 2 if text.startswith("ij") else 1
+    return text[:count].upper() + text[count:]
+
+
 def target_name(token: str) -> str:
     """Return a mark's layout name from an internal target token."""
     kind, separator, name = token.partition(":")

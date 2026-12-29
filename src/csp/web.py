@@ -51,10 +51,9 @@ from . import (
 )
 from .collection import FAMILY_LABELS
 from .core import Kind, Model
-from .murdoku import Board, Square
+from .murdoku import Board, Square, upper_first
 from .murdoku_expression_file import load_expression_board
 from .murdoku_expression_words import ExpressionWords
-from .murdoku_lang import upper_first
 from .murdoku_lower import object_count_scope
 from .picture import murdoku_key_symbols
 from .puzzlefile import display_family, language_of, load_presentation

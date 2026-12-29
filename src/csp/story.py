@@ -29,6 +29,7 @@ from .murdoku import (
     Square,
     next_to_covers_own_squares,
     target_name,
+    upper_first,
 )
 from .murdoku_expression_file import load_expression_board
 from .murdoku_expression_words import NUMBERS, ExpressionWords, alone_person, feature_name, only_on
@@ -2281,7 +2282,7 @@ class Places:
 def _cap(text: str) -> str:
     if text.startswith("**"):
         return "**" + _cap(text[2:])
-    return murdoku_lang.upper_first(text)
+    return upper_first(text)
 
 
 ARTICLES = frozenset({"the", "a", "an", "de", "het", "een"})
@@ -2607,7 +2608,7 @@ def _tagged_area(say: Wording, rid: str, name: str) -> str:
         if re.match(r"(the|a|an) ", kept):
             return kept
     text = re.sub(r"^((in|op|the|a|an|een|de|het) )+", "", phrase or name.replace("_", " "))
-    return murdoku_lang.upper_first(text)
+    return upper_first(text)
 
 
 def mark_note(mark: CellMark, say: Wording) -> str:
@@ -2640,7 +2641,7 @@ def board_notes(
             say(
                 "doc.area_tag_one" if len(region_ids) == 1 else "doc.area_tag",
                 tag=label,
-                Tag=murdoku_lang.upper_first(label),
+                Tag=upper_first(label),
                 areas=tagged,
             )
         )
@@ -2859,7 +2860,7 @@ def object_list(text: str) -> list[tuple[str, str, bool]]:
         bare = re.sub(r"^(the|a|an|de|het|een) ", "", said) if said else ""
         # Keep the article before an adjective: "het zachte tapijt", not "zachte tapijt".
         label = (bare if " " not in bare else said) if said else kind.replace("_", " ")
-        out.setdefault(kind, (kind, murdoku_lang.upper_first(label), obj.kind == "standable"))
+        out.setdefault(kind, (kind, upper_first(label), obj.kind == "standable"))
     return list(out.values())
 
 
