@@ -735,6 +735,17 @@ PUNCH_BOWL = (
     '<circle cx="86" cy="27" r="6" fill="#c9a227"/>'
     '<path d="M30 88h40" stroke="#5e1f1f" stroke-width="5" stroke-linecap="round"/>'
 )
+# A wooden keg of mulled wine: staves, two iron hoops, a tap and one red drip.
+MULLED_WINE_KEG = (
+    '<path d="M24 14h52c10 22 10 50 0 72H24c-10-22-10-50 0-72Z" fill="#a8692f" stroke="#4a2c14"'
+    ' stroke-width="4"/>'
+    '<path d="M38 14c-5 24-5 48 0 72M50 14v72M62 14c5 24 5 48 0 72" fill="none" stroke="#6f421b"'
+    ' stroke-width="2.5"/>'
+    '<path d="M19 30h62M19 70h62" stroke="#4d5258" stroke-width="7"/>'
+    '<ellipse cx="50" cy="14" rx="26" ry="5" fill="#c98a4b" stroke="#4a2c14" stroke-width="3"/>'
+    '<path d="M50 46v12M43 46h14" stroke="#c9a227" stroke-width="6" stroke-linecap="round"/>'
+    '<path d="M50 62c-5 7-5 11 0 11s5-4 0-11Z" fill="#b0182b"/>'
+)
 # A round wall clock, stopped at midnight: a cream face, a gold ring and two hands.
 WALL_CLOCK = (
     '<circle cx="50" cy="54" r="34" fill="#f7f1e3" stroke="#4a3f33" stroke-width="5"/>'
@@ -984,6 +995,7 @@ REGISTRY: dict[str, Icon] = {
         Icon("hammer", "\u2692", "hammer", markup=HAMMER),
         Icon("pepernoten", "\u25cf", "pepernoten", markup=PEPERNOTEN),
         Icon("punch_bowl", "\u25cb", "punch bowl", markup=PUNCH_BOWL),
+        Icon("mulled_wine_keg", "\\u25ae", "keg of mulled wine", markup=MULLED_WINE_KEG),
         Icon("wall_clock", "\u25f4", "wall clock", markup=WALL_CLOCK),
         Icon("reindeer_droppings", "\u25cf", "reindeer droppings", markup=REINDEER_DROPPINGS),
         Icon("staircase", "\u21d7", "staircase", markup=STAIRCASE),
@@ -1132,6 +1144,7 @@ OBJECT_ICONS = {"bench": "bench", "bankje": "bench", "parkbank": "bench",
                 "wagen": "van", "busje": "van", "van": "van",
                 "neon": "neon", "neonbord": "neon", "uithangbord": "signboard",
                 "punchkom": "punch_bowl", "punch_bowl": "punch_bowl",
+                "vat": "mulled_wine_keg", "keg": "mulled_wine_keg",
                 "wandklok": "wall_clock", "wall_clock": "wall_clock",
                 "rendierpoep": "reindeer_droppings",
                 "reindeer_droppings": "reindeer_droppings",
@@ -1238,6 +1251,9 @@ CATALOGUE: dict[str, str] = {
     "knuffel": "1f9f8", "teddy": "1f9f8", "teddy_bear": "1f9f8",
     "bal": "26bd", "ball": "26bd", "voetbal": "26bd", "football": "26bd",
     "emmer": "1faa3", "bucket": "1faa3",
+    # Christmas inn
+    "kerstboom": "1f384", "christmas_tree": "1f384",
+    "dronken": "1f974", "drunk": "1f974",
     # Alpine hut
     "buitendouche": "1f6bf", "outdoor_shower": "1f6bf",
     "terrasbank": "1f6cb", "terrace_bench": "1f6cb",
