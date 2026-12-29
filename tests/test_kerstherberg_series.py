@@ -92,7 +92,7 @@ def test_layouts_differ():
 
 
 @pytest.mark.parametrize("name", FILES)
-def test_kerstman_shares_his_area_with_the_drollentrapper(name):
+def test_kerstman_shares_his_area_with_the_companion(name):
     text = _text(name)
     solution = _solution(name)
     board = load_board_layout(text)
@@ -123,15 +123,18 @@ def test_reindeer_are_never_alone(name):
         assert sum(_area_name(board, solution[person]) == area for person in board.people) >= 2
 
 
-@pytest.mark.parametrize("name", FILES)
-def test_the_drollentrapper_role_has_one_holder(name):
-    text = _text(name)
-    solution = _solution(name)
-    board = load_board_layout(text)
-    holders = [person for person in board.people if solution[f"{person} has role drollentrapper"]]
-    assert holders == [ANSWERS[name]]
-    rules = "\n".join(_section(text, "Rules:"))
-    assert "(people on object:rendierpoep) = role:drollentrapper" in rules
+def test_only_the_companion_stands_in_the_droppings():
+    text = _text(FILES[0])
+    solution = _solution(FILES[0])
+    droppings = {
+        Square(int(row) - 1, int(col) - 1)
+        for line in _section(text, "Objects:")
+        if line.startswith("rendierpoep:")
+        for row, col in re.findall(r"r(\d+)c(\d+)", line)
+    }
+    people = _section(text, "People:")
+    assert len(droppings) == 3
+    assert [person for person in people if solution[person] in droppings] == [ANSWERS[FILES[0]]]
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -174,5 +177,5 @@ def test_the_reveal_and_question_name_the_case(name):
     reveal = " ".join(_section(text, "Reveal:"))
     question = " ".join(_section(text, "Question:"))
     assert ANSWERS[name] in reveal
-    assert "drollentrapper" in reveal.lower()
+    assert "rendierpoep" in reveal.lower()
     assert "rendierpoep" in question.lower()
