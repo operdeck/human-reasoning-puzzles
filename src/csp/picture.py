@@ -65,6 +65,7 @@ from .minesweeper import cell_name as minesweeper_cell
 from .mosaic import Puzzle as Mosaic
 from .mosaic import cell_name as mosaic_cell
 from .murdoku import Board, Square
+from .murdoku_lang import upper_first
 from .pattern import Puzzle as Pattern
 from .pattern import cell_name as pattern_cell
 from .rectangles import Puzzle as Rectangles
@@ -144,11 +145,6 @@ class Mark:
 
 
 type Value = str | int | Mark | None
-
-
-def _upper_first(text: str) -> str:
-    """Capitalise the first letter only, keeping names such as "El Greco"."""
-    return text[:1].upper() + text[1:]
 
 
 def cell_id(row: int, col: int) -> str:
@@ -428,7 +424,7 @@ def _region_labels(
             for c in range(board.size)
             if board.region_of(Square(r, c)) == rid
         }
-        text = _upper_first(name.replace("_", " "))
+        text = upper_first(name.replace("_", " "))
         wide = canvas.textlength(text, size) > cell - 4 * pad
         for component in _region_components(squares):
             sq = min(
@@ -2976,7 +2972,7 @@ class _Legend:
         self.tag_lines = [
             f"{tag.replace('_', ' ').capitalize()}: "
             + ", ".join(
-                _upper_first(board.region_names[rid].replace("_", " "))
+                upper_first(board.region_names[rid].replace("_", " "))
                 for rid in board.region_names
                 if rid in board.region_ids(members)
             )

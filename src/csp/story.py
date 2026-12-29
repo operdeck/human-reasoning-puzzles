@@ -2281,7 +2281,7 @@ class Places:
 def _cap(text: str) -> str:
     if text.startswith("**"):
         return "**" + _cap(text[2:])
-    return text[:1].upper() + text[1:]
+    return murdoku_lang.upper_first(text)
 
 
 ARTICLES = frozenset({"the", "a", "an", "de", "het", "een"})
@@ -2607,7 +2607,7 @@ def _tagged_area(say: Wording, rid: str, name: str) -> str:
         if re.match(r"(the|a|an) ", kept):
             return kept
     text = re.sub(r"^((in|op|the|a|an|een|de|het) )+", "", phrase or name.replace("_", " "))
-    return text[:1].upper() + text[1:]
+    return murdoku_lang.upper_first(text)
 
 
 def mark_note(mark: CellMark, say: Wording) -> str:
@@ -2640,7 +2640,7 @@ def board_notes(
             say(
                 "doc.area_tag_one" if len(region_ids) == 1 else "doc.area_tag",
                 tag=label,
-                Tag=label[:1].upper() + label[1:],
+                Tag=murdoku_lang.upper_first(label),
                 areas=tagged,
             )
         )
@@ -2859,7 +2859,7 @@ def object_list(text: str) -> list[tuple[str, str, bool]]:
         bare = re.sub(r"^(the|a|an|de|het|een) ", "", said) if said else ""
         # Keep the article before an adjective: "het zachte tapijt", not "zachte tapijt".
         label = (bare if " " not in bare else said) if said else kind.replace("_", " ")
-        out.setdefault(kind, (kind, label[:1].upper() + label[1:], obj.kind == "standable"))
+        out.setdefault(kind, (kind, murdoku_lang.upper_first(label), obj.kind == "standable"))
     return list(out.values())
 
 

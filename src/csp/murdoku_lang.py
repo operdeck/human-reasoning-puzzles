@@ -200,3 +200,10 @@ def holds(
     from .murdoku_eval import holds as evaluate
 
     return evaluate(statement, board, placed, roles)
+
+
+def upper_first(text: str) -> str:
+    """Capitalise the first letter only, keeping names such as "El Greco"; the
+    Dutch "ij" is one letter, so "ijsmeer" becomes "IJsmeer"."""
+    count = 2 if text.startswith("ij") else 1
+    return text[:count].upper() + text[count:]

@@ -54,6 +54,7 @@ from .core import Kind, Model
 from .murdoku import Board, Square
 from .murdoku_expression_file import load_expression_board
 from .murdoku_expression_words import ExpressionWords
+from .murdoku_lang import upper_first
 from .murdoku_lower import object_count_scope
 from .picture import murdoku_key_symbols
 from .puzzlefile import display_family, language_of, load_presentation
@@ -466,7 +467,7 @@ def _murdoku(
         ],
         "key": [
             {
-                "name": shown[:1].upper() + shown[1:] if shown else label,
+                "name": upper_first(shown) if shown else label,
                 "text": label if shown else "",
                 "svg": symbol,
             }
@@ -497,7 +498,7 @@ def _murdoku_cell_details(
             square = Square(row, col)
             region = board.region_of(square)
             name = board.region_names[region].replace("_", " ")
-            lines = [say("web.cell_area", name=name[:1].upper() + name[1:])]
+            lines = [say("web.cell_area", name=upper_first(name))]
             for tag, regions in tags.items():
                 if region in regions:
                     name = say.words.get(tag, tag.replace("_", " "))
@@ -524,7 +525,7 @@ def _murdoku_cell_details(
     for mark in board.marks:
         add(mark.cells, mark_note(mark, say))
     for scope, caption in count_details:
-        caption = caption[:1].upper() + caption[1:]
+        caption = upper_first(caption)
         if not caption.endswith((".", "!", "?")):
             caption += "."
         add(scope, caption)
@@ -543,7 +544,7 @@ def _murdoku_point_details(board: Board, text: str) -> list[dict[str, Any]]:
                 "x": (col2 - 1) / 2,
                 "y": (row2 - 1) / 2,
                 "radius": 1 / 3,
-                "lines": [name[:1].upper() + name[1:], say("doc.clue_on_point")],
+                "lines": [upper_first(name), say("doc.clue_on_point")],
             }
         )
     return targets
