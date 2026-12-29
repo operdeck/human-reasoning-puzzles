@@ -37,6 +37,37 @@ def test_read_spec_keeps_hex_colours_and_drops_comments():
     ]
 
 
+def test_bare_large_board_sampling_samples_row_and_column_placements_quickly():
+    text = SPEC.replace("size: 5", "size: 7").replace(
+        "areas: West East North", "areas: West East North South Center East2 West2"
+    )
+    spec = mb.read_spec(text)
+    layout = (
+        (0, 0, 1, 1, 2, 2, 3),
+        (0, 0, 1, 4, 4, 2, 3),
+        (0, 5, 5, 4, 4, 2, 3),
+        (6, 5, 5, 4, 4, 2, 3),
+        (6, 6, 5, 5, 4, 4, 3),
+        (6, 6, 5, 5, 4, 4, 3),
+        (6, 6, 6, 6, 6, 6, 3),
+    )
+    colours = [
+        "#F4CBC3",
+        "#CBE6B9",
+        "#C4DCF2",
+        "#FADFB5",
+        "#E3D0F0",
+        "#BFE8E0",
+        "#D9D2C2",
+    ]
+    base = mb.draft_text(spec, layout, colours, [], clues=(), rules=False)
+    samples = mb._sample(base, 50, True, random.Random(1))
+    assert len(samples) == 50
+    for placement in samples:
+        assert len({square.row for square in placement.values()}) == len(placement)
+        assert len({square.col for square in placement.values()}) == len(placement)
+
+
 def test_read_spec_keeps_generic_attributes_roles_and_rules():
     spec = mb.read_spec(
         SPEC

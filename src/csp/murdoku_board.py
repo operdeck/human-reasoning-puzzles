@@ -903,8 +903,28 @@ def _accepts(text: str, placement: dict[str, Square], expressions: bool) -> bool
     return expression_brute.accepts(board, clues, placement, rules=rules)
 
 
-def _sample(text: str, limit: int, expressions: bool) -> list[dict[str, Square]]:
+def _sample(
+    text: str, limit: int, expressions: bool, rng: random.Random
+) -> list[dict[str, Square]]:
     board, rules, clues = load_expression_board(text)
+    if not rules and not clues:
+        # A bare board has only the row/column/free-square rules. Sampling
+        # permutations is much faster than asking the brute force to spread
+        # solutions across every person and every free square.
+        occupiable = set(board.free) | {
+            square for obj in board.standable_objects for square in obj.squares
+        }
+        rows = range(board.size)
+        placements = []
+        for _ in range(limit * 20):
+            columns = list(range(board.size))
+            rng.shuffle(columns)
+            squares = [Square(row, column) for row, column in zip(rows, columns, strict=True)]
+            if all(square in occupiable for square in squares):
+                placements.append(dict(zip(board.people, squares, strict=False)))
+                if len(placements) >= limit:
+                    break
+        return placements
     sampled = expression_brute.sample(board, clues, limit, rules=rules)
     placements = []
     for result in sampled:
@@ -1039,7 +1059,7 @@ def candidate(
         if taken is not None and taken(base):
             _bump(tally, "layout already in the collection")
             continue
-        legal = _sample(base, int(THRESHOLDS["legal_sample"]), spec.expressions)
+        legal = _sample(base, int(THRESHOLDS["legal_sample"]), spec.expressions, rng)
         if not legal:
             _bump(tally, "nobody fits")
             continue
@@ -1052,9 +1072,16 @@ def candidate(
         full = draft_text(spec, layout, colours, objects)
         # Most bare-board placements break the late-reveal rule, but checking one is cheap;
         # searching with that rule is not, so it is the fallback.
-        fitting = [p for p in legal if _accepts(full, dict(p), spec.expressions)] or _sample(
-            full, int(THRESHOLDS["placement_sample"]), spec.expressions
-        )
+        fitting = [p for p in legal if _accepts(full, dict(p), spec.expressions)]
+        if not fitting:
+            fitting = [
+                p
+                for p in _sample(base, int(THRESHOLDS["legal_sample"]) * 8, spec.expressions, rng)
+                if _accepts(full, dict(p), spec.expressions)
+            ]
+        if not fitting:
+            _bump(tally, "no legal placement satisfies the rules")
+            continue
         if not fitting:
             _bump(tally, "late rule and key clues unsatisfiable")
             continue
