@@ -30,10 +30,14 @@ from .story import (
 )
 
 BOLD = re.compile(r"\*\*(.+?)\*\*")
-BOARD_WIDTH_CM = 11.6
-MIN_BOARD_WIDTH_CM = 5.0
 TEXT_WIDTH_CM = 17.4
 PAGE_BODY_CM = 26.4
+# The title, subtitle and credit above a board, and the smallest board
+# picture that keeps its backdrop.
+BOARD_PAGE_TITLE_CM = 3.6
+MIN_BOARD_WIDTH_CM = 11.0
+# The rules heading and the boxed question on the page after the board.
+CLUES_PAGE_FIXED_CM = 2.4
 FIXED_CM = 7.8
 RULE_LINE_CM = 0.48
 CLUE_LINE_CM = 0.5
@@ -41,7 +45,8 @@ SMALL_CLUE_LINE_CM = 0.4
 MANY_CLUES = 18
 CLUE_LINE_CHARS = 105
 MANY_SOLUTION_LINES = 30
-SOLUTION_MIN_BOARD_CM = 5.0
+VERY_MANY_SOLUTION_LINES = 75
+ROOMS_KEY_LINES = 5
 FIGURE_IMAGE_CM = 0.7
 SMALL_FIGURE_IMAGE_CM = 0.5
 FIGURE_HEADING_CM = 0.7
@@ -91,10 +96,10 @@ def _picture_stream(
     return io.BytesIO(image.to_png()), image.height / image.width
 
 
-def _puzzle_board_width(
+def _rooms_board_width(
     aspect: float, clue_lines: int, clues: int, rules_lines: int, figures_cm: float = 0
 ) -> float:
-    """Board width in cm, shrunk so the rules, clues and question still fit the page."""
+    """Plan width in cm, shrunk so the rules, clues and question still fit the page."""
     line = CLUE_LINE_CM if clue_lines <= MANY_CLUES else SMALL_CLUE_LINE_CM
     free = (
         PAGE_BODY_CM
@@ -104,7 +109,14 @@ def _puzzle_board_width(
         - 0.12 * clues
         - figures_cm
     )
-    return max(MIN_BOARD_WIDTH_CM, min(BOARD_WIDTH_CM, free / aspect))
+    return max(MIN_BOARD_WIDTH_CM, min(TEXT_WIDTH_CM, free / aspect))
+
+
+def _board_page_width(aspect: float, text_lines: int = 0) -> float:
+    """Width in cm of a board on a page of its own, below the title and `text_lines`
+    of story: nearly the full text width, less only when the page is too short."""
+    free = PAGE_BODY_CM - BOARD_PAGE_TITLE_CM - CLUE_LINE_CM * text_lines
+    return max(MIN_BOARD_WIDTH_CM, min(TEXT_WIDTH_CM, free / aspect))
 
 
 def _figure_image(person: str, figure: Figure | None, source: Path) -> Path | io.BytesIO | None:
@@ -146,6 +158,12 @@ def _figure_clue_height(clues: CluePresentation, small: bool) -> float:
             line * max(1, -(-len(clue.text) // CLUE_LINE_CHARS)) + 0.12 for clue in clues.other
         )
     return height
+
+
+def _clues_page_height(text: str, rules: list[str], clues: CluePresentation) -> float:
+    """Space in cm for everything on the page after the board, at the normal text size."""
+    lines = sum(-(-len(line) // CLUE_LINE_CHARS) for line in rules) + _list_lines(text)
+    return CLUES_PAGE_FIXED_CM + RULE_LINE_CM * lines + _figure_clue_height(clues, False)
 
 
 def _figure_clue_text(name: str, text: str, *, inline: bool = False) -> str:
@@ -230,12 +248,12 @@ def _list_lines(text: str) -> int:
 
 
 def _board_lists(document: Any, text: str) -> None:
-    """Attributes, roles and objects under the board, one compact line per item or group."""
+    """Attributes, roles and objects under the rules, one compact line per item or group."""
     from docx.shared import Cm, Pt
 
     def line(title: str) -> Any:
         paragraph = document.add_paragraph()
-        paragraph.paragraph_format.space_before = Pt(0)
+        paragraph.paragraph_format.space_before = Pt(6)
         paragraph.paragraph_format.space_after = Pt(2)
         _section_run(paragraph.add_run(title + "  "))
         return paragraph
@@ -351,8 +369,7 @@ def _add_rooms(
         stream, aspect = _rooms_stream(entry.text, entry.solution)
         steps = [step.strip().removeprefix("- ") for step in entry.steps]
         rows = -(-len(_rooms_where(puzzle, entry.solution or {})) // CLUE_LINE_CHARS)
-        rows += sum(-(-len(BOLD.sub(r"\1", step)) // CLUE_LINE_CHARS) for step in steps)
-        width = _puzzle_board_width(aspect, rows, 0, 0)
+        width = _board_page_width(aspect, rows + ROOMS_KEY_LINES)
     else:
         for intro in presentation.intro:
             paragraph = document.add_paragraph()
@@ -373,20 +390,21 @@ def _add_rooms(
         intro_rows = sum(-(-len(line) // CLUE_LINE_CHARS) for line in presentation.intro)
         age_rows = sum(-(-len(line) // CLUE_LINE_CHARS) for line in puzzle.age_lines)
         key_rows = -(-sum(len(puzzle.phrase(tag)) + 8 for tag in puzzle.tags) // CLUE_LINE_CHARS)
-        width = _puzzle_board_width(
+        width = _rooms_board_width(
             aspect,
             clue_rows,
             len(puzzle.clues),
             len(rules) + intro_rows + age_rows + key_rows,
         )
-    document.add_picture(stream, width=Cm(max(width, MIN_BOARD_WIDTH_CM)))
+    document.add_picture(stream, width=Cm(width))
     document.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
     _rooms_key(document, entry, puzzle)
     if solved:
         document.add_heading(phrase(entry.text, "doc.where"), level=2)
         document.add_paragraph(_rooms_where(puzzle, entry.solution or {}))
         if steps:
-            document.add_heading(phrase(entry.text, "generic.doc_how"), level=2)
+            heading = document.add_heading(phrase(entry.text, "generic.doc_how"), level=2)
+            heading.paragraph_format.page_break_before = True
             for step in steps:
                 paragraph = document.add_paragraph(style="List Bullet")
                 _runs(paragraph, step)
@@ -500,7 +518,7 @@ def _boxed(document: Any, text: str) -> None:
 
 
 def _puzzle_board(document: Any, entry: Entry, width: float, backdrop: bool = True) -> None:
-    """A centred board above the full-width figure-and-clue list."""
+    """A centred board below the title and story."""
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.shared import Cm
 
@@ -551,33 +569,29 @@ def _add_puzzle(document: Any, entry: Entry, new_page: bool, bookmark: str | Non
         paragraph = document.add_paragraph()
         paragraph.paragraph_format.space_after = Pt(5)
         _runs(paragraph, intro)
-    document.add_heading(phrase(text, "doc.rules_title"), level=2)
+    _, aspect = _picture_stream(text, None, None, expressions=entry.expressions)
+    intro_lines = sum(-(-len(line) // CLUE_LINE_CHARS) for line in presentation.intro)
+    width = _board_page_width(aspect, intro_lines)
+    backdrop = width > MIN_BOARD_WIDTH_CM
+    if not backdrop:
+        _, aspect = _picture_stream(text, None, None, backdrop=False, expressions=entry.expressions)
+        width = _board_page_width(aspect, intro_lines)
+    _puzzle_board(document, entry, width, backdrop)
+    # Everything but the story goes on the next page, so the board can be large.
+    heading = document.add_heading(phrase(text, "doc.rules_title"), level=2)
+    heading.paragraph_format.page_break_before = True
     _, rule_statements, clue_statements = load_expression_board(text)
     rules = murdoku_reference_rules(
         text, expression_rules=rule_statements, expression_clues=clue_statements
     )
     clues = figure_clues(text, expressions=clue_statements, expression_rules=rule_statements)
-    _, aspect = _picture_stream(text, None, None, expressions=entry.expressions)
-    rules_lines = sum(-(-len(line) // CLUE_LINE_CHARS) for line in rules)
-    rules_lines += _list_lines(text)
-    rules_lines += sum(-(-len(line) // CLUE_LINE_CHARS) for line in presentation.intro)
-    small = (
-        _puzzle_board_width(aspect, 0, 0, rules_lines, _figure_clue_height(clues, False))
-        <= MIN_BOARD_WIDTH_CM
-    )
-    figures_cm = _figure_clue_height(clues, small)
-    width = _puzzle_board_width(aspect, 0, 0, rules_lines, figures_cm)
-    backdrop = width > MIN_BOARD_WIDTH_CM
-    if not backdrop:
-        _, aspect = _picture_stream(text, None, None, backdrop=False, expressions=entry.expressions)
-        width = _puzzle_board_width(aspect, 0, 0, rules_lines, figures_cm)
+    small = _clues_page_height(text, rules, clues) > PAGE_BODY_CM
     for line in rules:
         paragraph = document.add_paragraph(style="List Bullet")
         _runs(paragraph, line)
         if small:
             for run in paragraph.runs:
                 run.font.size = Pt(9)
-    _puzzle_board(document, entry, width, backdrop)
     _board_lists(document, text)
     _figure_clues(document, text, clues, presentation, entry.path, small)
     if presentation.question:
@@ -606,22 +620,18 @@ def _add_solution(document: Any, entry: Entry, title: str, bookmark: str | None 
         blocks = [b.strip().removeprefix("- ") for b in explain(text, numbered=False).split("\n\n")]
     blocks = [b for b in blocks if b]
     lines = sum(-(-len(BOLD.sub(r"\1", b)) // CLUE_LINE_CHARS) for b in blocks)
-    small = lines > MANY_SOLUTION_LINES
-    width = _puzzle_board_width(aspect, int(lines * (0.8 if small else 1)), 0, 6)
-    if width <= max(MIN_BOARD_WIDTH_CM, SOLUTION_MIN_BOARD_CM):
-        stream, aspect = _picture_stream(
-            text, entry.solution, entry.role_statuses, False, entry.expressions
-        )
-        width = _puzzle_board_width(aspect, int(lines * (0.8 if small else 1)), 0, 6)
-    document.add_picture(stream, width=Cm(max(width, SOLUTION_MIN_BOARD_CM)))
+    points = 7.5 if lines > VERY_MANY_SOLUTION_LINES else 8 if lines > MANY_SOLUTION_LINES else None
+    document.add_picture(stream, width=Cm(_board_page_width(aspect)))
     document.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-    document.add_heading(phrase(text, "doc.how"), level=2)
+    # The worked solution starts on the next page, like the clues of the puzzle.
+    heading = document.add_heading(phrase(text, "doc.how"), level=2)
+    heading.paragraph_format.page_break_before = True
     for block in blocks:
         paragraph = document.add_paragraph(style="List Bullet")
         _runs(paragraph, block)
-        if small:
+        if points:
             for run in paragraph.runs:
-                run.font.size = Pt(8)
+                run.font.size = Pt(points)
     for line in presentation.reveal:
         _boxed(document, line)
 
@@ -812,7 +822,7 @@ def _footer(document: Any) -> None:
 
 
 def _compact(document: Any) -> None:
-    """Small margins and text so a puzzle, and its solution, each fit on one page."""
+    """Small margins and text, so a Murdoku takes a board page and a text page."""
     from docx.shared import Cm, Pt
 
     for section in document.sections:
@@ -830,7 +840,7 @@ def _compact(document: Any) -> None:
 
 
 def write_booklet(entries: list[Entry], path: Path) -> None:
-    """Write one document: every puzzle on its own page, then the solved ones' solutions.
+    """Write one document: every puzzle from a new page, then the solved ones' solutions.
 
     A figure image path is relative to its puzzle file; a missing image is skipped,
     leaving the text-only entry. Raises ImportError without python-docx.
