@@ -64,7 +64,7 @@ Rules:
 count (people in area of Kerstman) = 1 + 1 and every ((people except Kerstman) in area of Kerstman) is role:drollentrapper | De Kerstman deelt zijn gebied met precies één ander: de drollentrapper.
 not Sinterklaas dir:areas Kerstman = 0 | Sinterklaas en de Kerstman staan nooit in hetzelfde gebied: ze vinden allebei dat de ander nep is.
 not Mevrouw_Kerstman dir:areas Kerstman = 0 | De Kerstvrouw en de Kerstman staan nooit in hetzelfde gebied: zijn barrekening van vorig jaar staat nog open.
-every ?p in attribute:rendier: count (people in area of ?p) >= 2 | Een rendier is nooit alleen in een gebied: anders eet het de gordijnen op.
+every ?p in attribute:rendier: count (people in area of ?p) >= 2 | Een rendier is nooit alleen in een gebied: iemand moet het gewei vasthouden als het misgaat.
 every attribute:dronken beside object_kind:blocking | Wie dronken is, moet ergens tegenaan leunen en staat dus naast een kerstboom, een vat glühwein, de emmer of de wandklok.
 
 Clues:
