@@ -64,7 +64,7 @@ from .minesweeper import Puzzle as Minesweeper
 from .minesweeper import cell_name as minesweeper_cell
 from .mosaic import Puzzle as Mosaic
 from .mosaic import cell_name as mosaic_cell
-from .murdoku import Board, Square
+from .murdoku import Board, Square, upper_first
 from .pattern import Puzzle as Pattern
 from .pattern import cell_name as pattern_cell
 from .rectangles import Puzzle as Rectangles
@@ -146,11 +146,6 @@ class Mark:
 type Value = str | int | Mark | None
 
 
-def _upper_first(text: str) -> str:
-    """Capitalise the first letter only, keeping names such as "El Greco"."""
-    return text[:1].upper() + text[1:]
-
-
 def cell_id(row: int, col: int) -> str:
     """The id of a cell in the interactive variant, as in the solver: r1c1 is top left."""
     return f"r{row + 1}c{col + 1}"
@@ -185,7 +180,8 @@ def murdoku_picture(
     `show_marks` or `show_attributes` it leaves their keys out too, for a
     document that states them in the rules or in a list beside the board.
     Without `area_tags` it leaves out the area tags (for documents that state
-    them). `language` ("en" or "nl") sets the legend wording; `count_texts` gives
+    them). `names` gives the display names (`Words:`) for people's tags and the
+    legend. `language` ("en" or "nl") sets the legend wording; `count_texts` gives
     the plain-language global counts (from `story`), else their clue syntax.
     By default the surrounding clues or rules state the counts. Set `count_lines`
     to include them in a standalone picture. An interactive picture has no
@@ -357,7 +353,8 @@ def murdoku_picture(
         _region_labels(canvas, board, box, cell, set(placed.values()))
     standable = board.squares_of(obj.name for obj in board.standable_objects)
     for person, sq in placed.items():
-        _name_tag(canvas, person, box(sq), cell, low=sq in standable)
+        shown = upper_first(_bare_name((names or {}).get(person, person)))
+        _name_tag(canvas, shown, box(sq), cell, low=sq in standable)
 
     if coordinates:
         _coordinates(canvas, board.size, margin, cell, gap=cell // 4 if reach else None)
@@ -428,7 +425,7 @@ def _region_labels(
             for c in range(board.size)
             if board.region_of(Square(r, c)) == rid
         }
-        text = _upper_first(name.replace("_", " "))
+        text = upper_first(name.replace("_", " "))
         wide = canvas.textlength(text, size) > cell - 4 * pad
         for component in _region_components(squares):
             sq = min(
@@ -2907,13 +2904,13 @@ LEGEND_WORDS = {
     "en": {"door": "Door", "window": "Window", "point": "Point", "cells": "cells",
            "alone": "alone in area", "not_alone": "shares area with someone", "global": "Global",
            "maybe": "maybe", "apart": "at most one of these per area", "one": "a {name}",
-           "of_anyone": "of anyone"},
+           "one_person": "one person", "people": "{count} people"},
     "nl": {"door": "Deur", "window": "Raam", "point": "Punt", "cells": "vakjes",
            "alone": "alleen in het gebied", "not_alone": "deelt het gebied met iemand",
            "global": "Telling",
            "maybe": "misschien",
            "apart": "niet meer dan 1 hiervan per gebied", "one": "een {name}",
-           "of_anyone": "van iedereen"},
+           "one_person": "één persoon", "people": "{count} personen"},
 }  # fmt: skip
 
 
@@ -2976,7 +2973,7 @@ class _Legend:
         self.tag_lines = [
             f"{tag.replace('_', ' ').capitalize()}: "
             + ", ".join(
-                _upper_first(board.region_names[rid].replace("_", " "))
+                upper_first(board.region_names[rid].replace("_", " "))
                 for rid in board.region_names
                 if rid in board.region_ids(members)
             )
@@ -3156,7 +3153,10 @@ class _Legend:
             and len(role.allowed_counts) == 1
         ):
             # Every person is a candidate: give the count, not a list of everyone.
-            parts.append(f"{next(iter(role.allowed_counts))} {self.words['of_anyone']}")
+            count = next(iter(role.allowed_counts))
+            parts.append(
+                self.words["one_person"] if count == 1 else self.words["people"].format(count=count)
+            )
         elif unknown:
             maybe = ", ".join(unknown)
             parts.append(f"{self.words['maybe']} {maybe}" if present else maybe)

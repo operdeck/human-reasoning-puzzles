@@ -162,6 +162,34 @@ DOUBLE_BED = (
     '<path d="M14 54H86M14 70H86" stroke="#d7e0e7" stroke-width="2"/>'
 )
 # A white bathrobe and a pair of house slippers, drawn as simple icons.
+# A snowed-in inn to lie behind a board: the square y = 24..124 goes behind the
+# board. The snowy roof with chimney, fairy lights and antlers rises above it, the
+# timber walls run down the sides and a snowdrift lies along the bottom.
+SNOWY_INN = (
+    '<g fill="#eef2f5" stroke="#b7c4ce" stroke-width="0.6"><circle cx="84" cy="3" r="2.6"/>'
+    '<circle cx="88.5" cy="1.8" r="1.7"/></g>'
+    '<path d="M77 7H87V22H77Z" fill="#a4553f" stroke="#5d2c20" stroke-width="1"/>'
+    '<path d="M75.5 5.5Q82 2.5 88.5 5.5V8.5H75.5Z" fill="#fff"'
+    ' stroke="#a9bccb" stroke-width="0.8"/>'
+    '<g fill="none" stroke="#7a4a26" stroke-width="1.8" stroke-linecap="round">'
+    '<path d="M48 13Q40 11 38 2M42 9.5Q37 10 34 6M39.5 6Q42 4 42 1"/>'
+    '<path d="M52 13Q60 11 62 2M58 9.5Q63 10 66 6M60.5 6Q58 4 58 1"/></g>'
+    '<path d="M0.8 28H99.2V124H0.8Z" fill="#dcb98f" stroke="#7a4a26" stroke-width="1"/>'
+    '<path d="M1 44H99M1 60H99M1 76H99M1 92H99M1 108H99" stroke="#b78b5c" stroke-width="0.8"/>'
+    '<path d="M0 31Q-1 28 2 26L16 13Q18 11.5 21 11.5H79Q82 11.5 84 13L98 26Q101 28 100 31Z"'
+    ' fill="#f9fcfe" stroke="#9fb6c6" stroke-width="1" stroke-linejoin="round"/>'
+    '<path d="M15 17Q26 22 38 17.5T62 17.5T85 17" fill="none" stroke="#3d5a45" stroke-width="0.8"/>'
+    '<g stroke="#5a4a3a" stroke-width="0.3"><circle cx="20" cy="19.3" r="1.5" fill="#d9403a"/>'
+    '<circle cx="29" cy="20" r="1.5" fill="#f4c23c"/>'
+    '<circle cx="38" cy="17.7" r="1.5" fill="#3f9a5a"/>'
+    '<circle cx="62" cy="17.7" r="1.5" fill="#f4c23c"/>'
+    '<circle cx="71" cy="19.3" r="1.5" fill="#d9403a"/>'
+    '<circle cx="80" cy="18.3" r="1.5" fill="#3f9a5a"/></g>'
+    '<circle cx="50" cy="14" r="3" fill="#d9403a" stroke="#7d1d1a" stroke-width="0.8"/>'
+    '<circle cx="49" cy="13" r="0.8" fill="#fff"/>'
+    '<path d="M0 124V116Q8 111 18 115Q34 118 50 115Q66 118 82 115Q92 111 100 116V124Z"'
+    ' fill="#f9fcfe" stroke="#9fb6c6" stroke-width="1"/>'
+)
 # A tortoiseshell cat to lie behind a board: the square y = 22..122 goes behind
 # the board; ears and eyes peek over its top edge and the front paws below it.
 TORTIE_CAT = (
@@ -723,6 +751,122 @@ PEPERNOTEN = (
     '<circle cx="66" cy="46" r="2.6"/><circle cx="37" cy="53" r="2.2"/>'
     '<circle cx="57" cy="54" r="2.2"/></g>'
 )
+# A punch bowl: a red bowl with a gold rim, a ladle and a small foot.
+PUNCH_BOWL = (
+    '<path d="M12 52h76c0 22-16 36-38 36S12 74 12 52Z" fill="#b83232" stroke="#5e1f1f"'
+    ' stroke-width="4"/>'
+    '<ellipse cx="50" cy="52" rx="38" ry="10" fill="#e04b4b" stroke="#5e1f1f"'
+    ' stroke-width="3"/>'
+    '<path d="M18 48h64" stroke="#c9a227" stroke-width="4" stroke-linecap="round"/>'
+    '<path d="M58 38c8-14 20-18 26-10" fill="none" stroke="#c9a227" stroke-width="4"'
+    ' stroke-linecap="round"/>'
+    '<circle cx="86" cy="27" r="6" fill="#c9a227"/>'
+    '<path d="M30 88h40" stroke="#5e1f1f" stroke-width="5" stroke-linecap="round"/>'
+)
+# A wooden keg of mulled wine: staves, two iron hoops, a tap and one red drip.
+MULLED_WINE_KEG = (
+    '<path d="M24 14h52c10 22 10 50 0 72H24c-10-22-10-50 0-72Z" fill="#a8692f" stroke="#4a2c14"'
+    ' stroke-width="4"/>'
+    '<path d="M38 14c-5 24-5 48 0 72M50 14v72M62 14c5 24 5 48 0 72" fill="none" stroke="#6f421b"'
+    ' stroke-width="2.5"/>'
+    '<path d="M19 30h62M19 70h62" stroke="#4d5258" stroke-width="7"/>'
+    '<ellipse cx="50" cy="14" rx="26" ry="5" fill="#c98a4b" stroke="#4a2c14" stroke-width="3"/>'
+    '<path d="M50 46v12M43 46h14" stroke="#c9a227" stroke-width="6" stroke-linecap="round"/>'
+    '<path d="M50 62c-5 7-5 11 0 11s5-4 0-11Z" fill="#b0182b"/>'
+)
+# A crumpled white bed sheet with two eye holes: whoever stands on it wears it.
+BED_SHEET = (
+    '<path d="M14 88C16 50 26 16 50 16s34 34 36 72c-6 5-10-6-17-3s-10 7-19 3-12-6-19-2-11 6-17 2Z"'
+    ' fill="#fbfbf7" stroke="#6a6f78" stroke-width="4" stroke-linejoin="round"/>'
+    '<g fill="none" stroke="#b9bec8" stroke-width="3" stroke-linecap="round">'
+    '<path d="M33 54c-4 10-5 18-6 27M50 60v22M67 54c4 10 5 18 6 27"/></g>'
+    '<g fill="#33363c"><ellipse cx="41" cy="40" rx="5" ry="7"/>'
+    '<ellipse cx="59" cy="40" rx="5" ry="7"/></g>'
+)
+# A wooden rocking chair seen from the side.
+ROCKING_CHAIR = (
+    '<g fill="none" stroke="#7a4a22" stroke-width="7" stroke-linecap="round"'
+    ' stroke-linejoin="round">'
+    '<path d="M24 10l10 46h42"/><path d="M34 56l-6 28M74 56l6 28"/><path d="M30 38h40v18"/>'
+    '<path d="M10 78c22 16 58 16 80 0" stroke="#5a3416"/></g>'
+    '<path d="M34 52h42v9H36Z" fill="#b83232" stroke="#5e1f1f" stroke-width="3"/>'
+)
+# A bound bale of hay.
+HAY_BALE = (
+    '<rect x="10" y="28" width="80" height="52" rx="8" fill="#e3b94a" stroke="#7d5a14"'
+    ' stroke-width="4"/>'
+    '<g stroke="#b98a22" stroke-width="3" stroke-linecap="round">'
+    '<path d="M18 40h14M42 38h18M72 42h12M20 54h20M50 52h16M74 58h10M18 68h16M44 68h20M72 70h10"/>'
+    '<path d="M14 28l-6-9M30 28l3-11M52 28l-4-10M70 28l5-11M86 30l7-8" stroke="#d1a233"/></g>'
+    '<path d="M32 28v52M68 28v52" stroke="#a03a2a" stroke-width="5"/>'
+)
+# A puddle of melted ice with two drops falling into it.
+PUDDLE = (
+    '<path d="M8 70c0-12 16-12 24-17s24-7 34-1 26 5 26 17-20 19-44 19S8 82 8 70Z" fill="#5fb0dd"'
+    ' stroke="#25638c" stroke-width="4"/>'
+    '<path d="M26 70c8-7 20-8 28-7M60 77c8 0 14-2 18-5" fill="none" stroke="#dff2fc"'
+    ' stroke-width="4" stroke-linecap="round"/>'
+    '<g fill="#5fb0dd" stroke="#25638c" stroke-width="3">'
+    '<path d="M38 14c-8 12-9 20 0 20s8-8 0-20Z"/><path d="M62 24c-6 9-7 15 0 15s6-6 0-15Z"/></g>'
+)
+# A throne cut from ice.
+ICE_THRONE = (
+    '<path d="M22 90V30l10 10 6-28 12 16 12-16 6 28 10-10v60H66V72H34v18Z" fill="#a9dcf2"'
+    ' stroke="#2f6f94" stroke-width="4" stroke-linejoin="round"/>'
+    '<path d="M34 56h32v16H34Z" fill="#e4f6fd" stroke="#2f6f94" stroke-width="3"/>'
+    '<path d="M42 32l-3 14M58 32l3 14M28 50v26M72 50v26" stroke="#f4fcff" stroke-width="4"'
+    ' stroke-linecap="round"/>'
+)
+# An iron fire basket on three legs with a wood fire in it.
+FIRE_BASKET = (
+    '<path d="M50 6c4 14 22 20 20 40H30c-2-14 8-16 8-28 6 4 8 8 8 12 4-6 6-14 4-24Z"'
+    ' fill="#f28c28" stroke="#a8431a" stroke-width="3" stroke-linejoin="round"/>'
+    '<path d="M50 28c2 7 10 10 9 18H41c0-7 8-9 9-18Z" fill="#ffd65a"/>'
+    '<path d="M20 46h60l-9 28H29Z" fill="none" stroke="#33363c" stroke-width="5"'
+    ' stroke-linejoin="round"/>'
+    '<path d="M35 46l3 28M50 46v28M65 46l-3 28M25 60h50M31 74l-7 18M69 74l7 18M50 74v18"'
+    ' stroke="#33363c" stroke-width="5" stroke-linecap="round"/>'
+)
+# A firework rocket on its stick, the fuse already lit.
+FIREWORK_ROCKET = (
+    '<path d="M50 56v38" stroke="#a8692f" stroke-width="5" stroke-linecap="round"/>'
+    '<rect x="37" y="28" width="26" height="42" rx="3" fill="#c8322f" stroke="#5e1f1f"'
+    ' stroke-width="4"/>'
+    '<path d="M37 44l26-10M37 58l26-10" stroke="#ffd65a" stroke-width="5"/>'
+    '<path d="M32 30L50 6l18 24Z" fill="#2c5fa8" stroke="#1c3558" stroke-width="4"'
+    ' stroke-linejoin="round"/>'
+    '<path d="M60 70c8 2 4 10 12 10" fill="none" stroke="#33363c" stroke-width="3"/>'
+    '<path d="M76 72l3 6 6 1-5 4 1 7-5-4-6 3 2-6-4-5h6Z" fill="#ffb52e"/>'
+)
+# A round wall clock, stopped at midnight: a cream face, a gold ring and two hands.
+WALL_CLOCK = (
+    '<circle cx="50" cy="54" r="34" fill="#f7f1e3" stroke="#4a3f33" stroke-width="5"/>'
+    '<circle cx="50" cy="54" r="27" fill="none" stroke="#c9a227" stroke-width="2"/>'
+    '<g stroke="#4a3f33" stroke-linecap="round">'
+    '<line x1="50" y1="54" x2="50" y2="36" stroke-width="4"/>'
+    '<line x1="50" y1="54" x2="50" y2="28" stroke-width="3"/>'
+    "</g>"
+    '<circle cx="50" cy="54" r="4" fill="#c9a227"/>'
+    '<path d="M50 20v6M50 82v6M16 54h6M78 54h6" stroke="#4a3f33" stroke-width="3"'
+    ' stroke-linecap="round"/>'
+)
+# Five small brown pellets: the reindeer droppings the guests track inside.
+REINDEER_DROPPINGS = (
+    '<g stroke="#3f2a1a" stroke-width="2.5">'
+    '<ellipse cx="30" cy="68" rx="8" ry="6" fill="#6b4423"/>'
+    '<ellipse cx="48" cy="70" rx="9" ry="6.5" fill="#7d4f28"/>'
+    '<ellipse cx="64" cy="60" rx="8.5" ry="6" fill="#6b4423"/>'
+    '<ellipse cx="38" cy="52" rx="9" ry="6.5" fill="#8b5a2b"/>'
+    '<ellipse cx="55" cy="44" rx="8" ry="6" fill="#7d4f28"/>'
+    "</g>"
+    '<g fill="#a9743f" opacity="0.8">'
+    '<ellipse cx="27" cy="66" rx="2.5" ry="1.5"/>'
+    '<ellipse cx="45" cy="68" rx="2.5" ry="1.5"/>'
+    '<ellipse cx="61" cy="58" rx="2.5" ry="1.5"/>'
+    '<ellipse cx="35" cy="50" rx="2.5" ry="1.5"/>'
+    '<ellipse cx="52" cy="42" rx="2.5" ry="1.5"/>'
+    "</g>"
+)
 
 # A claw hammer, for a room with tools.
 HAMMER = (
@@ -869,6 +1013,19 @@ CLIMBING_HELMET_PORTRAIT = (
     ' stroke-linecap="round"/>'
 )
 
+SINTERKLAAS_PORTRAIT = (
+    '<path d="M14 96c4-18 18-27 36-27s32 9 36 27" fill="#b83232"/>'
+    '<ellipse cx="50" cy="58" rx="27" ry="31" fill="#f0c9a0"/>'
+    '<path d="M24 50c-2-26 8-40 26-40s28 14 26 40H24Z" fill="#b83232"/>'
+    '<path d="M50 8l6 11 12 2-9 9 2 12-11-6-11 6 2-12-9-9 12-2Z" fill="#c9a227"/>'
+    '<path d="M27 66c4 22 42 22 46 0" fill="#f7f3ea"/>'
+    '<path d="M38 56l8-2m8 0l8 2" stroke="#6b4423" stroke-width="3" stroke-linecap="round"/>'
+    '<g fill="#322a27"><circle cx="40" cy="60" r="2.5"/><circle cx="60" cy="60" r="2.5"/></g>'
+    '<path d="M44 82c4 3 8 3 12 0" fill="none" stroke="#c98a6a" stroke-width="3"'
+    ' stroke-linecap="round"/>'
+    '<path d="M12 96h76" stroke="#c9a227" stroke-width="4" stroke-linecap="round"/>'
+)
+
 REGISTRY: dict[str, Icon] = {
     icon.name: icon
     for icon in (
@@ -929,6 +1086,17 @@ REGISTRY: dict[str, Icon] = {
         Icon("radio", "\u266b", "radio", markup=RADIO),
         Icon("hammer", "\u2692", "hammer", markup=HAMMER),
         Icon("pepernoten", "\u25cf", "pepernoten", markup=PEPERNOTEN),
+        Icon("punch_bowl", "\u25cb", "punch bowl", markup=PUNCH_BOWL),
+        Icon("mulled_wine_keg", "\\u25ae", "keg of mulled wine", markup=MULLED_WINE_KEG),
+        Icon("bed_sheet", "\u25a4", "bed sheet with eye holes", markup=BED_SHEET),
+        Icon("rocking_chair", "\u25a4", "rocking chair", markup=ROCKING_CHAIR),
+        Icon("hay_bale", "\u25a4", "bale of hay", markup=HAY_BALE),
+        Icon("puddle", "\u25a4", "puddle", markup=PUDDLE),
+        Icon("ice_throne", "\u25a4", "ice throne", markup=ICE_THRONE),
+        Icon("fire_basket", "\u25a4", "fire basket", markup=FIRE_BASKET),
+        Icon("firework_rocket", "\u25a4", "firework rocket", markup=FIREWORK_ROCKET),
+        Icon("wall_clock", "\u25f4", "wall clock", markup=WALL_CLOCK),
+        Icon("reindeer_droppings", "\u25cf", "reindeer droppings", markup=REINDEER_DROPPINGS),
         Icon("staircase", "\u21d7", "staircase", markup=STAIRCASE),
         Icon("counter", "\u25a4", "reception counter", markup=COUNTER),
         Icon("table", "\u25a4", "table", markup=TABLE),
@@ -986,6 +1154,14 @@ REGISTRY: dict[str, Icon] = {
         Icon("slippers", "\U0001f97e", "slippers", markup=SLIPPERS),
         Icon("dirty_socks", "\U0001f9e6", "dirty socks", markup=DIRTY_SOCKS),
         Icon("snow_mountain", "\U0001f3d4", "snow mountain", markup=SNOW_MOUNTAIN),
+        Icon(
+            "snowy_inn",
+            "\U0001f3e0",
+            "snowed-in inn",
+            markup=SNOWY_INN,
+            view=(0, 0, 100, 124),
+            bounds=(0, 24, 100, 124),
+        ),
         Icon("mount_fuji", "\U0001f5fb", "Mount Fuji over the sea", markup=FUJI),
         Icon("beanie_portrait", "\U0001f474", "person in a beanie", markup=BEANIE_PORTRAIT),
         Icon(
@@ -994,6 +1170,7 @@ REGISTRY: dict[str, Icon] = {
             "person in a red climbing helmet",
             markup=CLIMBING_HELMET_PORTRAIT,
         ),
+        Icon("sinterklaas_portrait", "\u265d", "Sinterklaas", markup=SINTERKLAAS_PORTRAIT),
         Icon("mattress", "\U0001f6cf", "mattress", markup=MATTRESS),
         Icon("locker", "\U0001f5c4", "locker", markup=LOCKER),
         Icon("round_table", "\u25cb", "round table", markup=ROUND_TABLE),
@@ -1045,10 +1222,12 @@ OBJECT_ICONS = {"bench": "bench", "bankje": "bench", "parkbank": "bench",
                 "sloffen": "slippers", "slippers": "slippers",
                 "stinksokken": "dirty_socks", "sokken": "dirty_socks", "socks": "dirty_socks",
                 "sneeuwberg": "snow_mountain", "snow_mountain": "snow_mountain",
+                "herberg": "snowy_inn", "snowy_inn": "snowy_inn",
                 "fuji": "mount_fuji", "fujisan": "mount_fuji", "mount_fuji": "mount_fuji",
                 "fuji_meer": "mount_fuji", "fuji_zee": "mount_fuji",
                 "beanie_portrait": "beanie_portrait",
                 "climbing_helmet_portrait": "climbing_helmet_portrait",
+                "sinterklaas_portrait": "sinterklaas_portrait",
                 "matras": "mattress", "mattress": "mattress",
                 "locker": "locker", "kluis": "locker",
                 "rondetafel": "round_table", "round_table": "round_table",
@@ -1071,7 +1250,21 @@ OBJECT_ICONS = {"bench": "bench", "bankje": "bench", "parkbank": "bench",
                 "gereedschap": "hammer", "tools": "hammer", "toolbox": "hammer",
                 "jumpsuit": "jumpsuit", "overall": "jumpsuit",
                 "wagen": "van", "busje": "van", "van": "van",
-                "neon": "neon", "neonbord": "neon", "uithangbord": "signboard"}  # fmt: skip
+                "neon": "neon", "neonbord": "neon", "uithangbord": "signboard",
+                "punchkom": "punch_bowl", "punch_bowl": "punch_bowl",
+                "vat": "mulled_wine_keg", "keg": "mulled_wine_keg",
+                "laken": "bed_sheet", "bed_sheet": "bed_sheet",
+                "schommelstoel": "rocking_chair", "rocking_chair": "rocking_chair",
+                "hooibaal": "hay_bale", "hay_bale": "hay_bale",
+                "plas": "puddle", "puddle": "puddle",
+                "ijstroon": "ice_throne", "ice_throne": "ice_throne",
+                "vuurkorf": "fire_basket", "fire_basket": "fire_basket",
+                "vuurpijl": "firework_rocket", "firework_rocket": "firework_rocket",
+                "wandklok": "wall_clock", "wall_clock": "wall_clock",
+                "rendierpoep": "reindeer_droppings",
+                "reindeer_droppings": "reindeer_droppings",
+                "drol": "reindeer_droppings", "poep": "reindeer_droppings",
+                "poop": "reindeer_droppings"}  # fmt: skip
 
 # Dutch names as used in the puzzles, plus English synonyms.
 CATALOGUE: dict[str, str] = {
@@ -1173,6 +1366,11 @@ CATALOGUE: dict[str, str] = {
     "knuffel": "1f9f8", "teddy": "1f9f8", "teddy_bear": "1f9f8",
     "bal": "26bd", "ball": "26bd", "voetbal": "26bd", "football": "26bd",
     "emmer": "1faa3", "bucket": "1faa3",
+    # Christmas inn
+    "kerstboom": "1f384", "christmas_tree": "1f384",
+    "dronken": "1f974", "drunk": "1f974", "kater": "1f974", "hangover": "1f974",
+    "sneeuwpop": "26c4", "snowman": "26c4",
+    "snertpan": "1f372", "soup_pot": "1f372",
     # Alpine hut
     "buitendouche": "1f6bf", "outdoor_shower": "1f6bf",
     "terrasbank": "1f6cb", "terrace_bench": "1f6cb",

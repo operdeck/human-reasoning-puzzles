@@ -343,10 +343,12 @@ prerendered base tag and the service worker need it; at `/` the page is blank) o
 `docs/macos-app.md`); a script-only executable would bounce in the Dock forever
 because it never finishes launching, and a non-stay-open applet quits at once and
 kills its own server. `--docx [FILE]` (or a quoted glob) writes
-an editable Word booklet, puzzles first and then solutions, one page each, from
-`docx_export`; `--nosolution` writes just the puzzle pages for proof-reading or
-for a puzzle the rules do not close. New Murdoku puzzles
-should carry the optional `Title:`, `Intro:`,
+an editable Word booklet, puzzles first and then solutions, from
+`docx_export`. A Murdoku takes two pages, a nearly full-width board with the
+story and then the rules, figures, clues and question, and so does its
+solution; never shrink a board to save a page. `--nosolution` writes just the
+puzzle pages for proof-reading or for a puzzle the rules do not close. New Murdoku
+puzzles should carry the optional `Title:`, `Intro:`,
 `Figures:`, `Question:`, `Reveal:` and `| wording` booklet text (see the Murdoku
 skill) and never commit generated `.docx` files. After significant puzzle or
 `story.py` wording changes, do the skill's whole-booklet "Booklet review": read the

@@ -1,0 +1,40 @@
+# Spec for: uv run puzzle-lab murdoku-board specs/murdoku/kerstherberg-6x6.txt --no-pictures
+# Kerst in Herberg Het Rendier, episode 1: "De rendierpoep" (6x6).
+#
+# This spec records the cast, declarations, rules and props. It does not reproduce
+# the published board, and at seed 4 the layout and object filters reject both
+# candidates. The published board was chosen by searching prop placements for clues
+# that --suggest does not propose (alone, an empty area, "a reindeer on the punch
+# bowl").
+#
+# The rendierpoep objects are standable decoys: exactly one is occupied, and its
+# occupant goes with the Kerstman. Everyone who is dronken leans on a blocking object. The
+# kerstboom and the vat each stand in two areas, so "beside a vat" does not give an
+# area away. The Kerstman is in no clue and must be resolved last.
+theme: kerstherberg-6x6
+size: 6
+language: nl
+areas: gelagkamer keuken kantoor hal stal sneeuwerf
+colours: gelagkamer=#F4CBC3 keuken=#F7EFA8 kantoor=#E3D0F0 hal=#C4DCF2 stal=#FADFB5 sneeuwerf=#BFE8E0
+people: Mevrouw_Kerstman Sinterklaas Fien Comet Vixen
+late: Kerstman
+attribute: rendier Comet Vixen
+attribute: dronken Sinterklaas Comet Vixen
+rule: count (people on object:rendierpoep) = 1
+rule: count (people in area of Kerstman) = 1 + 1 and some (people except Kerstman) in area of Kerstman and every ((people except Kerstman) in area of Kerstman) on object:rendierpoep
+rule: not Sinterklaas dir:areas Kerstman = 0
+rule: not Mevrouw_Kerstman dir:areas Kerstman = 0
+rule: every ?p in attribute:rendier: count (people in area of ?p) >= 2
+rule: every attribute:dronken beside object_kind:blocking
+object: punchkom standable in gelagkamer
+object: kerstboom blocking in gelagkamer
+object: kerstboom blocking in sneeuwerf
+object: vat blocking in keuken
+object: vat blocking in stal
+object: emmer blocking in kantoor
+object: wandklok blocking in hal
+object: rendierpoep standable x3
+template: free
+candidates: 2
+keep: 1
+seed: 4

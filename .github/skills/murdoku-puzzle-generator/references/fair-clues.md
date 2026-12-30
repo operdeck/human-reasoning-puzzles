@@ -7,6 +7,11 @@ Clues should read like a detective's notes, not like arithmetic.
 - **Prefer areas, objects and simple relations:** `P in area:name`,
   `P beside object:bench` / `not P beside object:bench`,
   `P on object:chair`, `A dir:areas B = 0`, and `A dir:left B`.
+- **Do not give away everyone's area.** A list of `P in area:x` clues leaves
+  only bookkeeping. Mix clue kinds instead: north/south or east/west of someone,
+  alone or not alone, beside an object, on an object, an empty area. Avoid
+  clues that need much counting. `P beside object:x` also reveals the area when
+  there is only one `x`, so place the same object in two areas.
 - **Use exact numbers sparingly**: at most one or two directional distances,
   line/area counts, or other numeric clues per puzzle, and only when they read
   naturally. `A dir:manhattan B ...` counts row-plus-column steps; `dir:euclidean`

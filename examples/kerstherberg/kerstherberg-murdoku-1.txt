@@ -1,0 +1,124 @@
+# Kerst in Herberg Het Rendier 1: De rendierpoep (6x6)
+#
+# Kerstavond in Herberg Het Rendier. De glühwein heeft gewonnen: Sinterklaas en
+# beide rendieren zijn dronken, de wandklok staat stil en iemand heeft
+# rendierpoep door de herberg gelopen. De Kerstman neemt om middernacht precies
+# één metgezel mee: degene die in de poep heeft gestaan.
+#
+# Oplossing: Comet r1c3, Fien r2c1, Kerstman r3c4, Vixen r4c5,
+# Sinterklaas r5c2, Mevrouw_Kerstman r6c6. Vixen staat in de poep en gaat mee.
+#
+# Geen enkele aanwijzing noemt een rij, kolom of afstand, of zegt in welk gebied
+# iemand staat. De kerstboom en het vat staan er elk twee keer, zodat "naast een
+# vat" nog geen gebied verraadt. De lege keuken, de punchkom en "alleen" zijn voor
+# de uniciteit niet nodig, maar houden de puzzel oplosbaar zonder proberen.
+# Het "some"-deel van de Kerstmanregel volgt al uit de telling, maar zorgt dat de
+# Kerstman als laatste valt.
+
+Size: 6
+Language: nl
+
+Regions:
+a: gelagkamer #F4CBC3
+b: keuken #F7EFA8
+c: kantoor #E3D0F0
+d: hal #C4DCF2
+e: stal #FADFB5
+f: sneeuwerf #BFE8E0
+
+Grid:
+a a a b b b
+a a a b b b
+c c a d b b
+c c d d d e
+f f d e e e
+f f f e e e
+
+Objects:
+kerstboom: blocking r2c3
+kerstboom: blocking r5c1
+vat: blocking r2c5
+vat: blocking r6c5
+emmer: blocking r4c1
+wandklok: blocking r4c4
+punchkom: standable r1c3
+rendierpoep: standable r1c5
+rendierpoep: standable r4c5
+rendierpoep: standable r3c1
+
+Backdrop:
+herberg
+
+People:
+Mevrouw_Kerstman
+Sinterklaas
+Fien
+Comet
+Vixen
+Kerstman
+
+Attributes:
+rendier: Comet Vixen
+dronken: Sinterklaas Comet Vixen
+
+Rules:
+count (people on object:rendierpoep) = 1 | Er staat precies één iemand in de rendierpoep.
+count (people in area of Kerstman) = 1 + 1 and some (people except Kerstman) in area of Kerstman and every ((people except Kerstman) in area of Kerstman) on object:rendierpoep | De Kerstman deelt zijn gebied met precies één ander: degene die in de poep staat.
+not Sinterklaas dir:areas Kerstman = 0 | Sinterklaas en de Kerstman staan nooit in hetzelfde gebied: ze vinden allebei dat de ander nep is.
+not Mevrouw_Kerstman dir:areas Kerstman = 0 | De Kerstvrouw en de Kerstman staan nooit in hetzelfde gebied: zijn barrekening van vorig jaar staat nog open.
+every ?p in attribute:rendier: count (people in area of ?p) >= 2 | Een rendier is nooit alleen in een gebied: iemand moet het gewei vasthouden als het misgaat.
+every attribute:dronken beside object_kind:blocking | Wie dronken is, moet ergens tegenaan leunen en staat dus naast een kerstboom, een vat glühwein, de emmer of de wandklok.
+
+Clues:
+count (people in area:keuken) = 0 | In de keuken is niemand: de kok is er vanmiddag vandoor gegaan met de kookwijn.
+Fien dir:up Vixen | Fien staat noordelijker dan Vixen, buiten bereik van haar dansende gewei.
+Mevrouw_Kerstman beside object:vat | De Kerstvrouw staat naast een vat glühwein en bewaakt het kraantje.
+some attribute:rendier on object:punchkom | Er staat een rendier met vier hoeven in de punchkom.
+count (people in area of Sinterklaas) = 1 | Sinterklaas is alleen in zijn gebied: hij zingt, en dat houdt niemand uit.
+Sinterklaas dir:left Comet | Sinterklaas staat westelijker dan Comet en denkt dat hij al bijna in Spanje is.
+
+Title:
+Kerst in Herberg Het Rendier 1: De rendierpoep
+
+Intro:
+Kerstavond in Herberg Het Rendier. Om acht uur ging het eerste vat glühwein open. Om negen uur sprak Sinterklaas een kerstboom aan met "beste paard". Om tien uur bleek Comet, de bob van vanavond, al sinds half negen dronken, en sindsdien danst Vixen op muziek die niemand anders hoort. De wandklok is er van schrik mee opgehouden. De punch smaakt naar rendier, maar wordt gewoon nog geschonken. En nu heeft iemand ook nog rendierpoep door de hele herberg gelopen. Iedereen wijst naar iedereen, voor zover ze nog recht kunnen wijzen.
+Om middernacht haalt de Kerstman zijn slee op. Hij neemt precies één metgezel mee naar de Noordpool: degene die in de poep heeft gestaan, op twee benen of op vier, want de Kerstvrouw wil die niet langer op haar tapijt.
+Zet iedereen op een vrij vakje, met één persoon per rij en per kolom. Het noorden is boven.
+
+Figures:
+Mevrouw_Kerstman: de waardin, broodnuchter, met de barrekening in haar hand ; icon=U+1F936
+Kerstman: moet nog rijden en drinkt dus warme melk, wordt als laatste geplaatst, zonder eigen aanwijzingen ; icon=U+1F385
+Sinterklaas: ladderzat, gebruikt zijn staf als microfoon ; icon=sinterklaas_portrait
+Fien: de klusjesvrouw, nuchter, en daar heeft ze nu spijt van ; icon=U+1F9D1
+Comet: een dronken rendier, als bob hield hij het een halfuur vol ; icon=U+1F98C
+Vixen: een dronken rendier, noemt iedereen haar beste vriend, ook de emmer ; icon=U+1F98C
+
+Pronouns:
+Mevrouw_Kerstman: zij haar haar
+Kerstman: hij hem zijn
+Sinterklaas: hij hem zijn
+Fien: zij haar haar
+Comet: hij hem zijn
+Vixen: zij haar haar
+
+Question:
+Wie staat er in de rendierpoep, en moet dus met de Kerstman mee naar de Noordpool?
+
+Reveal:
+Vixen staat in de rendierpoep. Ze leunt in de hal tegen de wandklok, die ze al een uur ten dans vraagt. De Kerstman neemt haar mee naar de Noordpool. Vixen is te dronken om te trekken en Comet wil de punchkom niet uit, dus trekt de Kerstman de slee dit jaar zelf.
+
+Words:
+Mevrouw_Kerstman: De Kerstvrouw
+name.attribute: wie {name} is
+gelagkamer: in de gelagkamer
+keuken: in de keuken
+kantoor: in het kantoor
+hal: in de hal
+stal: in de stal
+sneeuwerf: op het sneeuwerf
+punchkom: de punchkom
+kerstboom: een kerstboom
+vat: een vat glühwein
+emmer: de emmer
+rendierpoep: de rendierpoep
+wandklok: de wandklok

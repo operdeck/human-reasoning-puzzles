@@ -1,5 +1,6 @@
 """The DOCX booklet: presentation text, clue wording and embedded diagrams."""
 
+import re
 import zipfile
 from pathlib import Path
 
@@ -842,7 +843,7 @@ def test_booklet_global_clues_are_separate_and_each_shown_once(tmp_path):
 def test_figure_fit_reserves_clueless_rows_and_wrapped_descriptions():
     from dataclasses import replace
 
-    from csp.docx_export import _figure_clue_height, _puzzle_board_width
+    from csp.docx_export import _figure_clue_height
     from csp.story import FigureClues
 
     clues = figure_clues(_read("prrrdoku1"))
@@ -853,9 +854,6 @@ def test_figure_fit_reserves_clueless_rows_and_wrapped_descriptions():
     assert _figure_clue_height(more_cast, False) > height
     assert _figure_clue_height(longer, False) > height
     assert _figure_clue_height(longer, True) < _figure_clue_height(longer, False)
-    assert _puzzle_board_width(1, 0, 0, 0, _figure_clue_height(longer, False)) < (
-        _puzzle_board_width(1, 0, 0, 0, height)
-    )
 
 
 def test_booklet_page_has_the_space_used_by_its_fit_estimates(tmp_path):
@@ -879,9 +877,11 @@ def test_dense_puzzle_compacts_rules_without_dropping_them_or_the_question(tmp_p
     from csp.story import murdoku_reference_rules
 
     sizes = []
-    for name in ("murder-hotel-2.txt", "murdoku_1_first_case.txt"):
-        source = example(name)
-        text = source.read_text()
+    source = example("murdoku_1_first_case.txt")
+    description = "Wouter: has no clues of his own"
+    assert description in source.read_text()
+    for extra in (" and a very long story" * 200, ""):
+        text = source.read_text().replace(description, description + extra)
         output = tmp_path / f"{source.stem}.docx"
         write_docx(text, output, source.parent)
         document = Document(str(output))
@@ -984,20 +984,46 @@ def test_booklet_highlights_the_unnumbered_line_and_population_conclusions(tmp_p
     assert "alleen Tatsuya zit in Okinawa" in bold
 
 
-def test_solution_board_size_ignores_bold_markers(tmp_path, monkeypatch):
+def test_worked_solution_sets_quoted_rules_in_italics(tmp_path):
+    output = tmp_path / "quotes.docx"
+    assert main([str(example("kerstherberg-murdoku-1.txt")), "--docx", str(output)]) == 0
+    runs = [run for p in Document(str(output)).paragraphs for run in p.runs]
+    assert any(run.italic and run.text.startswith("Wie dronken is, moet") for run in runs)
+    assert "*" not in _text(output)
+
+
+def test_markers_become_bold_and_italic_runs_but_a_loose_star_stays():
+    from csp.docx_export import _runs
+
+    paragraph = Document().add_paragraph()
+    _runs(paragraph, "By *rule 1*, **A is *not* here**; 2 * 3 * 4.")
+    assert [(run.text, bool(run.bold), bool(run.italic)) for run in paragraph.runs] == [
+        ("By ", False, False),
+        ("rule 1", False, True),
+        (", ", False, False),
+        ("A is ", True, False),
+        ("not", True, True),
+        (" here", True, False),
+        ("; 2 * 3 * 4.", False, False),
+    ]
+
+
+def test_solution_text_size_ignores_bold_markers(tmp_path, monkeypatch):
     import csp.docx_export as docx_export
 
     source = example("murdoku_3_house.txt")
     text = "A" * docx_export.CLUE_LINE_CHARS
 
-    def board_width(marked):
+    def text_size(marked):
         explanation = "\n\n".join(f"- {marked}" for _ in range(20))
         monkeypatch.setattr(docx_export, "explain", lambda *_args, **_kwargs: explanation)
         output = tmp_path / "sizing.docx"
         write_docx(source.read_text(), output, source.parent, solution={})
-        return Document(str(output)).inline_shapes[-1].width
+        steps = [p for p in Document(str(output)).paragraphs if "AAAA" in p.text]
+        assert len(steps) == 20
+        return {run.font.size for step in steps for run in step.runs}
 
-    assert board_width(text) == board_width(f"**{text}**")
+    assert text_size(text) == text_size(f"**{text}**") == text_size(f"*{text}*") == {None}
 
 
 def test_repeated_premises_are_merged():
@@ -1115,8 +1141,10 @@ def test_one_of_several_windows_is_named_indefinitely():
     assert not any("het raam" in clue for clue in clues)
 
 
-@pytest.mark.parametrize(("name", "kept"), [("prrrdoku1.txt", True), ("murder-hotel-3.txt", False)])
-def test_a_booklet_page_too_full_for_the_backdrop_leaves_it_out(name, kept, tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    ("story", "kept"), [("Short.", True), ("Long story. " * 200, False)], ids=["short", "long"]
+)
+def test_a_booklet_page_too_full_for_the_backdrop_leaves_it_out(story, kept, tmp_path, monkeypatch):
     import csp.docx_export as docx_export
 
     used = []
@@ -1127,8 +1155,54 @@ def test_a_booklet_page_too_full_for_the_backdrop_leaves_it_out(name, kept, tmp_
         return original(text, solution, role_statuses, backdrop, expressions)
 
     monkeypatch.setattr(docx_export, "_picture_stream", record)
-    write_docx(example(name).read_text(), tmp_path / "b.docx", tmp_path)
+    text = re.sub(
+        r"(?ms)^Intro:\n.*?\n\n",
+        lambda _: f"Intro:\n{story}\n\n",
+        example("kerstherberg-murdoku-2.txt").read_text(),
+    )
+    assert story in text
+    write_docx(text, tmp_path / "b.docx", tmp_path)
     assert used[-1] is kept
+
+
+@pytest.mark.parametrize("name", ["kerstherberg-murdoku-3", "berghut-murdoku-3", "murdoku_3_house"])
+def test_a_murdoku_board_is_large_and_the_clues_start_on_the_next_page(name, tmp_path):
+    from csp.docx_export import PAGE_BODY_CM, TEXT_WIDTH_CM
+
+    source = example(f"{name}.txt")
+    output = tmp_path / "large.docx"
+    write_docx(source.read_text(), output, source.parent, solution={})
+    document = Document(str(output))
+    boards = [shape for shape in document.inline_shapes if shape.width.cm > 5]
+    assert len(boards) == 2
+    for board in boards:
+        assert 0.8 * TEXT_WIDTH_CM < board.width.cm <= TEXT_WIDTH_CM + 0.01
+        assert board.height.cm < PAGE_BODY_CM
+    breaks = [
+        paragraph.style.name
+        for paragraph in document.paragraphs
+        if paragraph.paragraph_format.page_break_before
+    ]
+    assert breaks == ["Heading 2", "Heading 1", "Heading 2"]
+
+
+def test_the_clues_of_every_published_murdoku_fit_one_page():
+    from csp.docx_export import PAGE_BODY_CM, _clues_page_height
+    from csp.murdoku_expression_file import load_expression_board
+    from csp.puzzlefile import detect
+    from csp.story import murdoku_reference_rules
+
+    checked = 0
+    for path in played_examples():
+        text = path.read_text()
+        if detect(text) != "murdoku":
+            continue
+        _, rules, clues = load_expression_board(text)
+        reference = murdoku_reference_rules(text, expression_rules=rules, expression_clues=clues)
+        figures = figure_clues(text, expressions=clues, expression_rules=rules)
+        assert _clues_page_height(text, reference, figures) <= PAGE_BODY_CM, path.name
+        checked += 1
+    assert checked > 40
 
 
 @pytest.mark.parametrize("expressions", [False, True])

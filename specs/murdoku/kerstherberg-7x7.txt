@@ -1,0 +1,26 @@
+# Spec for: uv run puzzle-lab murdoku-board specs/murdoku/kerstherberg-7x7.txt --template bands --no-pictures
+# Kerst in Herberg Het Rendier, episode 2: "De geest van het Verleden" (7x7).
+# This spec draws fresh boards for the theme. The published board and clues were
+# searched separately, so it does not reproduce the published puzzle.
+theme: kerstherberg-7x7
+size: 7
+language: nl
+areas: serre gelagkamer zolder hal stal sneeuwerf kantoor
+colours: serre=#CFE3C6 gelagkamer=#F4CBC3 zolder=#D9D2C2 hal=#C4DCF2 stal=#FADFB5 sneeuwerf=#BFE8E0 kantoor=#E3D0F0
+people: Mevrouw_Kerstman Sinterklaas Fien Comet Vixen Marley
+late: Kerstman
+attribute: rendier Comet Vixen
+attribute: kater Sinterklaas Comet Vixen
+rule: count (people on object:laken) = 1
+rule: count (people in area of Kerstman) = 1 + 1 and every ((people except Kerstman) in area of Kerstman) on object:laken
+rule: not Sinterklaas dir:areas Kerstman = 0
+rule: not Mevrouw_Kerstman dir:areas Kerstman = 0
+rule: every ?p in attribute:rendier: count (people in area of ?p) >= 2
+object: laken standable in stal
+object: schommelstoel standable in gelagkamer
+min_area: 3
+max_ratio: 4
+template: bands
+candidates: 4
+keep: 1
+seed: 1

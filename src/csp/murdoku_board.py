@@ -102,6 +102,9 @@ class Spec:
     late: str | None = None
     companions: tuple[str, ...] = ()
     companion_trait: str = "companion"
+    attributes: tuple[str, ...] = ()
+    roles: tuple[str, ...] = ()
+    rules: tuple[str, ...] = ()
     objects: tuple[ObjectSpec, ...] = ()
     decor: tuple[str, ...] = ()
     key_clues: tuple[str, ...] = ()
@@ -162,15 +165,22 @@ class Spec:
 
 
 def read_spec(text: str, *, expressions: bool = True) -> Spec:
-    """A spec from `key: value` lines; `object:` and `key_clue:` may repeat.
+    """A spec from `key: value` lines; `object:`, `key_clue:`, `attribute:`,
+    `role:` and `rule:` may repeat.
 
     `object: bank standable x2 size 2 in Hue` asks for two standable benches of two
     squares in area Hue. `decor: lantern` keeps a decorative object out of clue
-    suggestions. `colours: Hanoi=#F4CBC3` fixes area colours. `#` starts a comment.
+    suggestions. `colours: Hanoi=#F4CBC3` fixes area colours. `attribute: dier Ann Bob`
+    writes `dier: Ann Bob` under `Attributes:`, `role: helper 1` writes `helper: 1`
+    under `Roles:`, and `rule: count ...` writes the expression under `Rules:`.
+    `#` starts a comment.
     """
     values: dict[str, str] = {}
     objects: list[ObjectSpec] = []
     clues: list[str] = []
+    attributes: list[str] = []
+    roles: list[str] = []
+    rules: list[str] = []
     for raw in text.splitlines():
         # A comment is `#` at the start or after a space, but not a colour like `=#F4CBC3`.
         line = re.sub(r"(?:^|\s)#(?![0-9A-Fa-f]{6}\b).*$", "", raw).strip()
@@ -184,6 +194,18 @@ def read_spec(text: str, *, expressions: bool = True) -> Spec:
             objects.append(_object_spec(value))
         elif key == "key_clue":
             clues.append(value)
+        elif key == "attribute":
+            name, _, members = value.partition(" ")
+            if not name or not members:
+                raise ValueError(f"spec line {raw!r} is not 'attribute: NAME PEOPLE'")
+            attributes.append(f"{name}: {members}")
+        elif key == "role":
+            name, _, count = value.partition(" ")
+            if not name or not count:
+                raise ValueError(f"spec line {raw!r} is not 'role: NAME COUNT'")
+            roles.append(f"{name}: {count}")
+        elif key == "rule":
+            rules.append(value)
         elif key in values:
             raise ValueError(f"spec key {key!r} given twice")
         else:
@@ -199,6 +221,9 @@ def read_spec(text: str, *, expressions: bool = True) -> Spec:
         "companions",
         "companion_trait",
         "decor",
+        "attribute",
+        "role",
+        "rule",
         "template",
         "candidates",
         "keep",
@@ -231,6 +256,9 @@ def read_spec(text: str, *, expressions: bool = True) -> Spec:
         late=late,
         companions=tuple(values.get("companions", "").split()),
         companion_trait=values.get("companion_trait", "companion"),
+        attributes=tuple(attributes),
+        roles=tuple(roles),
+        rules=tuple(rules),
         objects=tuple(objects),
         decor=tuple(values.get("decor", "").split()),
         key_clues=tuple(clues),
@@ -697,9 +725,10 @@ def draft_text(
     header: Sequence[str] = (),
     rules: bool = True,
 ) -> str:
-    """The draft puzzle file: board, people, late-reveal rule and key clues; no booklet text.
+    """The draft puzzle file: board, people, declarations, rules and key clues; no booklet text.
 
-    `rules=False` leaves out the late-reveal rule, for fast sampling of the bare board.
+    `rules=False` leaves out the attributes, roles, rules and late-reveal rule, for
+    fast sampling of the bare board.
     """
     ids = _ids(len(spec.areas))
     lines = [f"# {line}" if line else "#" for line in header]
@@ -719,13 +748,22 @@ def draft_text(
         lines += ["", "Objects:"]
         lines += [f"{o.name}: {o.kind} {' '.join(map(_cell_name, o.cells))}" for o in objects]
     lines += ["", "People:", *spec.people]
-    if rules and spec.late and spec.companions:
-        lines += ["", "Attributes:", f"{spec.companion_trait}: {' '.join(spec.companions)}"]
-        lines += [
-            "",
-            "Rules:",
-            f"(people in area of {spec.late}) = ({spec.late}, attribute:{spec.companion_trait})",
-        ]
+    if rules:
+        attributes = list(spec.attributes)
+        if spec.late and spec.companions:
+            attributes.append(f"{spec.companion_trait}: {' '.join(spec.companions)}")
+        if attributes:
+            lines += ["", "Attributes:", *attributes]
+        if spec.roles:
+            lines += ["", "Roles:", *spec.roles]
+        if spec.rules or (spec.late and spec.companions):
+            lines += ["", "Rules:"]
+            if spec.late and spec.companions:
+                lines.append(
+                    f"(people in area of {spec.late}) = "
+                    f"({spec.late}, attribute:{spec.companion_trait})"
+                )
+            lines += spec.rules
     chosen = spec.key_clues if clues is None else clues
     if chosen:
         lines += ["", "Clues:", *chosen]
@@ -865,8 +903,28 @@ def _accepts(text: str, placement: dict[str, Square], expressions: bool) -> bool
     return expression_brute.accepts(board, clues, placement, rules=rules)
 
 
-def _sample(text: str, limit: int, expressions: bool) -> list[dict[str, Square]]:
+def _sample(
+    text: str, limit: int, expressions: bool, rng: random.Random
+) -> list[dict[str, Square]]:
     board, rules, clues = load_expression_board(text)
+    if not rules and not clues:
+        # A bare board has only the row/column/free-square rules. Sampling
+        # permutations is much faster than asking the brute force to spread
+        # solutions across every person and every free square.
+        occupiable = set(board.free) | {
+            square for obj in board.standable_objects for square in obj.squares
+        }
+        rows = range(board.size)
+        placements = []
+        for _ in range(limit * 20):
+            columns = list(range(board.size))
+            rng.shuffle(columns)
+            squares = [Square(row, column) for row, column in zip(rows, columns, strict=True)]
+            if all(square in occupiable for square in squares):
+                placements.append(dict(zip(board.people, squares, strict=False)))
+                if len(placements) >= limit:
+                    break
+        return placements
     sampled = expression_brute.sample(board, clues, limit, rules=rules)
     placements = []
     for result in sampled:
@@ -1001,7 +1059,7 @@ def candidate(
         if taken is not None and taken(base):
             _bump(tally, "layout already in the collection")
             continue
-        legal = _sample(base, int(THRESHOLDS["legal_sample"]), spec.expressions)
+        legal = _sample(base, int(THRESHOLDS["legal_sample"]), spec.expressions, rng)
         if not legal:
             _bump(tally, "nobody fits")
             continue
@@ -1014,9 +1072,16 @@ def candidate(
         full = draft_text(spec, layout, colours, objects)
         # Most bare-board placements break the late-reveal rule, but checking one is cheap;
         # searching with that rule is not, so it is the fallback.
-        fitting = [p for p in legal if _accepts(full, dict(p), spec.expressions)] or _sample(
-            full, int(THRESHOLDS["placement_sample"]), spec.expressions
-        )
+        fitting = [p for p in legal if _accepts(full, dict(p), spec.expressions)]
+        if not fitting:
+            fitting = [
+                p
+                for p in _sample(base, int(THRESHOLDS["legal_sample"]) * 8, spec.expressions, rng)
+                if _accepts(full, dict(p), spec.expressions)
+            ]
+        if not fitting:
+            _bump(tally, "no legal placement satisfies the rules")
+            continue
         if not fitting:
             _bump(tally, "late rule and key clues unsatisfiable")
             continue
